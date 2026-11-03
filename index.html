@@ -821,10 +821,11 @@ function vOnboard(){
       <div class="cons-info">
         <div><b>무엇을 모으나요?</b>내 이름·연락처, ${esc(S.pt||'돌보시는 분')} 님의 약·일과·필요한 도움, 매일 누르신 기분이에요.</div>
         <div><b>누가 보나요?</b>초대한 가족과 돌봄 도우미만 볼 수 있어요.</div>
-        <div><b>언제 지워지나요?</b>가족방을 지우면 함께 지워져요.</div>
+        <div><b>언제 지워지나요?</b>${DEMO?'가족방을 지우면 함께 지워져요.':'파일럿이 끝나면 지워요. 삭제를 원하시면 언제든 팀에 말씀해 주세요.'}</div>
       </div>
       <button class="ob-person cons ${C.req?'on':''}" data-act="ob-cons" data-v="req" aria-pressed="${C.req}"><span class="tick">${C.req?ICON.check:''}</span><span><b>(필수) 건강 정보 수집·이용에 동의해요</b><small>돌봄에 필요한 만큼만 가족방 안에서 써요</small></span></button>
-      <button class="ob-person cons ${C.push?'on':''}" data-act="ob-cons" data-v="push" aria-pressed="${C.push}"><span class="tick">${C.push?ICON.check:''}</span><span><b>(선택) 중요한 소식을 알림·문자로 받을게요</b><small>가족이 일을 맡거나 안부를 보내면 알려 드려요</small></span></button>
+      <button class="ob-person cons ${C.push?'on':''}" data-act="ob-cons" data-v="push" aria-pressed="${C.push}"><span class="tick">${C.push?ICON.check:''}</span><span><b>(선택) 중요한 소식을 ${DEMO?'알림·문자로':'앱 알림으로'} 받을게요</b><small>가족이 일을 맡거나 안부를 보내면 알려 드려요</small></span></button>
+      ${DEMO?'':'<a class="link-btn" href="/privacy.html" target="_blank" rel="noopener" style="text-align:center">개인정보처리방침 보기 ›</a>'}
       <div class="cons-warn">${ICON.warn}<div><b>곁에는 응급 서비스가 아니에요</b>위급할 때는 먼저 119에 전화해 주세요. 알림이 늦거나 닿지 않을 수 있어요.</div></div>`;
     cta='동의하고 다음';
   }else if(st===5){
@@ -1104,6 +1105,7 @@ function vJoin(){const J=S.jn;
     ${phoneBox('jn',J.phone)}
     <p class="ob-hint">${esc(S.me||'돌보시는 분')} 님이 ‘도와주세요’를 누르면 이 번호로 바로 전화할 수 있어요.</p>
     <button class="ob-person cons ${J.agree?'on':''}" data-act="jn-agree" aria-pressed="${J.agree}"><span class="tick">${J.agree?ICON.check:''}</span><span><b>(필수) 정보 이용에 동의해요</b><small>이 가족방 사람들만 내 이름과 번호를 봐요</small></span></button>
+    ${DEMO?'':'<a class="link-btn" href="/privacy.html" target="_blank" rel="noopener" style="text-align:center">개인정보처리방침 보기 ›</a>'}
     <div class="cons-warn">${ICON.warn}<div><b>곁에는 응급 서비스가 아니에요</b>위급할 때는 먼저 119에 전화해 주세요.</div></div>
     <div style="height:6px"></div>
   </div>
@@ -1172,7 +1174,7 @@ function vFamily(){
     <div class="white"><h2 style="font-size:19px">보낸 소식</h2>
       ${S.news.length?'':'<div class="empty-note">기분 버튼을 누르면 여기에 기록이 남아요.</div>'}${S.news.map(n=>`<div class="news"><i class="dot" style="background:${MSG[n.k].bg};border:1px solid rgba(0,0,0,.1)"></i>${esc(n.text)}<span>${whenOf(n)}</span></div>`).join('')}</div>
     ${DEMO?'<button class="btn line" data-act="open-child">자녀에게 보이는 화면 보기</button>':''}
-    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">이 폰의 기록을 모두 지울까요?</b><span class="small">이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">지우고 처음부터</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
+    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">${DEMO?'이 폰의 기록을 모두 지울까요?':'이 폰을 가족방에서 뺄까요?'}</b><span class="small">${DEMO?'이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.':'기록은 가족방에 남고 이 폰만 빠져요. 다시 들어오려면 가족에게 새 초대나 재연결 숫자를 받아야 해요.'}</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">${DEMO?'지우고 처음부터':'이 폰만 빼기'}</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
   </div>`;
 }
 
@@ -1250,7 +1252,7 @@ function vChild(){
       <b class="relink-code">${S.relink.code}</b><span class="small">10분 동안 쓸 수 있어요</span>
       <button class="mini" data-act="relink-close">닫기</button></div>`
     :`<button class="link-btn" data-act="relink-make">엄마 폰 다시 연결하기</button>`}
-    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">이 폰의 기록을 모두 지울까요?</b><span class="small">이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">지우고 처음부터</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
+    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">${DEMO?'이 폰의 기록을 모두 지울까요?':'이 폰을 가족방에서 뺄까요?'}</b><span class="small">${DEMO?'이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.':'기록은 가족방에 남고 이 폰만 빠져요. 다시 들어오려면 가족에게 새 초대나 재연결 숫자를 받아야 해요.'}</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">${DEMO?'지우고 처음부터':'이 폰만 빼기'}</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
   </div>`;
 }
 /* 가족방 다시 연결 — 폰을 바꾸거나 기록이 지워졌을 때 가족이 준 6자리 숫자로 복구
