@@ -13,14 +13,14 @@
 
 ## Phase 1-1 기반 [P1] ~11/7
 - [x] `index.html` 레포 추가 (11/3)
-- [ ] Vercel 연결, 첫 배포 — 계정 결정 대기
+- [x] Vercel 연결(사용자), https://gyeotae-lake.vercel.app — 배포본에서 설치 화면·SW·manifest·Supabase 세션 확인 (11/3)
 - [x] `DEFAULT_MODE='live'`, DEMO는 `?demo`만 (11/3)
 - [x] manifest.webmanifest, sw.js(셸 캐시+푸시 핸들러), 아이콘 4종 (11/3)
 - [ ] 글꼴 파일 동봉 (지금은 Google Fonts 링크)
 - [x] 설치 안내 화면(안드로이드·삼성·아이폰, 설치 버튼) (11/3)
 - [x] Supabase 프로젝트(iopooykizpovoofzejbn, 서울) 연결, `js/supabase.js` (11/3)
 - [x] 익명 로그인 ON (사용자가 대시보드에서 켬, 11/3)
-- [ ] test.md 0·1장 실기기 통과 (로컬 브라우저만 확인함)
+- [ ] test.md 0·1장 실기기 통과 — 이제 배포 주소로 안드로이드·아이폰에서 홈 화면 설치 테스트 가능
 
 ## Phase 1-2 가족방 연결 [P1] ~11/12 → M1
 - [x] 마이그레이션 15개 테이블 + `my_room_ids()`·`my_role()` — 프로젝트에 적용됨 (11/3)
