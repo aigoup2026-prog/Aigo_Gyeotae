@@ -27,6 +27,7 @@
 - "오늘" 규칙을 클라이언트 apply에도 적용: 오늘만 할 일은 KST 오늘 만든 것만, 날짜 지난 할 일은 ended 취급.
 - Edge Function 배포: 사용자가 범위 지정 액세스 토큰 발급(60일) → `.env`. `npx supabase functions deploy --remote=<ref> --yes`(에이전트 모드는 `--yes` 필요), `secrets set APP_URL`. 첫 호출이 "Failed to send a request" → CORS 프리플라이트: 허용 헤더에 `x-client-info` 누락. 추가 후 재배포. 브라우저 검증 전부 통과(발급·가입·재사용 거부·역할 검사·없는 코드).
 - 초대 흐름 앱 연결: `liveInvite(role, share, after)` 헬퍼가 `invite-issue` → 공유/복사(문구에 코드 포함). `?join=코드`는 `DB.setPendingJoin`으로 보관, 설치 안내에 코드 표시, 홈 앱(standalone) 부팅 시 보관 코드로 가입 화면. 첫 화면 "초대 코드가 있어요" → `vJoinCode` → 가입 화면. `jn-done`은 `invite-accept` 뒤에만 입장(역할은 서버가 정함) → `DB.start()`. 브라우저 검증: 링크 경로(가족), 코드 입력 경로(도우미) 모두 통과. 설치 안내와 뒤 화면이 겹쳐 보이는 문제 → 오버레이 중엔 body 미렌더.
+- 결정: 설치 안내 "그냥 여기서 볼게요"는 일단 열어 둠(사용자). 브라우저 탭 가입 허용. 파일럿 중 재검토.
 - 다음: 1-4 도와주세요 서버 흐름.
 
 ## 아이폰 확인 기록 (단계마다 추가)
