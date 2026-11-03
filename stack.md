@@ -29,6 +29,8 @@
 | 호스팅 | Vercel (정적), GitHub 연동 자동 배포 |
 | 레포 | github.com/aigoup2026-prog/Aigo_Gyeotae (비공개) |
 | 브랜치 | `main` = 파일럿 배포. 기능은 브랜치 → PR → main |
+| 커밋 작성자 | Vercel은 커밋 작성자가 연결된 GitHub 계정이 아니면 배포를 BLOCKED 처리. 이 PC는 `342397979+aigoup2026-prog@users.noreply.github.com`로 설정. 팀원도 자기 GitHub 이메일로 커밋 |
+| 주소 | https://gyeotae-lake.vercel.app (프로젝트 `gyeotae`) |
 | 롤백 | Vercel 이전 배포 Promote |
 | 도메인 | 미정 (연 1~3만 원) |
 

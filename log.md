@@ -21,7 +21,8 @@
 - 보안 메모: 키가 채팅으로 전달됨 → 파일럿 전 service_role·DB 비밀번호 재발급 권장.
 - 익명 로그인 ON 확인(사용자 저장 후). RLS 테스트에서 세 가지 발견·수정: (1) 직접 접속으로 만든 테이블에 anon/authenticated GRANT가 없어 전부 "permission denied" → 0003 grants (+ 코드 테이블 권한 회수, `members_insert_self`를 "내가 만든 방·primary"로 제한해 자가 입장 구멍 차단). (2) `insert … returning`은 SELECT 정책도 통과해야 해서 가족방 생성이 실패 → 0004 rooms_select에 `created_by = auth.uid()`. (3) 같은 이유로 members 자기 행 → 0005. 최종: A(primary) 생성·기분·할 일·SOS 모두 OK, 가짜 created_by 거부, B(타인) 0행·insert 거부·자가 입장 거부·update 0행, invites 접근 불가.
 - 온보딩 연결: `js/db.js` 추가. 4단계(동의)→5단계 넘어갈 때 `ensureRoom()`으로 rooms+members(primary) 생성, 완료 시 `syncRoom()`. 실패 시 토스트 후 같은 단계 유지. `window.S` getter 추가(db.js 읽기용). 브라우저로 서버 행·로컬 캐시(memberId) 확인. 테스트 행은 삭제.
-- 다음: 1-3 오늘 기분·할 일 서버 저장 + Realtime. Edge Function 배포는 액세스 토큰 대기. Vercel 연결 대기.
+- Vercel: 사용자가 직접 연결(프로젝트 `gyeotae`, https://gyeotae-lake.vercel.app). 첫 배포(46e47ae)는 READY, 이후 푸시 배포 2건은 **BLOCKED**(troubleshoot-project-collaboration#team-configuration = 커밋 작성자가 Vercel에 연결된 GitHub 계정과 불일치). 커밋 이메일을 GitHub noreply(`342397979+aigoup2026-prog@users.noreply.github.com`)로 변경. 또 `js/config.js`가 gitignore라 배포본에 없어 서버 연결 불가 → anon 키는 공개값이므로 커밋으로 전환(676e659).
+- 다음: 1-3 오늘 기분·할 일 서버 저장 + Realtime. Edge Function 배포는 액세스 토큰 대기.
 
 ## 아이폰 확인 기록 (단계마다 추가)
 | 날짜 | 항목 | 결과 | 메모 |
