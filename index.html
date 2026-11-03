@@ -1408,6 +1408,7 @@ document.addEventListener('click',e=>{
       if(v==='help'){S.helpAsk=true;S._helpAskNew=true;S._keep=true;break;}
       S.pick=v;S._keep=true;S._justPicked=true;
       S.pickAt=Date.now();S.news.unshift({k:v,text:`“${MSG[v].label}”를 보냈어요`,when:'방금',at:Date.now()});
+      if(!DEMO)DB.sendMood(v).then(ok=>{if(!ok)toast('가족에게 전하지 못했어요. 인터넷을 확인해 주세요');});
       if(v==='help'){S.sos={step:0};S.sosAck=false;}
       if(DEMO&&v!=='help') setTimeout(()=>{receiveCheer('찬우',v==='ok'?'엄마 오늘도 고마워요. 저녁에 전화드릴게요!':'엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('찬우가 안부를 보냈어요','family');render();},2600);
       break;}
@@ -1418,14 +1419,14 @@ document.addEventListener('click',e=>{
     case 'sos-ack':S.sosAck=true;S.sosAckBy=S.viewer;S._keep=true;toast(`엄마 화면에 “${josa(S.viewer)} 확인했어요”가 떠요`);break;
     case 'sos-close':S.sos=null;S._keep=true;break;
     case 'sos-cancel':S.sos=null;S.pick=null;S._keep=true;toast('가족에게 “괜찮아졌어요”를 보냈어요');break;
-    case 'task':S.done[v]=!S.done[v];S._justDone=v;S._keep=true;break;
+    case 'task':S.done[v]=!S.done[v];S._justDone=v;S._keep=true;if(!DEMO&&S.tasks[v]?.id)DB.setDone(S.tasks[v].id,!!S.done[v]);break;
     case 'add-open':S.adding=true;S.draft='';S.draftTime='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;break;
-    case 'alarm-done':{const i=S.alarmTask;S.alarmTask=null;if(i!=null){S.done[i]=true;S._justDone=i;}S._keep=true;toast('잘하셨어요');break;}
+    case 'alarm-done':{const i=S.alarmTask;S.alarmTask=null;if(i!=null){S.done[i]=true;S._justDone=i;if(!DEMO&&S.tasks[i]?.id)DB.setDone(S.tasks[i].id,true);}S._keep=true;toast('잘하셨어요');break;}
     case 'alarm-later':{const t=S.tasks[S.alarmTask];if(t){t._snooze=Date.now()+600000;if(S.alarmSeen)delete S.alarmSeen[S.alarmTask];}S.alarmTask=null;S._keep=true;toast('10분 뒤에 다시 알려 드릴게요');break;}
     case 'demo-alarm':{S.sheet=null;S.screen=null;S.tab='home';const i=S.tasks.findIndex(t=>t.alarm&&!t.gone);S.alarmTask=i<0?0:i;break;}
     case 'draft-alarm':S.draftAlarm=!S.draftAlarm;S._keep=true;break;
     case 'kid-tasks':S.kidTasks=!S.kidTasks;S.adding=false;S._keep=true;break;
-    case 'task-del':{const t=S.tasks[v];if(!t)break;t.gone=true;S.slots.forEach(sl=>{if(sl.taskIdx===+v)sl.gone=true;});S._keep=true;toast('엄마 할 일에서 뺐어요');break;}
+    case 'task-del':{const t=S.tasks[v];if(!t)break;t.gone=true;S.slots.forEach(sl=>{if(sl.taskIdx===+v)sl.gone=true;});S._keep=true;if(!DEMO&&t.id)DB.deleteTask(t.id);toast('엄마 할 일에서 뺐어요');break;}
     case 'add-cancel':S.adding=false;S._keep=true;break;
     case 'draft':S.draft=v;if(v==='약 먹기')S.draftRep='daily';S._keep=true;break;
     case 'draft-rep':S.draftRep=v;if(v==='weekly'&&!S.draftDays.length)S.draftDays=[TD];S._keep=true;break;
@@ -1435,9 +1436,11 @@ document.addEventListener('click',e=>{
       if(S.draftRep==='weekly'&&!S.draftDays.length){toast('요일을 골라 주세요');S._keep=true;break;}
       if(S.draftRep==='date'){const dv=S.draftDate||(document.getElementById('draftDateIn')||{}).value;if(!dv){toast('날짜를 골라 주세요');S._keep=true;break;}
         S.tasks.push(Object.assign({l:t,s:S.draftTime||'',r:'',date:dv},S.draftTime&&S.draftAlarm?{alarm:TIME_AT[S.draftTime]}:{}));S.adding=false;S._keep=true;
+        if(!DEMO)DB.addTask(S.tasks[S.tasks.length-1]).then(ok=>{if(!ok)toast('서버에 저장하지 못했어요. 인터넷을 확인해 주세요');});
         toast(dv===isoDay(0)?'오늘 할 일에 넣었어요':`${mdOf(dv)} 일정으로 넣었어요. 달력에서 볼 수 있어요`);break;}
       const rep=S.draftRep==='daily'?'매일':S.draftRep==='weekly'?'매주 '+S.draftDays.join('·'):'';
       S.tasks.push(Object.assign({l:t,s:S.draftTime||'오늘 안에',r:rep},S.draftTime&&S.draftAlarm?{alarm:TIME_AT[S.draftTime]}:{}));S.adding=false;S._keep=true;
+      if(!DEMO)DB.addTask(S.tasks[S.tasks.length-1]).then(ok=>{if(!ok)toast('서버에 저장하지 못했어요. 인터넷을 확인해 주세요');});
       toast(rep?rep+' 할 일로 넣었어요. 다시 넣지 않아도 돼요':'오늘 할 일에 넣었어요');break;}
     case 'kind':S.rest.kind=+v;S.rest.sent=false;S._keep=true;break;
     case 'date-pick':{const el=document.getElementById('restDateIn');let ok=false;
@@ -1518,12 +1521,15 @@ document.addEventListener('click',e=>{
       if(nm||ph){if(!nm||digits(ph).length<10){toast('더할 가족의 이름과 전화번호를 모두 적어 주세요');S._keep=true;break;}
         const used=Object.values(FAM).map(x=>x.c);FAM[nm]={rel:rl||'가족',c:['m','j','h'].find(x=>!used.includes(x))||'h',phone:ph,role:'family',appless:true};}
       S.famEdit=false;S.fe=null;S._keep=true;toast('연락처를 저장했어요');break;}
-    case 'slot-done':{const sl=S.slots[v];if(!sl)break;sl.doneDay=dayKey();if(sl.taskIdx!==undefined)S.done[sl.taskIdx]=true;
+    case 'slot-done':{const sl=S.slots[v];if(!sl)break;sl.doneDay=dayKey();if(sl.taskIdx!==undefined){S.done[sl.taskIdx]=true;if(!DEMO&&S.tasks[sl.taskIdx]?.id)DB.setDone(S.tasks[sl.taskIdx].id,true);}
       S._keep=true;toast(`고마워요. 엄마 화면에 “${josa(S.viewer)} 다녀갔어요”가 떠요`);break;}
-    case 'claim':{const sl=S.slots[v];sl.mine=true;sl.who=S.viewer;if(sl.taskIdx!==undefined){S.tasks[sl.taskIdx].ask=S.viewer;S.tasks[sl.taskIdx].justTaken=true;}
+    case 'claim':{const sl=S.slots[v];sl.mine=true;sl.who=S.viewer;if(sl.taskIdx!==undefined){S.tasks[sl.taskIdx].ask=S.viewer;S.tasks[sl.taskIdx].justTaken=true;
+        /* 실사용: 서버에서 '아직 아무도 안 맡았을 때만' 맡아진다. 늦었으면 되돌리고 다시 읽는다 */
+        if(!DEMO&&sl.fromMom&&S.tasks[sl.taskIdx].id)DB.takeTask(S.tasks[sl.taskIdx].id).then(ok=>{if(!ok){toast('다른 가족이 먼저 맡았어요');DB.reload();}});}
       if(S.restReq&&S.restReq.taskIdx!==undefined&&S.restReq.taskIdx===sl.taskIdx&&!S.restReq.by)S.restReq.by=S.viewer;
       S._keep=true;toast(sl.fromMom?`맡았어요. 엄마 화면에 “${josa(S.viewer)} 맡았어요”가 떠요`:'당번을 맡았어요');break;}
     case 'ask':{const t=S.tasks[v];t.ask='open';
+      if(!DEMO&&t.id)DB.askTask(t.id).then(ok=>{if(!ok)toast('부탁을 보내지 못했어요. 인터넷을 확인해 주세요');});
       S.slots.push({d:TD,t:'오늘',w:t.l,who:null,fromMom:true,taskIdx:+v});
       const order=WEEK_FROM_TODAY;S.slots.sort((a,b)=>order.indexOf(a.d)-order.indexOf(b.d));
       S._keep=true;toast(`${famList()}에게 부탁했어요`);break;}
@@ -1546,7 +1552,7 @@ document.addEventListener('click',e=>{
     case 'demo-cheer':S.sheet=null;S.tab='home';S.screen=null;receiveCheer('지수','엄마, 오늘 날씨 좋아요. 아빠 센터 가 계신 동안 잠깐 산책 다녀오세요!');toast('지수가 안부를 보냈어요','family');break;
     case 'reset-ask':S.resetAsk=true;S._keep=true;break;
     case 'reset-no':S.resetAsk=false;S._keep=true;break;
-    case 'reset-yes':clearProfile();setFam({});S=blank();try{history.replaceState(null,'',location.pathname+'?live');}catch(_){}startSplash();return;
+    case 'reset-yes':if(!DEMO)DB.detachThisPhone();clearProfile();setFam({});S=blank();try{history.replaceState(null,'',location.pathname+'?live');}catch(_){}startSplash();return;
     case 'demo-reset':clearProfile();setFam(FAM_DEMO);S=example();startSplash();return;
     case 'ob-next':{const st=S.ob;stopVoice();
       const miss=st===1&&!S.me.trim()?'이름을 적어 주세요':st===1&&S.mePhone&&digits(S.mePhone).length!==11?'전화번호 8자리를 모두 넣어 주세요':st===2&&!S.pRel?'누구를 돌보시는지 골라 주세요':st===2&&!S.pt.trim()?'돌보시는 분 성함을 적어 주세요':st===3&&!S.grade?'등급을 골라 주세요. 모르시면 ‘잘 몰라요’를 눌러 주세요':st===4&&!S.consent.req?'필수 동의를 눌러 주세요':'';
@@ -1637,7 +1643,7 @@ function vAlarm(){const t=S.tasks[S.alarmTask];if(!t)return '';const med=/약/.t
 /* 화면 위 시계 — 지금 시각 (안드로이드처럼 4:34) */
 function clockNow(){const d=new Date();return `${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`;}
 setInterval(()=>{const el=document.getElementById('sbClock');if(el)el.textContent=clockNow();},5000);
-function dayTick(){if(!DEMO&&rollDay()){Store.save();render();return;}
+function dayTick(){if(!DEMO&&rollDay()){Store.save();render();DB.reload();return;}
   if(!DEMO&&checkAlarms()){render();return;}
   /* '12분 전' 같은 시간 표시만 새로 고침 — 무언가 입력 중이거나 창이 떠 있으면 건드리지 않아요 */
   const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName||'');
@@ -1645,7 +1651,7 @@ function dayTick(){if(!DEMO&&rollDay()){Store.save();render();return;}
 let persistT;
 function persist(){if(DEMO||!S.obDone)return;clearTimeout(persistT);persistT=setTimeout(()=>Store.save(),300);}
 /* 온보딩 마무리 (ob-done의 성공 경로). 시연·실사용 공통 */
-function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();try{if(S.consent.push&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(_){}}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}
+function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();DB.subscribe();try{if(S.consent.push&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(_){}}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}
 function saveProfile(){if(!DEMO){Store.save();return;}try{localStorage.setItem(PKEY,JSON.stringify({me:S.me,pt:S.pt,pRel:S.pRel,needs:S.needs,grade:S.grade,mePhone:S.mePhone,done:true}));}catch(_){}}
 function clearProfile(){try{localStorage.removeItem(PKEY);}catch(_){}if(!DEMO)Store.clear();}
 function boot(){
@@ -1661,8 +1667,17 @@ function boot(){
   if(JOIN_CODE&&!(S.obDone&&S.role!=='carer'&&FAM[S.viewer])){S.jn={role:QS.get('as')==='helper'?'helper':'family',name:'',rel:'',phone:'',agree:false};S.screen='join';render();return;}
   if(DEMO){let saved=null;try{saved=JSON.parse(localStorage.getItem(PKEY)||'null');}catch(_){}
     if(saved&&saved.done){Object.assign(S,{me:saved.me,pt:saved.pt,pRel:saved.pRel,needs:saved.needs,grade:saved.grade});if(saved.mePhone)S.mePhone=saved.mePhone;S.screen=null;render();return;}}
-  else if(S.obDone){S.screen=S.role==='carer'?null:'child';render();return;}
+  else if(S.obDone){S.screen=S.role==='carer'?null:'child';render();if(!DEMO)liveStart();return;}
   S.screen='splash';render();setTimeout(()=>{if(S.screen==='splash'){S.screen='onboard';S._obIntro=true;render();}},2900);
+  if(!DEMO)liveStart(); /* 세션이 남아 있고 서버에 내 구성원 행이 있으면(재설치 등) 온보딩을 건너뛰고 바로 들어가요 */
+}
+/* 실사용: 서버 스냅샷 → 화면, 실시간 구독 시작. 로컬 캐시(Store)는 서버가 안 될 때의 임시 화면일 뿐이에요 */
+function liveStart(){
+  DB.start().then(st=>{
+    if(st!=='member')return;
+    if(!S.obDone){S.obDone=true;S.tab='home';S.screen=S.role==='carer'?null:'child';S.from=null;}
+    rollDay();Store.save();render();
+  });
 }
 boot();
 /* 서비스 워커: 홈 화면 앱 셸 캐시 + 푸시 수신(5단계에서 채워요). 시연 모드는 등록하지 않아요 */

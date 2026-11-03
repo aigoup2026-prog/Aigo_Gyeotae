@@ -11,6 +11,8 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
   window.sb = sb;
+  /* 토큰이 갱신되면 Realtime에도 다시 넣어요 (안 그러면 한 시간 뒤 실시간 반영이 끊겨요) */
+  sb.auth.onAuthStateChange((_e, session) => { if (session) { try { sb.realtime.setAuth(session.access_token); } catch (_) {} } });
 
   /* 세션이 없으면 익명으로 만들어요. 돌아오는 값: { user } 또는 null(실패) */
   window.sbReady = (async () => {

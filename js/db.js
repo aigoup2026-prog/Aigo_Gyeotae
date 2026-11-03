@@ -1,29 +1,30 @@
 /* 곁에 — 서버 읽기·쓰기 (design.md §4 "클라이언트 ↔ DB")
-   index.html의 S 상태는 그대로 두고, 서버에 닿는 코드는 여기에만 둬요.
-   모든 함수는 실패해도 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
-   1-2: 가족방 만들기 · 내 구성원 행 찾기
-   1-3 이후: 오늘 기분, 할 일, 부탁하기 … 순서대로 추가 */
+   index.html의 S 상태와 화면은 그대로 두고, 서버에 닿는 코드는 여기에만 둬요.
+   원칙
+   - 서버가 기준. 스냅샷을 받아 S.tasks/S.done/S.news/S.pick/FAM 을 프로토타입과 같은 모양으로 다시 만든다.
+     화면은 배열 인덱스로 할 일을 가리키므로, 인덱스는 화면 안에서만 쓰고 서버에는 uuid(task.id)로 쓴다.
+   - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
+   - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
+   - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · (1-4 도와주세요, 2-1 당번은 다음에 추가) */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
   const warn = (where, e) => console.warn('[곁에 DB]', where, e?.message || e);
+  let members = [];           // 서버 구성원 행 (id, user_id, name, rel, phone, role)
+  let channel = null, reloadT = null, loading = false;
 
-  /* 로그인된 내 uid. 없으면 null */
-  async function uid() {
-    const r = await window.sbReady;
-    return r?.user?.id ?? null;
-  }
+  /* ───────── 기본 ───────── */
+  async function uid() { const r = await window.sbReady; return r?.user?.id ?? null; }
 
-  /* 내 구성원 행 (room_id, id, role). 서버에 없으면 null */
   async function myMember() {
     const u = await uid(); if (!u || !sb()) return null;
-    const { data, error } = await sb().from('members').select('id, room_id, role').eq('user_id', u).maybeSingle();
+    const { data, error } = await sb().from('members').select('id, room_id, role, name').eq('user_id', u).maybeSingle();
     if (error) { warn('myMember', error); return null; }
     return data;
   }
 
-  /* 가족방 보장: 이미 있으면 S.room·S.memberId만 채우고, 없으면 rooms → members(primary) 순서로 만든다.
-     온보딩 4단계(동의) 직후에 부른다. 돌려주는 값: true/false */
+  /* 가족방 보장 (온보딩 4단계 직후) */
   async function ensureRoom() {
     const s = S(); if (!sb()) return false;
     if (s.room && s.memberId) return true;
@@ -44,7 +45,6 @@ window.DB = (() => {
     return true;
   }
 
-  /* 온보딩 끝·프로필 수정 뒤: 가족방·내 정보를 서버에 맞춘다 (실패해도 조용히) */
   async function syncRoom() {
     const s = S(); if (!sb() || !s.room || !s.memberId) return false;
     const [a, b] = await Promise.all([
@@ -56,14 +56,180 @@ window.DB = (() => {
     return !a.error && !b.error;
   }
 
-  /* 이 폰의 연결만 끊기: 서버의 members.user_id를 비운다. 가족방·기록은 그대로 (ADR-008) */
+  /* 이 폰의 연결만 끊기 (ADR-008): members.user_id 비우고 로그아웃. 가족방·기록은 그대로 */
   async function detachThisPhone() {
     const s = S(); if (!sb() || !s.memberId) return false;
+    stop();
     const { error } = await sb().from('members').update({ user_id: null }).eq('id', s.memberId);
     if (error) { warn('detach', error); return false; }
     try { await sb().auth.signOut(); } catch (_) {}
     return true;
   }
 
-  return { uid, myMember, ensureRoom, syncRoom, detachThisPhone };
+  /* ───────── 스냅샷 → S ───────── */
+  const nameOf = id => members.find(m => m.id === id)?.name || null;
+  const KIND_IN = { ok: 'ok', hard: 'tired' }, KIND_OUT = { ok: 'ok', tired: 'hard' };
+  // 반복: 서버 repeat/dow ↔ 프로토타입 r 텍스트('', '매일', '매주 월·수'). dow는 WEEK 순서(0=월 … 6=일)
+  const repText = r => r.repeat === 'daily' ? '매일' : r.repeat === 'dow' ? '매주 ' + (r.dow || []).map(i => WEEK[i]).join('·') : '';
+  const repOut = t => t.r === '매일' ? { repeat: 'daily', dow: [] }
+    : t.r && t.r.startsWith('매주') ? { repeat: 'dow', dow: t.r.slice(3).split('·').map(d => WEEK.indexOf(d)).filter(i => i >= 0) }
+    : { repeat: 'none', dow: [] };
+
+  function apply(snap) {
+    const s = S(); const today = isoDay(0);
+    members = snap.members;
+    const me = members.find(m => m.id === s.memberId) || members.find(m => m.user_id === snap.uid);
+    const primary = members.find(m => m.role === 'primary');
+    if (me) { s.memberId = me.id; }
+    // 가족 목록(FAM): primary 제외. 화면은 이름을 키로 써요
+    const fam = {};
+    members.filter(m => m.role !== 'primary').forEach(m => { fam[m.name] = { rel: m.rel || '', phone: m.phone || '', role: m.role }; });
+    setFam(fam);
+    if (primary) { s.pt = snap.room.patient_name; s.pRel = snap.room.patient_rel || ''; s.needs = snap.room.needs || []; s.grade = snap.room.grade || ''; s.me = primary.name; if (primary.phone) s.mePhone = primary.phone; }
+    if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
+
+    // 할 일: 서버 순서(created_at)로 배열 재구성. 화면 전용 플래그는 id로 이어 받는다
+    const old = new Map((s.tasks || []).filter(t => t.id).map(t => [t.id, t]));
+    const kstDay = iso => new Date(iso).toLocaleDateString('sv', { timeZone: 'Asia/Seoul' });
+    s.tasks = snap.tasks.map(r => {
+      const prev = old.get(r.id) || {};
+      const t = { id: r.id, l: r.label, s: r.time_desc || '', r: repText(r), self: !!r.self };
+      if (r.date) t.date = r.date;
+      if (r.alarm_at) t.alarm = String(r.alarm_at).slice(0, 5);
+      if (r.ask_status === 'asked') t.ask = 'open';
+      else if (r.ask_status === 'taken') t.ask = nameOf(r.ask_by) || '가족';
+      if (prev.justTaken) t.justTaken = true;
+      if (prev._snooze) t._snooze = prev._snooze;
+      // "오늘"은 조회 규칙(design §2): 오늘만 할 일은 KST 오늘 만든 것만, 날짜 정한 할 일은 지난 날짜면 끝난 것
+      if (r.ended || (r.repeat === 'none' && !r.date && !r.self && kstDay(r.created_at) < today) || (r.date && r.date < today)) t.gone = t.ended = true;
+      return t;
+    });
+    const idx = new Map(s.tasks.map((t, i) => [t.id, i]));
+    // 오늘 한 일
+    s.done = {};
+    snap.done.forEach(d => { const i = idx.get(d.task_id); if (i !== undefined) s.done[i] = true; });
+    // 부탁 = fromMom 당번 (2-1 전까지 당번은 부탁에서만 생긴다)
+    s.slots = snap.tasks.filter(r => r.ask_status !== 'none').map(r => {
+      const i = idx.get(r.id); const doneToday = s.done[i];
+      return { d: TD, t: '오늘', w: r.label, who: r.ask_status === 'taken' ? nameOf(r.ask_by) : null,
+        mine: r.ask_status === 'taken' && r.ask_by === s.memberId, fromMom: true, taskIdx: i, doneDay: doneToday ? dayKey() : undefined };
+    });
+    // 오늘 기분 + 보낸 소식 (moods ∪ sos)
+    const news = [];
+    snap.moods.forEach(m => news.push({ k: KIND_IN[m.kind] || 'ok', at: Date.parse(m.sent_at), text: `“${MSG[KIND_IN[m.kind] || 'ok'].label}”를 보냈어요` }));
+    snap.sos.forEach(x => news.push({ k: 'help', at: Date.parse(x.started_at), text: `“${MSG.help.label}”를 보냈어요` }));
+    news.sort((a, b) => b.at - a.at);
+    s.news = news.slice(0, 30).map(n => Object.assign(n, { when: ago(n.at) }));
+    const todayMood = snap.moods.find(m => m.sent_at.slice(0, 10) === today || new Date(m.sent_at).toLocaleDateString('sv', { timeZone: 'Asia/Seoul' }) === today);
+    const openSos = snap.sos.find(x => !x.ended_at);
+    if (openSos) { s.pick = 'help'; s.pickAt = Date.parse(openSos.started_at); s.sos = s.sos || { step: 0, at: s.pickAt }; s.sos.id = openSos.id; s.sosAck = !!openSos.acked_by; s.sosAckBy = nameOf(openSos.acked_by); }
+    else if (todayMood) { s.pick = KIND_IN[todayMood.kind]; s.pickAt = Date.parse(todayMood.sent_at); s.sos = null; }
+    else { s.pick = null; s.pickAt = null; s.sos = null; }
+  }
+
+  async function loadSnapshot() {
+    const s = S(); if (!sb() || !s.room) return false;
+    const room = s.room; const u = await uid();
+    const since = new Date(Date.now() - 7 * 864e5).toISOString();
+    const [r, m, t, d, mo, so] = await Promise.all([
+      sb().from('rooms').select('*').eq('id', room).maybeSingle(),
+      sb().from('members').select('id, user_id, name, rel, phone, role, app_less, sos_first').eq('room_id', room).order('created_at'),
+      sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
+      sb().from('task_done').select('task_id').eq('room_id', room).eq('done_date', isoDay(0)),
+      sb().from('moods').select('id, kind, sent_at, member_id').eq('room_id', room).gte('sent_at', since).order('sent_at', { ascending: false }).limit(30),
+      sb().from('sos').select('id, started_at, acked_by, acked_at, no_response, ended_at').eq('room_id', room).gte('started_at', since).order('started_at', { ascending: false }).limit(10),
+    ]);
+    const err = [r, m, t, d, mo, so].find(x => x.error);
+    if (err) { warn('snapshot', err.error); return false; }
+    if (!r.data) return false;
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data, done: d.data, moods: mo.data, sos: so.data });
+    return true;
+  }
+
+  /* 다시 로드 + 화면. 실시간 이벤트가 몰려도 300ms에 한 번 */
+  function reload() {
+    clearTimeout(reloadT);
+    reloadT = setTimeout(async () => {
+      if (loading) { reload(); return; }
+      loading = true;
+      try { if (await loadSnapshot()) { persist(); render(); } } finally { loading = false; }
+    }, 300);
+  }
+
+  async function subscribe() {
+    const s = S(); if (!sb() || !s.room || channel) return;
+    /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
+    try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
+    /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
+    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms'].map(table =>
+      sb().channel('room:' + s.room + ':' + table)
+        .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
+        .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
+  }
+  function stop() { if (channel) { channel.forEach(c => { try { sb().removeChannel(c); } catch (_) {} }); channel = null; } }
+
+  /* 앱 시작: 세션 → 내 구성원 행 → 스냅샷 → 구독. 돌려주는 값: 'member' | 'none' | 'offline' */
+  async function start() {
+    const s = S(); if (!sb()) return 'offline';
+    const u = await uid(); if (!u) return 'offline';
+    const m = await myMember();
+    if (!m) return 'none';
+    s.room = m.room_id; s.memberId = m.id;
+    if (!(await loadSnapshot())) return 'offline';
+    subscribe();
+    return 'member';
+  }
+
+  /* ───────── 쓰기 ───────── */
+  async function sendMood(kind) {          // 'ok' | 'tired'
+    const s = S(); if (!sb() || !s.room || !s.memberId) return false;
+    const { error } = await sb().from('moods').insert({ room_id: s.room, member_id: s.memberId, kind: KIND_OUT[kind] || 'ok' });
+    if (error) { warn('mood', error); return false; }
+    return true;
+  }
+
+  async function addTask(t) {              // 프로토타입 task 객체 → 서버 행. 성공하면 t.id 채움
+    const s = S(); if (!sb() || !s.room) return false;
+    const row = Object.assign({ room_id: s.room, label: t.l, time_desc: t.s || null, date: t.date || null,
+      alarm_at: t.alarm || null, self: !!t.self, created_by: s.memberId || null,
+      ask_status: t.ask === 'open' ? 'asked' : 'none' }, repOut(t));
+    const { data, error } = await sb().from('tasks').insert(row).select('id').single();
+    if (error) { warn('task add', error); return false; }
+    t.id = data.id; return true;
+  }
+
+  async function deleteTask(id) {
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('tasks').delete().eq('id', id);
+    if (error) { warn('task del', error); return false; }
+    return true;
+  }
+
+  async function setDone(id, done) {
+    const s = S(); if (!sb() || !id) return false;
+    const q = done
+      ? sb().from('task_done').upsert({ room_id: s.room, task_id: id, done_date: isoDay(0), done_by: s.memberId || null }, { onConflict: 'task_id,done_date' })
+      : sb().from('task_done').delete().eq('task_id', id).eq('done_date', isoDay(0));
+    const { error } = await q;
+    if (error) { warn('done', error); return false; }
+    return true;
+  }
+
+  async function askTask(id) {
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('tasks').update({ ask_status: 'asked', ask_by: null }).eq('id', id);
+    if (error) { warn('ask', error); return false; }
+    return true;
+  }
+
+  /* 맡기: 아직 아무도 안 맡았을 때만 (두 사람이 동시에 눌러도 한 명만) */
+  async function takeTask(id) {
+    const s = S(); if (!sb() || !id || !s.memberId) return false;
+    const { data, error } = await sb().from('tasks').update({ ask_status: 'taken', ask_by: s.memberId }).eq('id', id).eq('ask_status', 'asked').select('id');
+    if (error) { warn('take', error); return false; }
+    return (data || []).length > 0;
+  }
+
+  return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members };
 })();

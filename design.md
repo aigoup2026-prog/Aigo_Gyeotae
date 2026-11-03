@@ -170,7 +170,7 @@ cron SQL의 날짜 비교는 전부 `(now() at time zone 'Asia/Seoul')::date` / 
 | 정리 (90일 지난 로그, dead 구독, 만료 코드) | 매일 04:00 | `0 19 * * *` | 파일럿 중 |
 
 ### 클라이언트 ↔ DB (supabase-js)
-- 읽기: 로그인 직후 room 전체 스냅샷 1회 → `S`에 채움 → realtime 채널(`room:{room_id}`)로 tasks/slots/sos/moods/cheers/rest_requests 변경 구독.
+- 읽기: 로그인 직후 room 전체 스냅샷 1회 → `S`에 채움(서버 행 → 프로토타입 배열, 인덱스는 화면 전용) → realtime 구독은 **테이블당 채널 1개**(`room:{room_id}:{table}`). 한 채널에 바인딩을 여러 개 묶으면 이벤트가 오지 않는다. 구독 전 `sb.realtime.setAuth(세션 토큰)` 필수. 변경 이벤트는 300ms 디바운스 후 스냅샷 재로드. 모든 앱 테이블은 `replica identity full`(0006) — 없으면 UPDATE/DELETE가 RLS·필터를 통과 못 한다.
 - 쓰기: `S` 변경 지점에서 해당 테이블 upsert. 성공 응답 후 UI 반영(도와주세요는 반드시 응답 후).
 - 오프라인: 쓰기 실패는 토스트. 도와주세요는 실패 화면. 큐잉은 1차 범위 밖.
 
