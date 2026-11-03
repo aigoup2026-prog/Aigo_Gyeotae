@@ -793,7 +793,7 @@ function vOnboard(){
       <div class="ob-feat"><span class="g-n">2</span><div><b>힘든 일은 가족과 나눠요</b>‘부탁하기’를 누르면 자녀가 맡아줘요.</div></div>
       <div class="ob-feat"><span class="g-n">3</span><div><b>쉬는 날은 자녀가 신청해요</b>날짜만 고르면 돼요.</div></div>
       <div style="height:40px"></div>`;
-    cta='시작하기'; sub='<button class="ob-later" data-act="relink-open">예전에 쓰던 가족방이 있어요</button>';
+    cta='시작하기'; sub='<button class="ob-later" data-act="relink-open">예전에 쓰던 가족방이 있어요</button>'+(DEMO?'':'<button class="ob-later" data-act="join-code-open">초대 코드가 있어요</button>');
   }else if(st===1){
     body=`<p class="ob-step">1 / 6</p><h1 class="ob-q">어떻게 불러드릴까요?</h1>
       <input class="ob-input" id="ob-me" value="${esc(S.me)}" placeholder="예: 김순자" aria-label="이름">
@@ -1127,6 +1127,7 @@ function vInstall(){
     <h1 id="insT">먼저 홈 화면에<br>곁에를 놓아 주세요</h1>
     <p>홈 화면 앱으로 열어야<br>가족 알림이 오고, 다음에 열어도 그대로예요.</p>
     ${installPrompt?`<button class="btn primary big" data-act="install-prompt">홈 화면에 추가</button>`:''}
+    ${S.joinCode?`<div class="inapp-how" style="border:2px solid var(--accent)"><b>초대 코드</b><div style="font-size:34px;font-weight:800;letter-spacing:6px;text-align:center;color:var(--accent)">${esc(S.joinCode)}</div><span>설치한 뒤 홈 화면의 <b>곁에</b>를 열고 <b>초대 코드가 있어요</b>에 이 숫자를 넣어요. 안드로이드는 자동으로 들어가요.</span></div>`:''}
     <div class="inapp-how"><b>${installPrompt?'버튼이 안 되면':'이렇게 해요'}</b>${how}</div>
     <button class="link-btn" data-act="install-skip">그냥 여기서 볼게요</button></div>`;}
 
@@ -1260,6 +1261,26 @@ function vRelink(){
     </div>
     <div class="ob-foot"><button class="btn primary big" data-act="relink-go">연결하기</button></div></div>`;}
 
+/* ───────── 화면: 초대 코드 넣기 (실사용) — 아이폰은 설치 뒤 코드를 사람이 옮겨야 해요 ───────── */
+function vJoinCode(){
+  return `<div class="ob"><div class="ob-top"><button class="back" data-act="join-code-back" aria-label="이전">${ICON.back}</button><span></span><span style="width:60px"></span></div>
+    <div class="ob-body" id="obBody">
+      <h1 class="ob-q">초대 코드 넣기</h1>
+      <p class="ob-hint">가족이 보낸 초대 링크나 설치 화면에 있던 6자리 숫자를 넣어 주세요.</p>
+      <input class="ob-input code" id="jc-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(S.jcInput||'')}" placeholder="000000" aria-label="초대 코드 6자리">
+    </div>
+    <div class="ob-foot"><button class="btn primary big" data-act="join-code-go">들어가기</button></div></div>`;}
+
+/* 실사용 초대: 서버에서 1회용 코드를 받아 공유(share)하거나 복사(copy). 끝나면 after() */
+function liveInvite(role,share,after){
+  S._busy='초대 링크를 만들고 있어요';render();
+  DB.issueInvite(role).then(r=>{S._busy=null;
+    if(!r||r.error){toast(r?.error||'초대 링크를 만들지 못했어요. 인터넷을 확인해 주세요');render();return;}
+    const msg=inviteMsg(role)+` 설치한 뒤 초대 코드 ${r.code}을(를) 넣어 주세요.`;
+    if(share){if(!shareOr('곁에',msg,r.link))toast(`초대 링크를 복사했어요. 초대 코드 ${r.code}`);}
+    else{copyText(`${msg}\n${r.link}`);toast(`초대 링크를 복사했어요. 초대 코드 ${r.code}`);}
+    if(after)after();render();});}
+
 /* ───────── 시연 메뉴 ───────── */
 /* 달력 — 날짜를 정한 할 일, 쉬는 날, 이번 주 당번을 한 달로 보여 줘요 (할머니·가족 화면 같이 씀) */
 const isHosp=l=>/병원|진료|검진|치과|보건소|한의원/.test(l);
@@ -1323,8 +1344,10 @@ function render(){
   else if(S.screen==='child') body=vChild();
   else if(S.screen==='join') body=vJoin();
   else if(S.screen==='relink') body=vRelink();
+  else if(S.screen==='joincode') body=vJoinCode();
   else if(S.screen==='cardview') body=vCardView();
   else body=({home:vHome,rest:vRest,card:vCard,family:vFamily})[S.tab]();
+  if(S.install&&!S.inapp)body=''; /* 설치 안내가 떠 있는 동안은 뒤 화면을 그리지 않아요 (겹쳐 보이는 것 방지) */
   const tabs=[['home','오늘',ICON.home],['rest','쉼',ICON.moon],['card','돌봄 카드',ICON.card],['family','가족',ICON.fam]];
   const nav=(S.screen||S.from==='child')?'':`<nav aria-label="주요 메뉴">${tabs.map(([k,l,i])=>`<button class="${S.tab===k?'on':''} ${S.tab===k&&S._tabChanged?'bump':''}" data-act="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}>${i}${l}${k==='family'&&S.unread?`<span class="nbadge" aria-label="새 안부 ${S.unread}개">${S.unread}</span>`:''}</button>`).join('')}</nav>`;
   const sbar=`<div class="sbar"><span id="sbClock">${clockNow()}</span><span class="sb-ic">${ICON.signal}${ICON.wifi}${ICON.batt}</span></div>`;
@@ -1391,6 +1414,7 @@ if(id==='ob-me')S.me=v||(DEMO?'순자':'');if(id==='ob-pt')S.pt=v||(DEMO?'영수
 if(id==='cheerText')S.cheerDraft=v;
 if(e.target.classList.contains('fe-ph')||id==='fe-phone'){const f=fmtPhone(v);if(f!==v)e.target.value=f;}
 if(id==='rl-code'){S.rlInput=v.replace(/[^0-9]/g,'').slice(0,6);if(e.target.value!==S.rlInput)e.target.value=S.rlInput;}
+if(id==='jc-code'){S.jcInput=v.replace(/[^0-9]/g,'').slice(0,6);if(e.target.value!==S.jcInput)e.target.value=S.jcInput;}
 if(id==='jn-name')S.jn.name=v;if(id==='jn-phone')S.jn.phone=v;
 if(id==='orgInput'&&S.restReq){S.restReq.org=v;persist();}
 if(e.target.id==='slotInput'){S.sd.w=e.target.value;document.querySelectorAll('[data-act=sd][data-k=w]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.sd.w));}
@@ -1477,9 +1501,11 @@ document.addEventListener('click',e=>{
     case 'card-save':{saveDraft(v);const C=S.card;
       if(Array.isArray(C[v]))C[v]=C[v].filter(([a,b])=>a.trim()||b.trim());
       S.cardEdit=null;C.edited=(S.from==='child'?S.viewer:S.me)+' 님이 방금 수정했어요';S._keep=true;toast('저장했어요. 가족에게도 바로 보여요');break;}
-    case 'invite':if(!shareOr('곁에',inviteMsg('family'),inviteLink('family')))toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S._keep=true;break;
+    case 'invite':if(!DEMO){S._keep=true;liveInvite('family',true);return;}
+      if(!shareOr('곁에',inviteMsg('family'),inviteLink('family')))toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S._keep=true;break;
     case 'help-invite':S.helpAsk=false;S.pick=null;S.tab='family';S.screen=null;S._top=true;break;
-    case 'invite-helper':copyText(inviteLink('helper'));toast('돌봄 도우미 초대 링크를 복사했어요');S._keep=true;break;
+    case 'invite-helper':if(!DEMO){S._keep=true;liveInvite('helper',false);return;}
+      copyText(inviteLink('helper'));toast('돌봄 도우미 초대 링크를 복사했어요');S._keep=true;break;
     case 'card-share-open':S.cardShare={days:'3'};S._keep=true;break;
     case 'card-share-days':S.cardShare.days=v;S._keep=true;break;
     case 'card-share-make':{const cs=S.cardShare;cs.until=untilLabel(cs.days);cs.link=`${baseUrl()}?card=${rid()}${modeQ()}`;copyText(cs.link);S._keep=true;toast(`${cs.until}까지 볼 수 있는 링크를 복사했어요`);break;}
@@ -1498,6 +1524,14 @@ document.addEventListener('click',e=>{
     case 'jn-done':{const J=S.jn,name=(J.name||'').trim();
       const miss=!name?'이름을 적어 주세요':!J.rel?(J.role==='helper'?'하시는 일을 골라 주세요':'어떤 사이인지 골라 주세요'):digits(J.phone).length!==11?'전화번호 8자리를 모두 넣어 주세요':!J.agree?'필수 동의를 눌러 주세요':'';
       if(miss){toast(miss);S._keep=true;break;}
+      /* 실사용: 서버가 코드를 확인하고 구성원으로 넣어 준 뒤에만 들어간다. 역할은 초대 코드에 적힌 대로 */
+      if(!DEMO){S._busy='가족방에 들어가고 있어요';render();
+        DB.acceptInvite({code:J.code||S.joinCode,name,rel:J.rel,phone:J.phone.trim(),consent:J.agree}).then(r=>{S._busy=null;
+          if(!r.ok){toast(r.error||'들어가지 못했어요. 인터넷을 확인해 주세요');render();return;}
+          S.viewer=name;S.role=r.role;S.obDone=true;S.screen='child';S.from=null;S.joinCode=null;
+          try{history.replaceState(null,'',location.pathname);}catch(_){}
+          Store.save();toast(`${name} 님, 반가워요. 함께 돌봐요`);render();
+          DB.start().then(()=>{Store.save();render();});});return;}
       const used=Object.values(FAM).map(x=>x.c),c=['m','j','h'].find(x=>!used.includes(x))||['m','j','h'][Object.keys(FAM).length%3];
       FAM[name]={rel:J.rel,c:FAM[name]?.c||c,phone:J.phone.trim(),role:J.role};
       S.viewer=name;S.role=J.role;S.obDone=true;S.screen='child';S.from=null;
@@ -1572,8 +1606,15 @@ document.addEventListener('click',e=>{
       const ok=DEMO||(S.relink&&S.relink.code===c&&Date.now()<S.relink.until);
       if(!ok){toast('숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');S._keep=true;break;}
       S.obDone=true;S.role='carer';S.screen=null;S.tab='home';saveProfile();toast('가족방에 다시 연결됐어요');break;}
-    case 'ob-share':if(!shareOr('곁에',inviteMsg('family'),inviteLink('family')))toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S.screen='gathered';setTimeout(()=>{if(S.screen==='gathered'){S.screen='onboard';S.ob=6;render();}},3000);break;
-    case 'ob-invite':copyText(inviteLink('family'));toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S.screen='gathered';setTimeout(()=>{if(S.screen==='gathered'){S.screen='onboard';S.ob=6;render();}},3000);break;
+    case 'ob-share':case 'ob-invite':{const gathered=()=>{S.screen='gathered';setTimeout(()=>{if(S.screen==='gathered'){S.screen='onboard';S.ob=6;render();}},3000);};
+      if(!DEMO){liveInvite('family',a==='ob-share',gathered);return;}
+      if(a==='ob-share'){if(!shareOr('곁에',inviteMsg('family'),inviteLink('family')))toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');}
+      else{copyText(inviteLink('family'));toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');}
+      gathered();break;}
+    case 'join-code-open':stopVoice();S.screen='joincode';S.jcInput='';break;
+    case 'join-code-back':S.screen='onboard';S.ob=0;break;
+    case 'join-code-go':{const c=S.jcInput||'';if(c.length!==6){toast('6자리 숫자를 넣어 주세요');S._keep=true;break;}
+      S.joinCode=c;S.jn={role:'family',name:'',rel:'',phone:'',agree:false,code:c};S.screen='join';break;}
     case 'ob-prev':S.ob=Math.max(0,S.ob-1);break;
     case 'ob-done':{const g=S.obGuideOnly;
       if(!DEMO&&!g&&(!S.me.trim()||!S.pt.trim()||!S.consent.req)){S.ob=!S.me.trim()?1:!S.pt.trim()?2:4;toast('빠진 내용이 있어요');break;}
@@ -1664,7 +1705,12 @@ function boot(){
   if(!DEMO&&S.obDone){rollDay();Store.save();}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayTick();});setInterval(dayTick,60000); /* 시연도 '12분 전' 같은 시간이 실제로 흘러가요 */
   if(CARD_CODE){S.screen='cardview';render();return;}
-  if(JOIN_CODE&&!(S.obDone&&S.role!=='carer'&&FAM[S.viewer])){S.jn={role:QS.get('as')==='helper'?'helper':'family',name:'',rel:'',phone:'',agree:false};S.screen='join';render();return;}
+  /* 초대 코드: 링크(?join=)로 왔거나, 설치 전에 받아 둔 코드가 홈 앱에 남아 있으면(안드로이드) 가입 화면으로 */
+  let joinCode=JOIN_CODE,joinAs=QS.get('as');
+  if(!DEMO&&joinCode)DB.setPendingJoin(joinCode,joinAs);
+  if(!DEMO&&!joinCode&&STANDALONE&&!S.obDone){const p=DB.pendingJoin();if(p){joinCode=p.code;joinAs=p.as;}}
+  if(joinCode)S.joinCode=joinCode; /* 설치 안내 화면이 코드를 크게 보여 줘요 */
+  if(joinCode&&!(S.obDone&&S.role!=='carer'&&FAM[S.viewer])){S.jn={role:joinAs==='helper'?'helper':'family',name:'',rel:'',phone:'',agree:false,code:joinCode};S.screen='join';render();return;}
   if(DEMO){let saved=null;try{saved=JSON.parse(localStorage.getItem(PKEY)||'null');}catch(_){}
     if(saved&&saved.done){Object.assign(S,{me:saved.me,pt:saved.pt,pRel:saved.pRel,needs:saved.needs,grade:saved.grade});if(saved.mePhone)S.mePhone=saved.mePhone;S.screen=null;render();return;}}
   else if(S.obDone){S.screen=S.role==='carer'?null:'child';render();if(!DEMO)liveStart();return;}

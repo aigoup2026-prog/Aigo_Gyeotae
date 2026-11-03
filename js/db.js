@@ -230,6 +230,38 @@ window.DB = (() => {
     return (data || []).length > 0;
   }
 
+  /* ───────── 초대 (Edge Function) ───────── */
+  // Edge Function 오류 본문에서 사람이 읽을 메시지를 꺼낸다
+  async function fnError(error) {
+    try { const j = await error?.context?.json(); if (j?.error) return j.error; } catch (_) {}
+    return error?.message || '알 수 없는 오류';
+  }
+
+  /* 초대 코드 발급. role: 'family' | 'helper'. 돌려주는 값: { code, link, expires_at } 또는 { error } */
+  async function issueInvite(role) {
+    if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    const { data, error } = await sb().functions.invoke('invite-issue', { body: { role } });
+    if (error) { const m = await fnError(error); warn('invite-issue', m); return { error: m }; }
+    return data;
+  }
+
+  /* 초대 코드로 가족방 들어가기. 성공 시 S.room/S.memberId/S.role 을 채운다. 돌려주는 값: { ok, role } 또는 { ok:false, error } */
+  async function acceptInvite({ code, name, rel, phone, consent }) {
+    const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
+    const { data, error } = await sb().functions.invoke('invite-accept', { body: { code, name, rel, phone, consent: !!consent } });
+    if (error) { const m = await fnError(error); warn('invite-accept', m); return { ok: false, error: m }; }
+    s.room = data.room_id; s.memberId = data.member_id;
+    clearPendingJoin();
+    return { ok: true, role: data.role };
+  }
+
+  /* 설치 전에 받은 초대 코드를 잠깐 보관 (안드로이드는 홈 앱이 같은 저장소라 자동으로 이어진다. 아이폰은 사람이 입력) */
+  const PJ = 'gyeotae.pendingJoin';
+  function setPendingJoin(code, as) { try { localStorage.setItem(PJ, JSON.stringify({ code, as: as || 'family', at: Date.now() })); } catch (_) {} }
+  function pendingJoin() { try { const p = JSON.parse(localStorage.getItem(PJ) || 'null'); return p && Date.now() - p.at < 24 * 3600e3 ? p : null; } catch (_) { return null; } }
+  function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
+
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members };
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members,
+    issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin };
 })();
