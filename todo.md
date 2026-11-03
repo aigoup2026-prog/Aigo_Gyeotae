@@ -18,15 +18,18 @@
 - [x] manifest.webmanifest, sw.js(셸 캐시+푸시 핸들러), 아이콘 4종 (11/3)
 - [ ] 글꼴 파일 동봉 (지금은 Google Fonts 링크)
 - [x] 설치 안내 화면(안드로이드·삼성·아이폰, 설치 버튼) (11/3)
-- [ ] Supabase 프로젝트 생성, 익명 로그인 ON, `js/supabase.js` — 계정 결정 대기
+- [x] Supabase 프로젝트(iopooykizpovoofzejbn, 서울) 연결, `js/supabase.js` (11/3)
+- [ ] 익명 로그인 ON — 대시보드 Authentication → Sign In / Providers → Anonymous (사용자가 켜야 함)
 - [ ] test.md 0·1장 실기기 통과 (로컬 브라우저만 확인함)
 
 ## Phase 1-2 가족방 연결 [P1] ~11/12 → M1
-- [ ] 마이그레이션 15개 테이블 + `my_room_ids()`·`my_role()` (design.md 2절)
-- [ ] RLS: rooms/members 자기 행 insert, 앱 테이블 구성원 select/update/delete, insert는 moods·sos 제외, moods·sos는 primary 전용 하나만, 코드 테이블 3개 정책 없음
+- [x] 마이그레이션 15개 테이블 + `my_room_ids()`·`my_role()` — 프로젝트에 적용됨 (11/3)
+- [x] RLS 45개 정책 적용됨: rooms/members 자기 행 insert, 앱 테이블 구성원 select/update/delete, insert는 moods·sos 제외, moods·sos는 primary 전용 하나만, 코드 테이블 3개 정책 없음 (11/3)
+- [x] pg_cron `sos-no-response` 1분 job 등록 (1-6 선반영, 11/3)
+- [ ] RLS 실제 동작 검증 (익명 로그인 켜진 뒤 test.md 2장·3장 거부 항목)
 - [ ] 온보딩 → rooms/members insert, consent_at. "오늘"은 KST 날짜 조회
 - [ ] 동의 문구에서 문자·가족방 삭제 약속 제거
-- [ ] Edge `invite-issue` (역할 검사, 6자리·24시간) + `invite-accept`
+- [ ] Edge `invite-issue` (역할 검사, 6자리·24시간) + `invite-accept` — 코드 초안 있음, 배포는 Supabase 액세스 토큰 필요
 - [ ] 설치 안내에 초대 코드 표시, 홈 앱 첫 화면 "초대받으셨나요?" 코드 입력 (안드로이드 자동 채움)
 - [ ] 가입 화면: 홈 앱에서만, "응급 서비스 아님"
 - [ ] 가족 탭·온보딩 "설치하지 않아도" 문구 수정
