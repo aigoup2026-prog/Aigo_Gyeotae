@@ -265,6 +265,28 @@ window.DB = (() => {
     return true;
   }
 
+  /* ───────── 가족 연락처 (1-4 보완, 주 간병인만 — 서버 함수가 역할을 검사) ───────── */
+  const memberIdByName = name => members.find(m => m.name === name)?.id || null;
+
+  async function setMemberPhone(name, phone) {
+    const id = memberIdByName(name); if (!sb() || !id) return false;
+    const { error } = await sb().rpc('set_member_phone', { p_member: id, p_phone: phone || '' });
+    if (error) { warn('set phone', error); return false; }
+    return true;
+  }
+  async function setSosFirst(name) {
+    const id = memberIdByName(name); if (!sb() || !id) return false;
+    const { error } = await sb().rpc('set_sos_first', { p_member: id });
+    if (error) { warn('sos first', error); return false; }
+    return true;
+  }
+  async function addAppLessMember(name, rel, phone) {
+    if (!sb()) return false;
+    const { error } = await sb().rpc('add_app_less_member', { p_name: name, p_rel: rel || '', p_phone: phone || '' });
+    if (error) { warn('add app-less', error); return false; }
+    return true;
+  }
+
   /* ───────── 푸시 구독 (1-5) ───────── */
   /* 브라우저 PushSubscription → push_subscriptions (endpoint 로 upsert). 같은 폰이 다시 구독하면 갱신 */
   async function savePushSubscription(sub) {
@@ -311,6 +333,6 @@ window.DB = (() => {
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members,
-    sosStart, sosAck, sosEnd, savePushSubscription,
+    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin };
 })();

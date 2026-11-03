@@ -94,6 +94,9 @@ create policy primary_insert on sos   for insert with check (my_role(room_id) = 
 
 -- 4) 코드 테이블 invites·relink_codes·care_card_links: RLS 켜고 정책 없음 → anon 접근 불가.
 --    발급·확인은 Edge Function(service_role)만.
+-- 5) 주 간병인의 가족 연락처 관리(0008): members 정책은 그대로(본인 행만) 두고
+--    security definer 함수 set_member_phone / set_sos_first / add_app_less_member 로만 연다.
+--    호출자가 그 방의 primary 인지 my_primary_room() 으로 검사. 이름·역할·동의·user_id 는 못 바꾼다.
 ```
 
 ## 3. UI/UX 구조

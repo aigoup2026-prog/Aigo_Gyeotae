@@ -58,7 +58,7 @@
 - [x] 가족 0명 분기: 119 전화 + 가족 초대 안내 (프로토타입 그대로, 서버 호출 없음) (11/3)
 - [x] "괜찮아졌어요" → `ended_at`. "닫기"는 화면만 숨기고 SOS 유지(`sosHidden`) (11/3)
 - [x] 3분 무응답: 서버 cron이 `no_response` → 실시간으로 "직접 전화" 강조(.urge). 4분 전 시작 행으로 cron 실제 동작 확인 (11/3)
-- [ ] 전화 순서(sos_first)·앱 없는 가족 번호 — 프로토타입 로직 그대로, members.sos_first/app_less 를 FAM에 실어 연결 필요
+- [x] 전화 순서(sos_first)·앱 없는 가족 번호 — 서버 함수로 저장, FAM·S.sosFirst로 읽음 (11/3)
 - [ ] 비행기 모드 실기기 테스트 (브라우저에서는 sosStart 실패를 흉내 내 확인)
 
 ## Phase 1-5 알림 [P1] ~11/23 → M2
@@ -72,7 +72,7 @@
 - [x] sw.js 푸시 수신·클릭 라우팅 (1-1에서 선반영) (11/3)
 - [ ] 앱 완전 종료 안드로이드 폰에 SOS 알림 도착 — 실기기만 가능
 - [ ] 아이폰 결과 기록 → log.md
-- [ ] (1-4 보완) 전화 순서·앱 없는 가족 번호 저장 — 주 간병인이 다른 구성원 행을 고치는 RLS 정책이 필요(현재 본인 행만). 사용자 확인 후 진행. 읽기(FAM.phone, S.sosFirst)는 연결됨
+- [x] (1-4 보완) 전화 순서·앱 없는 가족 번호 저장 — 사용자 승인 후 RLS 대신 security definer 함수 3개(`set_member_phone`·`set_sos_first`·`add_app_less_member`, 주 간병인만·phone/sos_first/app_less만). 가족 탭 편집 UI로 검증: 번호 수정, 번호만 가족 추가(app_less), 먼저 전화 변경 → 서버 반영·SOS 전화 순서 반영. 비회원 호출은 거부 (11/3)
 
 ## Phase 1-6 3분 무응답 [P1] ~11/25
 - [ ] pg_cron 1분 job, no_response 갱신

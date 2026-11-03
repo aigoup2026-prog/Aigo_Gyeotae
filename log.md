@@ -34,7 +34,8 @@
 - 1-4 보완: FAM에 phone·appLess, S.sosFirst를 서버 members에서 읽음(읽기만). 쓰기는 RLS(primary가 같은 방 구성원 행 update/insert) 추가가 필요 → 사용자 확인 대기.
 - Vault 입력(사용자, 대시보드) 확인 후 E2E: 테스트 가족방에 members·moods·tasks(asked)·sos insert + sos ack update → `net._http_response` 200 ×4 → notification_log 4행(모두 no_subscription, 구독 없는 테스트 가족). 번호만 있는 가족(user_id null)은 설계대로 "새 구성원" 알림 안 감.
 - Phase 1-7: `privacy.html`(9절, 동의서 초안과 같은 빈칸) 작성. 동의 문구 4곳을 사용자 승인 후 변경 — 모두 `DEMO?원문:새문구`로 감싸 ?demo 비교 기준 유지. 링크는 동의 버튼 안이 아니라 아래 별도 줄(버튼 안 링크는 탭 시 동의 토글과 겹침).
-- 다음: 실기기 푸시·설치·초대 테스트 결과 대기. 1-4 보완(RLS 확인 대기). 글꼴 파일 동봉(다운로드 승인 필요). 1-7 나머지: test.md 시작 조건 장 실기기 통과, 시작 절차 리허설.
+- 1-4 보완(사용자 승인): members 정책을 넓히지 않고 0008에 security definer 함수 3개(`my_primary_room` 기반, 주 간병인만, 고칠 수 있는 칸 phone·sos_first·app_less 추가로 제한). `fam-first`→`set_sos_first`, `fam-save`→바뀐 번호 `set_member_phone` + 새 가족 `add_app_less_member` 후 reload. 검증: 비회원 호출 거부, 번호 수정·앱 없는 가족 추가·먼저 전화 변경 서버 반영, `sosCallee()` 순서 반영. (테스트 중 `S.fe`를 직접 덮어쓴 호출은 실패 — 실제 입력 이벤트 경로는 정상.)
+- 다음: 실기기 푸시·설치·초대 테스트 결과 대기. 글꼴 파일 동봉(다운로드 승인 필요). test.md 시작 조건 장 실기기 통과, 시작 절차 리허설.
 
 ## 아이폰 확인 기록 (단계마다 추가)
 | 날짜 | 항목 | 결과 | 메모 |

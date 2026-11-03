@@ -1588,10 +1588,15 @@ document.addEventListener('click',e=>{
     case 'cheer-voice':S._keep=true;busy('목소리 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,null,7);S.compose=false;S._keep=true;toast('목소리 안부를 보냈어요 (시연)');});return;
     case 'fam-edit':S.famEdit=true;S._keep=true;break;
     case 'fam-edit-close':S.famEdit=false;S.fe=null;S._keep=true;break;
-    case 'fam-first':captureFamEdit();S.sosFirst=v;S._keep=true;toast(`‘도와주세요’ 때 ${v}에게 먼저 전화해요`);break;
-    case 'fam-save':{captureFamEdit();const nm=S.fe.name,rl=S.fe.rel,ph=S.fe.phone;
+    case 'fam-first':captureFamEdit();S.sosFirst=v;S._keep=true;toast(`‘도와주세요’ 때 ${v}에게 먼저 전화해요`);
+      if(!DEMO)DB.setSosFirst(v).then(ok=>{if(!ok){toast('저장하지 못했어요. 주 간병인만 바꿀 수 있어요');DB.reload();}});break;
+    case 'fam-save':{const before=Object.fromEntries(Object.keys(FAM).map(n=>[n,FAM[n].phone||'']));captureFamEdit();const nm=S.fe.name,rl=S.fe.rel,ph=S.fe.phone;
       if(nm||ph){if(!nm||digits(ph).length<10){toast('더할 가족의 이름과 전화번호를 모두 적어 주세요');S._keep=true;break;}
         const used=Object.values(FAM).map(x=>x.c);FAM[nm]={rel:rl||'가족',c:['m','j','h'].find(x=>!used.includes(x))||'h',phone:ph,role:'family',appless:true};}
+      /* 실사용: 바뀐 번호와 새로 더한 가족을 서버 함수(주 간병인만)로 저장하고 다시 읽는다 */
+      if(!DEMO){const jobs=Object.keys(before).filter(n=>FAM[n]&&(FAM[n].phone||'')!==before[n]).map(n=>DB.setMemberPhone(n,FAM[n].phone));
+        if(nm)jobs.push(DB.addAppLessMember(nm,rl||'가족',ph));
+        Promise.all(jobs).then(rs=>{if(rs.some(ok=>!ok))toast('일부를 저장하지 못했어요. 주 간병인만 바꿀 수 있어요');DB.reload();});}
       S.famEdit=false;S.fe=null;S._keep=true;toast('연락처를 저장했어요');break;}
     case 'slot-done':{const sl=S.slots[v];if(!sl)break;sl.doneDay=dayKey();if(sl.taskIdx!==undefined){S.done[sl.taskIdx]=true;if(!DEMO&&S.tasks[sl.taskIdx]?.id)DB.setDone(S.tasks[sl.taskIdx].id,true);}
       S._keep=true;toast(`고마워요. 엄마 화면에 “${josa(S.viewer)} 다녀갔어요”가 떠요`);break;}
