@@ -19,7 +19,9 @@
 - Supabase 연동: 프로젝트 iopooykizpovoofzejbn(서울). 키는 `.env`·`js/config.js`(둘 다 gitignore). MCP 커넥터 계정은 이 프로젝트 권한이 없어 DB 비밀번호로 직접 접속(풀러 `aws-0-ap-northeast-2.pooler.supabase.com:5432`, 직접 호스트는 IPv6라 DNS 실패). 마이그레이션 2개 적용: 테이블 15, 정책 45, RLS 전부 ON, realtime 9테이블, pg_cron `sos-no-response`. 첫 시도는 도구 버그(기록 insert 실패→전체 롤백)로 빈 적용이었고 고쳐서 재적용.
 - 막힘: 익명 로그인이 꺼져 있어 `signInAnonymously` 422 ("Anonymous sign-ins are disabled") — 대시보드에서 켜야 함. Edge Function 배포는 액세스 토큰(sbp_…) 필요.
 - 보안 메모: 키가 채팅으로 전달됨 → 파일럿 전 service_role·DB 비밀번호 재발급 권장.
-- 다음: 익명 로그인 ON 확인 → RLS 거부 테스트 → 온보딩 rooms/members insert 연결(1-2 3번).
+- 익명 로그인 ON 확인(사용자 저장 후). RLS 테스트에서 세 가지 발견·수정: (1) 직접 접속으로 만든 테이블에 anon/authenticated GRANT가 없어 전부 "permission denied" → 0003 grants (+ 코드 테이블 권한 회수, `members_insert_self`를 "내가 만든 방·primary"로 제한해 자가 입장 구멍 차단). (2) `insert … returning`은 SELECT 정책도 통과해야 해서 가족방 생성이 실패 → 0004 rooms_select에 `created_by = auth.uid()`. (3) 같은 이유로 members 자기 행 → 0005. 최종: A(primary) 생성·기분·할 일·SOS 모두 OK, 가짜 created_by 거부, B(타인) 0행·insert 거부·자가 입장 거부·update 0행, invites 접근 불가.
+- 온보딩 연결: `js/db.js` 추가. 4단계(동의)→5단계 넘어갈 때 `ensureRoom()`으로 rooms+members(primary) 생성, 완료 시 `syncRoom()`. 실패 시 토스트 후 같은 단계 유지. `window.S` getter 추가(db.js 읽기용). 브라우저로 서버 행·로컬 캐시(memberId) 확인. 테스트 행은 삭제.
+- 다음: 1-3 오늘 기분·할 일 서버 저장 + Realtime. Edge Function 배포는 액세스 토큰 대기. Vercel 연결 대기.
 
 ## 아이폰 확인 기록 (단계마다 추가)
 | 날짜 | 항목 | 결과 | 메모 |

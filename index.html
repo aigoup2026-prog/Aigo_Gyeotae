@@ -16,6 +16,7 @@
 <script src="/js/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script src="/js/supabase.js"></script>
+<script src="/js/db.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -685,6 +686,7 @@ const blank=()=>Object.assign(example(),{
   mePhone:'', consent:{req:false,push:false}, viewer:'', role:'carer', obDone:false, restUsed:0
 });
 let S=example();
+Object.defineProperty(window,'S',{get:()=>S,configurable:true}); /* js/db.js가 상태를 읽을 수 있게 (쓰기는 index.html만) */
 const MSG={
   ok:{t:'가족에게 전했어요',b:'찬우, 지수, 현우에게 “오늘 괜찮음”이 전달됐어요.',rest:false,label:'괜찮아요',bg:'#D6EBE7',fg:'#123E3B'},
   tired:{t:'가족에게 알렸어요',b:'오늘은 쉬는 시간이 필요해 보여요. 영수 님을 하루 맡기고 쉬실 수 있어요.',rest:true,label:'조금 힘들어요',bg:'#F6E1BF',fg:'#5A3708'},
@@ -1549,6 +1551,9 @@ document.addEventListener('click',e=>{
     case 'ob-next':{const st=S.ob;stopVoice();
       const miss=st===1&&!S.me.trim()?'이름을 적어 주세요':st===1&&S.mePhone&&digits(S.mePhone).length!==11?'전화번호 8자리를 모두 넣어 주세요':st===2&&!S.pRel?'누구를 돌보시는지 골라 주세요':st===2&&!S.pt.trim()?'돌보시는 분 성함을 적어 주세요':st===3&&!S.grade?'등급을 골라 주세요. 모르시면 ‘잘 몰라요’를 눌러 주세요':st===4&&!S.consent.req?'필수 동의를 눌러 주세요':'';
       if(miss){toast(miss);S._keep=true;break;}
+      /* 실사용: 동의(4단계)를 지나는 순간 서버에 가족방을 만든다. 그래야 5단계 초대 링크가 진짜 가족방을 가리킨다 */
+      if(!DEMO&&st===4&&!(S.room&&S.memberId)){S._busy='가족방을 만들고 있어요';render();
+        DB.ensureRoom().then(ok=>{S._busy=null;if(ok)S.ob=5;else toast('가족방을 만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
       S.ob=Math.min(6,S.ob+1);break;}
     case 'ob-cons':S.consent[v]=!S.consent[v];S._keep=true;break;
     case 'voice':startVoice(v);return;
@@ -1566,7 +1571,10 @@ document.addEventListener('click',e=>{
     case 'ob-prev':S.ob=Math.max(0,S.ob-1);break;
     case 'ob-done':{const g=S.obGuideOnly;
       if(!DEMO&&!g&&(!S.me.trim()||!S.pt.trim()||!S.consent.req)){S.ob=!S.me.trim()?1:!S.pt.trim()?2:4;toast('빠진 내용이 있어요');break;}
-      S.obDone=true;S.role='carer';if(!DEMO){rollDay();try{if(S.consent.push&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(_){}}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);break;}
+      /* 실사용: 가족방이 아직 없으면(4단계에서 실패했을 때) 여기서 다시 만든다. 있으면 바뀐 정보만 서버에 맞춘다 */
+      if(!DEMO&&!g&&!(S.room&&S.memberId)){S._busy='가족방을 만들고 있어요';render();
+        DB.ensureRoom().then(ok=>{S._busy=null;if(ok){obFinish(g);DB.syncRoom();}else toast('가족방을 만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');persist();render();});return;}
+      obFinish(g);if(!DEMO&&!g)DB.syncRoom();break;}
     case 'ob-rel':if(S.pRel!==v)S._relChanged=true;S.pRel=v;break;
     case 'ob-need':S.needs=S.needs.includes(v)?S.needs.filter(x=>x!==v):[...S.needs,v];break;
     case 'ob-grade':S.grade=v;break;
@@ -1583,7 +1591,7 @@ function startSplash(){S.screen='splash';S.ob=0;S.obGuideOnly=false;render();set
    TODO(Supabase): Store.load / Store.save를 가족방(room_state) 불러오기·저장으로 바꾸고,
    실시간 구독으로 다른 가족의 변경을 받으면 S를 갱신한 뒤 render()를 불러 주세요. 화면 코드는 바꿀 필요가 없어요. */
 const PKEY='gyeote_profile_v1';
-const KEEP=['alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy'];
+const KEEP=['alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','memberId','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy'];
 const Store={
   key:'gyeote_live_v1',
   load(){try{return JSON.parse(localStorage.getItem(this.key)||'null');}catch(_){return null;}},
@@ -1636,6 +1644,8 @@ function dayTick(){if(!DEMO&&rollDay()){Store.save();render();return;}
   if(!typing&&!S.sheet&&!S.sos&&!S.famEdit&&((S.screen===null&&S.tab==='home')||S.screen==='child')&&!S.adding&&!S.slotAdding&&!S.compose&&!S.cardEdit&&!S.helpAsk)render();}
 let persistT;
 function persist(){if(DEMO||!S.obDone)return;clearTimeout(persistT);persistT=setTimeout(()=>Store.save(),300);}
+/* 온보딩 마무리 (ob-done의 성공 경로). 시연·실사용 공통 */
+function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();try{if(S.consent.push&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(_){}}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}
 function saveProfile(){if(!DEMO){Store.save();return;}try{localStorage.setItem(PKEY,JSON.stringify({me:S.me,pt:S.pt,pRel:S.pRel,needs:S.needs,grade:S.grade,mePhone:S.mePhone,done:true}));}catch(_){}}
 function clearProfile(){try{localStorage.removeItem(PKEY);}catch(_){}if(!DEMO)Store.clear();}
 function boot(){

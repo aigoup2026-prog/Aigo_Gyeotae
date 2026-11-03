@@ -19,22 +19,23 @@
 - [ ] 글꼴 파일 동봉 (지금은 Google Fonts 링크)
 - [x] 설치 안내 화면(안드로이드·삼성·아이폰, 설치 버튼) (11/3)
 - [x] Supabase 프로젝트(iopooykizpovoofzejbn, 서울) 연결, `js/supabase.js` (11/3)
-- [ ] 익명 로그인 ON — 대시보드 Authentication → Sign In / Providers → Anonymous (사용자가 켜야 함)
+- [x] 익명 로그인 ON (사용자가 대시보드에서 켬, 11/3)
 - [ ] test.md 0·1장 실기기 통과 (로컬 브라우저만 확인함)
 
 ## Phase 1-2 가족방 연결 [P1] ~11/12 → M1
 - [x] 마이그레이션 15개 테이블 + `my_room_ids()`·`my_role()` — 프로젝트에 적용됨 (11/3)
 - [x] RLS 45개 정책 적용됨: rooms/members 자기 행 insert, 앱 테이블 구성원 select/update/delete, insert는 moods·sos 제외, moods·sos는 primary 전용 하나만, 코드 테이블 3개 정책 없음 (11/3)
 - [x] pg_cron `sos-no-response` 1분 job 등록 (1-6 선반영, 11/3)
-- [ ] RLS 실제 동작 검증 (익명 로그인 켜진 뒤 test.md 2장·3장 거부 항목)
-- [ ] 온보딩 → rooms/members insert, consent_at. "오늘"은 KST 날짜 조회
+- [x] RLS 실제 동작 검증 — 익명 2명으로 허용·거부 확인. 고친 것: GRANT 누락(0003), 자가 입장 차단(0003), rooms·members SELECT에 "내 행"(0004·0005) (11/3)
+- [x] 온보딩 → rooms/members insert, consent_at — 4단계(동의) 직후 `DB.ensureRoom()`, 완료 시 `DB.syncRoom()`. 브라우저로 서버 행 확인 (11/3)
+- [ ] "오늘"은 KST 날짜 조회 (1-3에서 moods·tasks 읽을 때 적용)
 - [ ] 동의 문구에서 문자·가족방 삭제 약속 제거
 - [ ] Edge `invite-issue` (역할 검사, 6자리·24시간) + `invite-accept` — 코드 초안 있음, 배포는 Supabase 액세스 토큰 필요
 - [ ] 설치 안내에 초대 코드 표시, 홈 앱 첫 화면 "초대받으셨나요?" 코드 입력 (안드로이드 자동 채움)
 - [ ] 가입 화면: 홈 앱에서만, "응급 서비스 아님"
 - [ ] 가족 탭·온보딩 "설치하지 않아도" 문구 수정
 - [ ] "처음부터 다시 시작" = 연결만 끊기 (확인 창 "기록은 남고 이 폰만 빠져요")
-- [ ] `db.js` 스냅샷 로드 + Realtime 채널 뼈대
+- [~] `db.js` 뼈대 있음(ensureRoom·syncRoom·detachThisPhone). 스냅샷 로드 + Realtime 채널은 1-3에서
 - [ ] test.md 2장 통과
 
 ## Phase 1-3 기록 공유 1부 [P1] ~11/15
