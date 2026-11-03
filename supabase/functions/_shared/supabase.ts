@@ -25,9 +25,11 @@ export const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json", ...cors },
   });
 
+// supabase-js는 x-client-info 를 함께 보낸다. 빠지면 프리플라이트가 실패해 "Failed to send a request" 가 난다
 export const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 /** 숫자 6자리 코드 */
