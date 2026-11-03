@@ -1,0 +1,182 @@
+# design.md — Application Design
+
+> cps.md의 솔루션을 시스템으로 번역. 「곁에 1차 구현 설계도」(2026-11-03)를 바탕으로 brd 결정(파일럿 중심, 문자 제외, 카드 공유 유지, 재시작=연결 끊기)을 반영했다.
+
+## 1. 기술 스택
+
+| 영역 | 선택 | 이유 |
+|---|---|---|
+| 프론트 | 프로토타입 단일 HTML + 바닐라 JS (`index.html`) 유지 → PWA | 화면을 그대로 쓰는 게 1차 원칙. 프레임워크 이전은 범위 밖 |
+| PWA | `manifest.webmanifest`, `sw.js`, 아이콘 192·512·마스커블 512·iOS 180 | 홈 화면 설치, 푸시 수신 |
+| 호스팅 | Vercel (정적) | 무료, GitHub 연동 |
+| 백엔드 | Supabase: Auth(익명), Postgres+RLS, Realtime, Edge Functions, pg_cron+pg_net, 서울 리전 | 무료 범위, 서버 코드 최소 |
+| 푸시 | Web Push (VAPID) + `web-push` 라이브러리 (Edge Function) | 앱 꺼져도 알림 |
+| 브라우저 API | SpeechRecognition(말로 남기기), Web Share(초대), Notification, `tel:` | 프로토타입이 이미 사용 |
+| 제외 | SMS(솔라피), 카카오 로그인, Storage(녹음) | 2차 이후 |
+
+기본 플랫폼: 안드로이드(크롬·삼성 인터넷). 아이폰(사파리 16.4+)은 홈 화면 설치 후에만 푸시·로그인 유지.
+
+### 코드 구조 (제안)
+```
+/                    index.html (프로토타입 → 실사용 기본)
+/manifest.webmanifest
+/sw.js               푸시 수신·클릭 처리, 오프라인 셸
+/privacy.html        개인정보처리방침
+/js/supabase.js      클라이언트 초기화, 세션(익명)
+/js/db.js            테이블 읽기·쓰기 (S 상태 ↔ 서버)
+/js/push.js          알림 받기, 구독 저장
+/supabase/migrations/*.sql
+/supabase/functions/send-push/
+/supabase/functions/invite-accept/     초대 코드 확인·멤버 생성
+/supabase/functions/relink/            6자리 발급·확인
+/icons/
+```
+프로토타입의 상태 객체 `S`와 렌더 함수는 유지하고, `S`를 읽고 쓰는 지점만 `db.js`로 간다. `DEMO`는 `?demo`일 때만 true, `DEFAULT_MODE='live'`.
+**`index.html`은 유일한 UI 파일로 남는다.** 따로 두는 파일은 서버 연결 모듈(`js/`), 정적 페이지(`privacy.html`), 서비스 워커뿐이다. "단일 HTML 유지"는 이 뜻이다.
+
+## 2. 데이터 모델
+
+모든 테이블에 `room_id uuid`, `created_at timestamptz default now()`. PK는 `id uuid default gen_random_uuid()`.
+
+| 테이블 | 주요 칸 | 프로토타입 대응 | 비고 |
+|---|---|---|---|
+| `rooms` | patient_name, patient_rel, needs text[], grade (`1~2등급`/`3~5등급`/`인지지원등급`/`아직 없어요`/`잘 몰라요` — 프로토타입 5값 그대로, `elig()`가 씀), rest_used int, created_by | pt, pRel, needs, grade, restUsed | 가족방 |
+| `members` | user_id (auth.uid), name, rel, phone, role (`primary`/`family`/`helper`), app_less bool, sos_first bool, consent_at, last_seen_at | me, FAM, sosFirst, consent | 역할 칸을 처음부터 (2차 권한용). app_less는 번호만 등록한 가족 |
+| `invites` | code, role (`family`/`helper`), expires_at, used_at, created_by | ?join= | 1회용·기한제 |
+| `relink_codes` | code char(6), expires_at (10분), used_at, created_by | relink | 1회용 |
+| `moods` | kind (`ok`/`hard`), sent_at, member_id | pick, pickAt, news | 주 간병인만 insert. "보낸 소식" 목록 = moods ∪ sos (프로토타입은 도와주세요도 news에 넣음) |
+| `sos` | started_at, acked_by, acked_at, no_response bool, ended_at | sos, sosAck, sosAckBy | 주 간병인만 insert |
+| `tasks` | label, time_desc, repeat (`none`/`daily`/`weekday`/`dow`), dow int[], **date date**, alarm_at time, self bool, ask_status (`none`/`asked`/`taken`), ask_by, **ended bool**, created_by | tasks(l,s,r,date,alarm,self,ask) | taskIdx 대신 uuid. date·ended로 달력 |
+| `task_done` | task_id, done_date, done_at, by | done | |
+| `slots` | dow int, part (`am`/`pm`/…), label, assignee (nullable), done_day date, task_id (nullable) | slots(d,t,w,who,doneDay,taskIdx) | 맡기는 assignee IS NULL일 때만 update |
+| `care_card` | meds jsonb, routine, when_anxious, likes, avoid, contacts jsonb, updated_by, updated_at | card | room당 1행 |
+| `care_card_links` | code, expires_at, created_by | cardShare | 읽기 전용 공유. RLS 예외 |
+| `cheers` | body, from_member, read_at | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
+| `rest_requests` | date, kind, steps_done jsonb (4단계·완료자), org_memo, assignee | rest, restReq | |
+| `push_subscriptions` | member_id, endpoint, p256dh, auth, user_agent, dead_at | (새로) | |
+| `notification_log` | to_member, kind, result, sent_at, dedupe_key unique | (새로) | 중복 방지 |
+
+### 꼭 지킬 규칙
+- 할 일–당번 연결은 `slots.task_id`(uuid). 할 일 삭제 시 `ON DELETE SET NULL`.
+- 당번 맡기: `UPDATE slots SET assignee=$me WHERE id=$id AND assignee IS NULL` → 영향 행 0이면 실패 안내.
+- 초대·재연결·카드 링크: 코드 **발급과 확인 모두** Edge Function(service_role)에서. `invites`·`relink_codes`·`care_card_links`는 RLS만 켜고 anon 정책 없음 → 클라이언트는 읽기·쓰기 불가. 초대 발급 권한(주 간병인=가족·도우미, 가족·도우미=도우미만)은 `invite-issue`가 호출자의 `members.role`로 검사한다.
+- **"오늘"은 저장이 아니라 조회로 정한다.** `date`·`alarm_at`·`done_date`는 KST 벽시계 값이고, 오늘 기분·오늘 할 일·오늘 한 일은 `(now() at time zone 'Asia/Seoul')::date`와 비교해 읽는다. 그래서 날짜 바뀜 cron이 없어도 자정이 지나면 기분이 비고 "오늘만" 할 일이 사라진다. cron(2-3)은 `ended` 표시·지난 당번 정리·1/1 `rest_used=0`만 맡는다. 클라이언트 rollDay는 쓰지 않는다.
+- "처음부터 다시 시작" = 이 폰의 세션 삭제 + 로컬 상태 초기화. `members` 행은 남고 `user_id`만 끊긴다. **rooms/기록 삭제 없음.** 주 간병인은 재연결(2-8)로, 2-8 전에는 팀이 SQL로 복구(§5). 가족·도우미는 새 초대 링크로 다시 들어온다(초대는 1회용). 확인 창에 "기록은 남고 이 폰만 빠져요"를 적는다.
+- `members` 정책은 `members`를 다시 조회하면 재귀 오류가 나므로, 멤버십은 `security definer` 함수 `my_room_ids()`로 읽는다(아래).
+
+### RLS (1차)
+```sql
+-- 멤버십 조회 함수 (members 정책이 members를 보면 재귀 → security definer로 우회)
+create function my_room_ids() returns setof uuid language sql security definer stable as $$
+  select room_id from members where user_id = auth.uid()
+$$;
+create function my_role(p_room uuid) returns text language sql security definer stable as $$
+  select role from members where user_id = auth.uid() and room_id = p_room
+$$;
+
+-- 1) 첫 행 만들기: 아직 멤버가 아닌 익명 사용자도 자기 가족방·자기 멤버 행은 만들 수 있다
+create policy rooms_insert on rooms for insert with check (created_by = auth.uid());
+create policy members_insert_self on members for insert with check (user_id = auth.uid());
+-- (앱 없는 가족 번호·초대 가입은 Edge Function이 service_role로 insert)
+
+-- 2) 공통: 같은 가족방 구성원만 읽고 고친다 (앱 테이블 전부: rooms, members, moods, sos, tasks,
+--    task_done, slots, care_card, cheers, rest_requests, push_subscriptions, notification_log)
+create policy room_member_select on <table> for select using (room_id = any(select my_room_ids()));
+create policy room_member_update on <table> for update using (room_id = any(select my_room_ids()));
+create policy room_member_delete on <table> for delete using (room_id = any(select my_room_ids()));
+-- rooms는 room_id 대신 id. members는 update/delete도 본인 행(user_id = auth.uid())만.
+
+-- 3) insert: moods·sos 제외한 앱 테이블은 구성원이면 가능
+create policy room_member_insert on <table> for insert with check (room_id = any(select my_room_ids()));
+-- moods·sos는 이 정책을 만들지 않고 아래 하나만 둔다 (permissive 정책은 OR라, 둘 다 있으면 제한이 사라진다)
+create policy primary_insert on moods for insert with check (my_role(room_id) = 'primary');
+create policy primary_insert on sos   for insert with check (my_role(room_id) = 'primary');
+
+-- 4) 코드 테이블 invites·relink_codes·care_card_links: RLS 켜고 정책 없음 → anon 접근 불가.
+--    발급·확인은 Edge Function(service_role)만.
+```
+
+## 3. UI/UX 구조
+
+화면은 프로토타입 그대로. 아래는 데이터 출처와 새 화면만 적는다.
+
+| 화면 | 보는 사람 | 1차 변경 |
+|---|---|---|
+| 시작·온보딩 | 주 간병인 | rooms+members insert. "가족은 링크를 누르면 바로 들어와요" 문구 수정. 동의 문구 수정(문자·방 삭제 제거) |
+| 오늘 탭 | 주 간병인 | moods insert→푸시, tasks realtime |
+| 쉼 탭 | 주 간병인 | rest_requests realtime (파일럿 중) |
+| 돌봄 카드 탭 | 주 간병인 | care_card, 공유 링크 생성 (파일럿 중) |
+| 가족 탭 | 주 간병인 | members 읽기, 초대는 `invite-issue` 호출(가족·도우미). "설치하지 않아도" 문구 수정. 다시 시작 = 연결만 끊음 명시 |
+| 달력 시트 | 모두 | tasks(date)·rest·slots 모아 표시 (파일럿 중) |
+| 도와주세요 | 주 간병인 | sos insert → 서버 응답 후 성공. **전화 버튼(가족·119)은 즉시 표시.** 가족 없으면 119+초대 안내 |
+| 약 알림 | 주 간병인 | 푸시 클릭 → 화면. "10분 뒤" 처리 미결 |
+| 가족 화면 | 가족·돌봄 도우미 | sos ack, slots, tasks, cheers(글·말로 남기기), 재연결 코드 발급(`relink` issue), 도우미 초대(`invite-issue`, 도우미만), 처음부터 다시 시작(연결만 끊음, 재입장은 새 초대 링크) |
+| 초대 링크 가입 | 가족·돌봄 도우미 | 설치 후에만 가입. invite-accept 호출 |
+| 돌봄 카드 공유 화면 | 링크 받은 사람 | `?card=코드` 읽기 전용 (파일럿 중) |
+| 가족방 다시 연결 | 주 간병인 | relink 확인 |
+| **설치 안내** (새) | 모두 | 안드로이드·아이폰 홈 화면 추가, 홈 앱에서 다시 열기 |
+| **알림 받기** (새) | 모두 | 권한 요청, 거부 시 다시 켜는 법 |
+| **도와주세요 실패** (새) | 주 간병인 | 전달 실패 안내 + 이미 보이는 전화 버튼 |
+| **개인정보처리방침** (새) | 모두 | `/privacy.html` |
+
+### 핵심 흐름: 도와주세요
+```
+누름 → sos insert (전화 버튼은 이 시점에 이미 표시)
+  ├─ 실패 → 실패 화면 (전화 버튼 유지)
+  └─ 성공 → send-push(가족·돌봄 도우미 전원) → 대기 화면
+       ├─ 가족 ack (3분 내) → 엄마 화면 "확인했어요" (realtime)
+       └─ 서버 cron(1분) 3분 경과·미ack → sos.no_response=true → 엄마 화면 "직접 전화" 강조
+  → 엄마 "괜찮아졌어요" → ended_at
+가족 0명이면: push 없이 "위급하면 119" + 가족 초대 안내
+```
+
+### 들어오는 흐름
+- 주 간병인: 링크 → 홈 화면 추가 → 홈 앱에서 열기 → 온보딩(rooms 생성) → 알림 받기 → 가족 초대.
+- 가족·돌봄 도우미: 카톡 링크 `?join=코드` → (카톡 안이면 "인터넷 앱으로 열기") → 설치 안내 화면에 **초대 코드 6자리를 크게 표시**("설치한 뒤 홈 화면의 곁에를 열고 이 숫자를 넣어요") → 홈 화면 추가 → 홈 앱 첫 화면 "초대받으셨나요?"에 코드 입력 → 가입 → 알림 받기. 아이폰은 사파리 탭과 홈 앱의 저장소가 달라 **코드를 사람이 옮기는 것이 유일하게 확실한 길**이다. 안드로이드는 보너스로 localStorage에 코드를 적어 두고 홈 앱이 읽으면 자동 입력한다(실패해도 수동 입력이 남는다). 초대 코드는 숫자 6자리, 기한 24시간, 1회용.
+- 어르신 폰 교체: 가족 화면 "엄마 폰 다시 연결" → 6자리(10분) → 엄마 폰 첫 화면 입력.
+
+## 4. API / 서버 함수 / 예약 작업
+
+### Edge Functions
+| 함수 | 입력 | 동작 | 호출자 |
+|---|---|---|---|
+| `send-push` | room_id, kind, to (role/member ids), payload | push_subscriptions 조회 → web-push 발송 → notification_log (dedupe_key) → 죽은 구독 dead_at | **DB 트리거(pg_net)만.** 클라이언트에서 직접 부르지 않는다(anon이 임의 푸시를 보낼 수 있으므로) |
+| `invite-issue` | role (`family`/`helper`) | 호출자 JWT로 `members.role` 확인: primary는 둘 다, family·helper는 helper만 → invites insert(6자리, 24시간) → 코드·링크 반환 | 가족 탭 / 가족 화면 |
+| `invite-accept` | code, name, rel, phone, consent | invites 확인(미사용·미만료) → members insert(service_role) → used_at → 주 간병인 푸시 | 가입 화면(홈 앱) |
+| `relink` | action=`issue` / `verify`, code | issue: 6자리 생성(10분). verify: 확인 → 해당 room의 primary member.user_id를 새 uid로 교체 → used_at | 가족 화면 / 엄마 첫 화면 |
+| `card-share` | action=`issue` / `read`, code | issue: 링크 코드+기한. read: care_card 읽기 전용 반환 | 돌봄 카드 탭 / `?card=` (파일럿 중) |
+
+### 즉시 알림 (DB insert/update → pg_net → send-push)
+| 일 | 받는 사람 | 시기 |
+|---|---|---|
+| sos insert | family+helper 전원 | 시작 전 |
+| sos.acked_by set | primary | 시작 전 |
+| moods insert, tasks.ask_status=asked | family+helper | 시작 전 |
+| tasks.ask_status=taken | primary | 시작 전 |
+| members insert | primary | 시작 전 |
+| slots.done_day set, cheers insert | primary | 파일럿 중 |
+| rest_requests 단계 완료·확정 | primary + family | 파일럿 중 |
+
+### 예약 작업 (pg_cron, UTC = KST−9)
+| 작업 | KST | cron | 시기 |
+|---|---|---|---|
+| 도와주세요 무응답 | 누른 뒤 3분 | `* * * * *` (1분) | 시작 전 |
+| 약·할 일 알림 | 5분마다 | `*/5 * * * *` | 파일럿 중 |
+| 무소식 1단계 | 미정 | 미정 | 파일럿 중 |
+| 무소식 2단계 | 매일 14:00 | `0 5 * * *` | 파일럿 중 |
+| 날짜 바뀜 (지난 할 일 `ended`, 지난 당번·쉼 정리, 1/1 rest_used=0. 기분 비우기·오늘만 할 일은 조회 규칙으로 이미 해결) | 매일 00:00 | `0 15 * * *` | 파일럿 중 |
+
+cron SQL의 날짜 비교는 전부 `(now() at time zone 'Asia/Seoul')::date` / `::time` 기준. 저장된 `date`·`alarm_at`은 KST 벽시계 값.
+| 정리 (90일 지난 로그, dead 구독, 만료 코드) | 매일 04:00 | `0 19 * * *` | 파일럿 중 |
+
+### 클라이언트 ↔ DB (supabase-js)
+- 읽기: 로그인 직후 room 전체 스냅샷 1회 → `S`에 채움 → realtime 채널(`room:{room_id}`)로 tasks/slots/sos/moods/cheers/rest_requests 변경 구독.
+- 쓰기: `S` 변경 지점에서 해당 테이블 upsert. 성공 응답 후 UI 반영(도와주세요는 반드시 응답 후).
+- 오프라인: 쓰기 실패는 토스트. 도와주세요는 실패 화면. 큐잉은 1차 범위 밖.
+
+## 5. 보안·운영
+- 키: anon 키만 클라이언트. service_role·VAPID 개인키는 Edge Function 환경변수.
+- 계정: 팀 공용(GitHub 비공개, Vercel, Supabase 개발용·파일럿용 서울).
+- 모니터링: notification_log 결과, Supabase 로그. 파일럿 중 **매일 1회** 확인(sos no_response·푸시 실패).
+- 주 간병인 복구(재연결 2-8 전): 폰이 바뀌거나 "처음부터 다시 시작"을 눌렀으면 팀이 새 익명 uid를 받아 `update members set user_id = '<new uid>' where room_id = '<room>' and role = 'primary'`로 붙인다. 2-8 이후는 앱의 6자리 재연결.
+- Supabase 무료 플랜 일시정지 대비: 파일럿 전 Pro 검토, 발표 전날 접속.

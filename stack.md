@@ -1,0 +1,50 @@
+# stack.md — Tech Stack Reference (고정)
+
+> 1차 동안 바꾸지 않는다. 바꾸려면 adr.md에 결정을 남기고 CLAUDE.md를 갱신한다.
+
+## 프론트
+| 항목 | 값 | 메모 |
+|---|---|---|
+| 언어 | HTML + CSS + 바닐라 JS (ES2020) | 프로토타입 `index.html` 그대로 |
+| 상태 | 전역 객체 `S` + 렌더 함수 | 프레임워크 없음 |
+| 글꼴 | Noto Sans KR (파일 동봉) | 오프라인에서도 깨지지 않게 |
+| PWA | `manifest.webmanifest`, `sw.js` | 셸 캐시 + 푸시 수신 |
+| 아이콘 | 192, 512, 마스커블 512, iOS 180 | `/icons/` |
+| 브라우저 API | SpeechRecognition, Web Share, Notification/Push, `tel:` | 키 불필요 |
+| 지원 범위 | 안드로이드 크롬·삼성 인터넷 (기준), iOS 사파리 16.4+ (홈 화면 설치 후) | |
+
+## 백엔드 (Supabase, 서울)
+| 항목 | 쓰는 곳 | 설정 위치 |
+|---|---|---|
+| Auth 익명 로그인 | 회원가입 없는 입장 | Authentication → Providers → Anonymous |
+| Postgres + RLS | 모든 기록 | Database, `supabase/migrations/` |
+| Realtime | tasks·slots·sos·moods·cheers·rest_requests 즉시 반영 | Database → Replication |
+| Edge Functions (Deno) | `send-push`, `invite-accept`, `relink`, `card-share` | `supabase/functions/` |
+| pg_cron + pg_net | 예약 작업, DB→함수 호출 | Database → Extensions |
+| 플랜 | Free → 파일럿 전 Pro(월 $25) 검토 | 일시정지·백업 |
+
+## 호스팅·배포
+| 항목 | 값 |
+|---|---|
+| 호스팅 | Vercel (정적), GitHub 연동 자동 배포 |
+| 레포 | github.com/aigoup2026-prog/Aigo_Gyeotae (비공개) |
+| 브랜치 | `main` = 파일럿 배포. 기능은 브랜치 → PR → main |
+| 롤백 | Vercel 이전 배포 Promote |
+| 도메인 | 미정 (연 1~3만 원) |
+
+## 키·환경변수
+| 키 | 어디에 | 공개 |
+|---|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | 클라이언트 `js/supabase.js` | 공개 가능 |
+| `SUPABASE_SERVICE_ROLE_KEY` | Edge Function 환경변수만 | 비공개 |
+| `VAPID_PUBLIC_KEY` | 클라이언트 | 공개 |
+| `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Edge Function 환경변수만 | 비공개 |
+| 생성 | `npx web-push generate-vapid-keys` | |
+
+보관: 팀 비밀번호 관리 앱. 단톡방·노션·GitHub 금지.
+
+## 쓰지 않는 것 (1차)
+솔라피 SMS · 카카오 REST/JS 키 · Supabase Storage · Next.js/React · 외부 분석 도구
+
+## 비용
+전부 무료 범위. 예외: Supabase Pro(선택, 월 $25), 도메인(연 1~3만 원).
