@@ -62,14 +62,17 @@
 - [ ] 비행기 모드 실기기 테스트 (브라우저에서는 sosStart 실패를 흉내 내 확인)
 
 ## Phase 1-5 알림 [P1] ~11/23 → M2
-- [ ] VAPID 키 생성, 개인키 Edge 환경변수
-- [ ] "알림 받기" 화면 + 거부 시 안내
-- [ ] push_subscriptions 저장
-- [ ] Edge `send-push` + notification_log dedupe + dead 구독
-- [ ] pg_net 트리거: sos, ack, moods, ask, taken, members
-- [ ] sw.js 푸시 수신·클릭 라우팅
-- [ ] 앱 완전 종료 안드로이드 폰에 SOS 알림 도착
+- [x] VAPID 키 생성 → 공개키 config.js, 개인키·PUSH_HOOK_SECRET `.env` + Edge 시크릿 4개 설정 (11/3)
+- [x] "알림 받기" 화면(`vPushAsk`): 역할별 문구, 아이폰 미설치·미지원·거부 안내 분기, 나중에(세션 동안만). 가족방 입장 후 `pushAskMaybe()`, 허용 뒤에는 `Push.sync()`로 구독 유지 (11/3)
+- [x] `js/push.js` + `DB.savePushSubscription` (endpoint upsert) (11/3)
+- [x] Edge `send-push` 배포(verify_jwt 끔, `x-push-secret` 헤더로만 허용): 받는 사람 규칙·문구, notification_log dedupe, 404/410 → dead_at. 직접 호출로 403·dedupe·no_subscription·failed:410·dead 확인 (11/3)
+- [x] 마이그레이션 0007: pg_net 트리거 sos(insert/ack)·moods·tasks(asked/taken)·members → `notify_push()`가 Vault의 `push_hook_secret`로 send-push 호출 (11/3)
+- [ ] **Vault에 push_hook_secret 넣기** — 자동화가 안전장치에 막혀 사용자가 직접: SQL Editor에서 `select vault.create_secret('<.env의 PUSH_HOOK_SECRET>', 'push_hook_secret');` 또는 `node <scratchpad>/dbtool/vault.js`. 넣기 전까지 트리거는 경고만 남기고 보내지 않음
+- [ ] Vault 설정 후 트리거→함수 E2E (기분 insert → notification_log 행)
+- [x] sw.js 푸시 수신·클릭 라우팅 (1-1에서 선반영) (11/3)
+- [ ] 앱 완전 종료 안드로이드 폰에 SOS 알림 도착 — 실기기만 가능
 - [ ] 아이폰 결과 기록 → log.md
+- [ ] (1-4 보완) 전화 순서·앱 없는 가족 번호 저장 — 주 간병인이 다른 구성원 행을 고치는 RLS 정책이 필요(현재 본인 행만). 사용자 확인 후 진행. 읽기(FAM.phone, S.sosFirst)는 연결됨
 
 ## Phase 1-6 3분 무응답 [P1] ~11/25
 - [ ] pg_cron 1분 job, no_response 갱신

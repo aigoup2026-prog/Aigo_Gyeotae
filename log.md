@@ -29,7 +29,10 @@
 - 초대 흐름 앱 연결: `liveInvite(role, share, after)` 헬퍼가 `invite-issue` → 공유/복사(문구에 코드 포함). `?join=코드`는 `DB.setPendingJoin`으로 보관, 설치 안내에 코드 표시, 홈 앱(standalone) 부팅 시 보관 코드로 가입 화면. 첫 화면 "초대 코드가 있어요" → `vJoinCode` → 가입 화면. `jn-done`은 `invite-accept` 뒤에만 입장(역할은 서버가 정함) → `DB.start()`. 브라우저 검증: 링크 경로(가족), 코드 입력 경로(도우미) 모두 통과. 설치 안내와 뒤 화면이 겹쳐 보이는 문제 → 오버레이 중엔 body 미렌더.
 - 결정: 설치 안내 "그냥 여기서 볼게요"는 일단 열어 둠(사용자). 브라우저 탭 가입 허용. 파일럿 중 재검토.
 - Phase 1-4 도와주세요: `sosSend()`가 로컬 SOS 화면을 먼저 띄운 뒤 `DB.sosStart()`. 상태 sending/failed를 vSOS가 그림(실패 화면 = SOS 화면의 상태, 다시 보내기 버튼). `DB.sosAck`(조건부)·`DB.sosEnd`. apply()는 열린 sos를 기준으로 S.pick/S.sos/sosAck/sosAckBy/noResponse를 채우고, `sosHidden`(닫기)과 sending/failed 로컬 SOS는 보존. "직접 전화" 강조 = 서버 `no_response` OR 로컬 타이머(오프라인 보조). 2세션 검증 전부 통과, cron 실제 동작 확인(4분 전 행 → 1분 내 no_response=true, job_run_details succeeded).
-- 다음: FAM에 sos_first·app_less 반영(전화 순서), 그 뒤 1-5 푸시 알림(VAPID, send-push, 트리거).
+- Phase 1-5 푸시: VAPID 생성(web-push). `js/push.js`(enable/sync), `vPushAsk` 화면, `DB.savePushSubscription`. Edge `send-push`는 트리거 전용이라 verify_jwt를 끄고 `x-push-secret`(Vault `push_hook_secret` = .env PUSH_HOOK_SECRET)으로만 연다. 0007 트리거 4개 + `notify_push()`(security definer, Vault 읽기, pg_net POST). 직접 호출 검증: 잘못된 비밀 403 / 중복 duplicate / 구독 없음 no_subscription / 실제 형식 P-256 키 + 잘못된 FCM 토큰 → failed:410 + dead_at. 즉 Deno에서 npm:web-push 암호화·전송이 동작.
+- 막힘: Vault 쓰기(`vault.create_secret`)가 에이전트 안전장치(Secret-Store Writes)에 차단 → 사용자가 SQL Editor 또는 scratchpad의 `dbtool/vault.js`로 넣어야 트리거가 실제로 보냄. 브라우저 패널은 알림 권한 denied라 "꺼져 있어요" 분기만 확인.
+- 1-4 보완: FAM에 phone·appLess, S.sosFirst를 서버 members에서 읽음(읽기만). 쓰기는 RLS(primary가 같은 방 구성원 행 update/insert) 추가가 필요 → 사용자 확인 대기.
+- 다음: Vault 설정 → 트리거 E2E → 실기기 푸시. 그 뒤 1-7(개인정보처리방침·동의 문구).
 
 ## 아이폰 확인 기록 (단계마다 추가)
 | 날짜 | 항목 | 결과 | 메모 |

@@ -82,9 +82,10 @@ window.DB = (() => {
     const primary = members.find(m => m.role === 'primary');
     if (me) { s.memberId = me.id; }
     // 가족 목록(FAM): primary 제외. 화면은 이름을 키로 써요
-    const fam = {};
-    members.filter(m => m.role !== 'primary').forEach(m => { fam[m.name] = { rel: m.rel || '', phone: m.phone || '', role: m.role }; });
+    const fam = {}; let first = null;
+    members.filter(m => m.role !== 'primary').forEach(m => { fam[m.name] = { rel: m.rel || '', phone: m.phone || '', role: m.role, appLess: !!m.app_less }; if (m.sos_first) first = m.name; });
     setFam(fam);
+    s.sosFirst = first; // '도와주세요' 때 먼저 전화할 가족 (members.sos_first)
     if (primary) { s.pt = snap.room.patient_name; s.pRel = snap.room.patient_rel || ''; s.needs = snap.room.needs || []; s.grade = snap.room.grade || ''; s.me = primary.name; if (primary.phone) s.mePhone = primary.phone; }
     if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
 
@@ -264,6 +265,19 @@ window.DB = (() => {
     return true;
   }
 
+  /* ───────── 푸시 구독 (1-5) ───────── */
+  /* 브라우저 PushSubscription → push_subscriptions (endpoint 로 upsert). 같은 폰이 다시 구독하면 갱신 */
+  async function savePushSubscription(sub) {
+    const s = S(); if (!sb() || !s.room || !s.memberId || !sub) return false;
+    const j = sub.toJSON ? sub.toJSON() : sub;
+    const { error } = await sb().from('push_subscriptions').upsert({
+      room_id: s.room, member_id: s.memberId, endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth,
+      user_agent: navigator.userAgent.slice(0, 200), dead_at: null,
+    }, { onConflict: 'endpoint' });
+    if (error) { warn('push subscription', error); return false; }
+    return true;
+  }
+
   /* ───────── 초대 (Edge Function) ───────── */
   // Edge Function 오류 본문에서 사람이 읽을 메시지를 꺼낸다
   async function fnError(error) {
@@ -297,6 +311,6 @@ window.DB = (() => {
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members,
-    sosStart, sosAck, sosEnd,
+    sosStart, sosAck, sosEnd, savePushSubscription,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin };
 })();

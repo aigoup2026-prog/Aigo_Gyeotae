@@ -17,6 +17,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 <script src="/js/supabase.js"></script>
 <script src="/js/db.js"></script>
+<script src="/js/push.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -1263,6 +1264,26 @@ function vRelink(){
     </div>
     <div class="ob-foot"><button class="btn primary big" data-act="relink-go">연결하기</button></div></div>`;}
 
+/* ───────── 화면: 알림 받기 (실사용) ─────────
+   가족방에 들어온 뒤 한 번 물어봐요. '나중에'는 이번 실행 동안만 조용히, 다음에 열면 다시 물어요.
+   허용한 뒤에는 앱을 열 때마다 Push.sync()가 구독을 조용히 유지해요 */
+function vPushAsk(){
+  const p=Push.permission(), ios=Push.iosNeedsInstall(), carer=S.role==='carer';
+  const title=carer?'가족의 소식을<br>알림으로 받아요':'엄마의 소식을<br>알림으로 받아요';
+  const why=carer?'가족이 “확인했어요”, “맡았어요”를 누르면 바로 알려 드려요.':'“도와주세요”와 오늘 기분이 앱을 닫아 두어도 바로 와요.';
+  let body='',foot='';
+  if(ios){body=`<p>${why}</p><div class="inapp-how"><b>아이폰은 홈 화면에 설치한 뒤에만 알림을 받을 수 있어요</b><span>아래 공유 버튼 → <b>홈 화면에 추가</b> → 홈 화면의 곁에에서 다시 열어 주세요.</span></div>`;foot=`<button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
+  else if(p==='unsupported'){body=`<p>이 브라우저는 알림을 지원하지 않아요.<br>크롬이나 삼성 인터넷으로 열어 주세요.</p>`;foot=`<button class="link-btn" data-act="push-later">알겠어요</button>`;}
+  else if(p==='denied'){body=`<p>알림이 꺼져 있어요. 폰 설정에서 곁에 알림을 켜 주세요.</p><div class="inapp-how"><b>이렇게 해요</b>${IS_IOS?'<ol><li><b>설정</b> → <b>알림</b> → <b>곁에</b></li><li><b>알림 허용</b>을 켜요</li></ol>':'<ol><li>홈 화면의 <b>곁에</b> 아이콘을 길게 눌러 <b>앱 정보</b></li><li><b>알림</b>을 켜요</li><li>브라우저라면 주소창 왼쪽 자물쇠 → <b>알림 허용</b></li></ol>'}</div>`;foot=`<button class="btn primary big" data-act="push-enable">다시 확인하기</button><button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
+  else{body=`<p>${why}</p>`;foot=`<button class="btn primary big" data-act="push-enable">알림 받기</button><button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
+  return `<div class="inapp" role="dialog" aria-labelledby="pushT">${famMark()}<h1 id="pushT">${title}</h1>${body}${foot}</div>`;}
+/* 가족방에 들어온 뒤: 허용됐으면 구독 유지, 아니면 한 번 물어본다 */
+function pushAskMaybe(){
+  if(DEMO||!S.obDone)return;
+  if(Push.permission()==='granted'){Push.sync();return;}
+  let later=false;try{later=sessionStorage.getItem('gyeotae.pushLater')==='1';}catch(_){}
+  if(!later)S.pushAsk=true;}
+
 /* ───────── 화면: 초대 코드 넣기 (실사용) — 아이폰은 설치 뒤 코드를 사람이 옮겨야 해요 ───────── */
 function vJoinCode(){
   return `<div class="ob"><div class="ob-top"><button class="back" data-act="join-code-back" aria-label="이전">${ICON.back}</button><span></span><span style="width:60px"></span></div>
@@ -1358,7 +1379,7 @@ function render(){
       <div id="popT" class="pop-t">오늘 아직 엄마 소식이 없어요</div>
       <div class="pop-b">오후 2시까지 소식이 없으면 지수, 현우에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
       <button class="btn primary" data-act="nonews-close">안부 전화 걸기</button>
-      <button class="btn line" data-act="nonews-close">닫기</button></div></div>`:'')+(S.install&&!S.inapp?vInstall():'')+(S.inapp?vInapp():'');
+      <button class="btn line" data-act="nonews-close">닫기</button></div></div>`:'')+(S.pushAsk&&!S.install&&!S.inapp&&!S.sos?vPushAsk():'')+(S.install&&!S.inapp?vInstall():'')+(S.inapp?vInapp():'');
   if(S.screen!=='onboard'){
     const sub=(h,from,to)=>h.split(to).map(x=>x.split(from).join(to)).join(to); /* 실제 이름 속 글자는 그대로 두고 예시 이름만 바꿔요 */
     if(S.pt&&S.pt!=='영수')html=sub(html,'영수',S.pt);
@@ -1524,6 +1545,13 @@ document.addEventListener('click',e=>{
     case 'cardview-close':S.screen=null;S.tab='card';break;
     case 'inapp-skip':S.inapp=false;S._keep=true;break;
     case 'install-skip':S.install=false;S._keep=true;try{sessionStorage.setItem(INSTALL_SKIP_KEY,'1');}catch(_){}break;
+    case 'push-later':S.pushAsk=false;S._keep=true;try{sessionStorage.setItem('gyeotae.pushLater','1');}catch(_){}break;
+    case 'push-enable':{S._keep=true;S._busy='알림을 켜고 있어요';render();
+      Push.enable().then(r=>{S._busy=null;
+        if(r.ok){S.pushAsk=false;toast('알림을 켰어요. 가족 소식이 바로 와요');}
+        else if(r.reason==='denied'){/* 화면이 '꺼져 있어요' 안내로 바뀐다 */}
+        else toast(r.reason==='unsupported'?'이 브라우저는 알림을 지원하지 않아요':'알림을 켜지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');
+        render();});return;}
     case 'install-prompt':{const p=installPrompt;installPrompt=null;S._keep=true;if(p){p.prompt();p.userChoice.then(r=>{if(r.outcome==='accepted'){S.install=false;toast('홈 화면에 넣었어요. 홈 화면의 곁에로 열어 주세요');}render();});}break;}
     case 'jn-role':S.jn.role=v;S.jn.rel='';S._keep=true;break;
     case 'jn-rel':S.jn.rel=v;S._keep=true;break;
@@ -1539,7 +1567,7 @@ document.addEventListener('click',e=>{
           S.viewer=name;S.role=r.role;S.obDone=true;S.screen='child';S.from=null;S.joinCode=null;
           try{history.replaceState(null,'',location.pathname);}catch(_){}
           Store.save();toast(`${name} 님, 반가워요. 함께 돌봐요`);render();
-          DB.start().then(()=>{Store.save();render();});});return;}
+          DB.start().then(()=>{pushAskMaybe();Store.save();render();});});return;}
       const used=Object.values(FAM).map(x=>x.c),c=['m','j','h'].find(x=>!used.includes(x))||['m','j','h'][Object.keys(FAM).length%3];
       FAM[name]={rel:J.rel,c:FAM[name]?.c||c,phone:J.phone.trim(),role:J.role};
       S.viewer=name;S.role=J.role;S.obDone=true;S.screen='child';S.from=null;
@@ -1706,7 +1734,7 @@ function sosSend(){
     S.sos.sending=false;if(id){S.sos.id=id;S.sos.failed=false;}else S.sos.failed=true;
     render();});}
 /* 온보딩 마무리 (ob-done의 성공 경로). 시연·실사용 공통 */
-function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();DB.subscribe();try{if(S.consent.push&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(_){}}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}
+function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();DB.subscribe();if(!g)pushAskMaybe();}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}
 function saveProfile(){if(!DEMO){Store.save();return;}try{localStorage.setItem(PKEY,JSON.stringify({me:S.me,pt:S.pt,pRel:S.pRel,needs:S.needs,grade:S.grade,mePhone:S.mePhone,done:true}));}catch(_){}}
 function clearProfile(){try{localStorage.removeItem(PKEY);}catch(_){}if(!DEMO)Store.clear();}
 function boot(){
@@ -1736,7 +1764,7 @@ function liveStart(){
   DB.start().then(st=>{
     if(st!=='member')return;
     if(!S.obDone){S.obDone=true;S.tab='home';S.screen=S.role==='carer'?null:'child';S.from=null;}
-    rollDay();Store.save();render();
+    rollDay();pushAskMaybe();Store.save();render();
   });
 }
 boot();

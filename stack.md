@@ -41,6 +41,8 @@
 | `SUPABASE_SERVICE_ROLE_KEY` | Edge Function 환경변수만 | 비공개 |
 | `VAPID_PUBLIC_KEY` | 클라이언트 | 공개 |
 | `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Edge Function 환경변수만 | 비공개 |
+| `PUSH_HOOK_SECRET` | Edge Function 환경변수 + DB Vault(`push_hook_secret`) — 둘이 같아야 트리거가 send-push를 부를 수 있다 | 비공개 |
+| `SUPABASE_ACCESS_TOKEN` | `.env`만. CLI 배포용(범위 지정 토큰, 60일) | 비공개 |
 | 생성 | `npx web-push generate-vapid-keys` | |
 
 보관: 팀 비밀번호 관리 앱. 단톡방·노션·GitHub 금지.
