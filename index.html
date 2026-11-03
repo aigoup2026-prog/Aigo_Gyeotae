@@ -878,16 +878,18 @@ function vHelpAsk(){const fam=esc(famList());
     ${noFam()?'':'<small><i></i>위급하면 119에 먼저 전화하세요</small>'}
   </div></div>`;}
 function vSOS(){
-  const ack=S.sosAckBy, callee=sosCallee(), tel=callee?telOf(callee):'', late=!S.sosAck&&S.sos.at&&Date.now()-S.sos.at>=SOS_WAIT;
+  /* 실사용: '직접 전화' 강조는 서버(3분 무응답 cron)가 정한다. 인터넷이 끊겨 서버 소식이 못 오면 폰 타이머가 보조로 같은 역할을 해요 */
+  const ack=S.sosAckBy, callee=sosCallee(), tel=callee?telOf(callee):'', late=!S.sosAck&&((!DEMO&&S.sos.noResponse)||(S.sos.at&&Date.now()-S.sos.at>=SOS_WAIT));
+  const sending=!DEMO&&S.sos.sending, failed=!DEMO&&S.sos.failed;
   const callInner=`${ICON.help.replace('width="36" height="36"','width="26" height="26"')}<span><b>${esc(callee||'가족')}에게 전화</b><small>${callee?esc(FAM[callee].rel)+' · '+esc(FAM[callee].phone||'번호 없음'):''}</small></span>`;
   const call=!callee?'':DEMO?`<button class="sos-btn call ${S.sos.calling==='son'?'calling':''} ${late?'urge':''}" data-act="sos-call" data-v="son">${callInner}</button>`:(tel?`<a class="sos-btn call ${late?'urge':''}" href="tel:${tel}">${callInner}</a>`:'');
   const e119Inner=`<span class="n119">119</span><span><b>119 전화</b><small>위급하면 먼저 눌러 주세요</small></span>`;
   const e119=DEMO?`<button class="sos-btn e119 ${S.sos.calling==='119'?'calling':''}" data-act="sos-call" data-v="119">${e119Inner}</button>`:`<a class="sos-btn e119" href="tel:119">${e119Inner}</a>`;
   return `<div class="sos ${S.sos.shown?'':'sin'}" role="alertdialog" aria-labelledby="sosT">
     <div class="sos-top"><span class="sos-pulse">${ICON.help.replace('width="36" height="36"','width="34" height="34"')}</span>
-      <h2 id="sosT">도움을 요청했어요</h2>
-      <p>${Object.keys(FAM).length?esc(famList())+'에게 바로 알렸어요.':'아직 들어온 가족이 없어요. 위급하면 119에 전화하세요.'}</p>
-      <div class="sos-state ${S.sosAck?'ok':''} ${S.sosAck&&!S.sos.ackShown?'okin':''} ${late?'late':''}">${late?`${ICON.warn}<span><b>아직 아무도 확인하지 않았어요.</b> 아래 버튼으로 직접 전화해 주세요</span>`:S.sosAck?`${ICON.check}<span><b>${esc(josa(ack||'가족'))} 확인했어요.</b> 곧 전화가 올 거예요</span>`:`<span class="dots"><i></i><i></i><i></i></span>가족이 확인하는 중이에요`}</div></div>
+      <h2 id="sosT">${failed?'알림을 보내지 못했어요':'도움을 요청했어요'}</h2>
+      <p>${failed?'인터넷이 끊겼거나 서버에 닿지 않았어요.<br>아래 버튼으로 직접 전화하거나, 다시 보내 주세요.':sending?'가족에게 알리는 중이에요.':Object.keys(FAM).length?esc(famList())+'에게 바로 알렸어요.':'아직 들어온 가족이 없어요. 위급하면 119에 전화하세요.'}</p>
+      ${failed?`<button class="btn primary" style="margin-top:8px" data-act="sos-retry">다시 보내기</button>`:`<div class="sos-state ${S.sosAck?'ok':''} ${S.sosAck&&!S.sos.ackShown?'okin':''} ${late?'late':''}">${late?`${ICON.warn}<span><b>아직 아무도 확인하지 않았어요.</b> 아래 버튼으로 직접 전화해 주세요</span>`:S.sosAck?`${ICON.check}<span><b>${esc(josa(ack||'가족'))} 확인했어요.</b> 곧 전화가 올 거예요</span>`:sending?`<span class="dots"><i></i><i></i><i></i></span>서버에 보내는 중이에요`:`<span class="dots"><i></i><i></i><i></i></span>가족이 확인하는 중이에요`}</div>`}</div>
     <div class="sos-btns">${call}${e119}</div>
     <div class="sos-foot"><button data-act="sos-close">닫기</button><span>·</span><button data-act="sos-cancel">괜찮아졌어요</button></div>
     ${DEMO&&!S.sosAck?'<button class="sos-demo" data-act="open-child">시연 · 자녀 화면에서 확인해 보기 ›</button>':''}
@@ -1426,8 +1428,11 @@ document.addEventListener('click',e=>{
     case 'tab':if(S.tab!==v)S._tabChanged=true;S.tab=v;S.screen=null;S.from=null;if(v==='family'){S._readNow=S.unread;S.unread=0;S._toast=null;}break;
     case 'help-no':S.helpAsk=false;S._keep=true;toast('보내지 않았어요');break;
     case 'help-yes':S.helpAsk=false;S._keep=true;S.pick='help';S._justPicked=true;S.sosAckBy=null;
-      S.pickAt=Date.now();S.news.unshift({k:'help',text:`“${MSG.help.label}”를 보냈어요`,when:'방금',at:Date.now()});S.sos={step:0,at:Date.now()};S.sosAck=false;
+      S.pickAt=Date.now();S.news.unshift({k:'help',text:`“${MSG.help.label}”를 보냈어요`,when:'방금',at:Date.now()});S.sos={step:0,at:Date.now()};S.sosAck=false;S.sosHidden=null;
+      /* 실사용: 화면(전화 버튼)은 지금 바로 뜨고, 서버가 받았다고 답한 뒤에만 '알렸어요'. 실패하면 실패 화면 + 다시 보내기 */
+      if(!DEMO)sosSend();
       setTimeout(()=>{if(S.sos&&!S.sosAck){S._keep=true;render();}},SOS_WAIT+300);break;
+    case 'sos-retry':if(S.sos&&!DEMO){S._keep=true;sosSend();}break;
     case 'pick':{
       if(v==='help'){S.helpAsk=true;S._helpAskNew=true;S._keep=true;break;}
       S.pick=v;S._keep=true;S._justPicked=true;
@@ -1440,9 +1445,12 @@ document.addEventListener('click',e=>{
       toast(v==='119'?'(시연) 119에 전화를 걸어요':v==='nhis'?'(시연) 국민건강보험공단에 전화를 걸어요':v==='carer-call'?`(시연) ${S.me} 님께 전화를 걸어요`:`(시연) ${callee}에게 전화를 걸어요`);break;}
     case 'grade-ask':{if(S.gradeAsked)break;S.tasks.push({l:'장기요양 등급 신청 돕기',s:`${S.pt} 님 · 공단 신청`,ask:'open'});const idx=S.tasks.length-1;S.slots.push({d:TD,t:'오늘',w:`${S.pt} 님 장기요양 등급 신청 돕기`,who:null,fromMom:true,taskIdx:idx});S.gradeAsked=true;S._keep=true;toast('가족에게 부탁했어요. 가족 할 일에 올라갔어요');break;}
     case 'slots-all':S.slotsAll=!S.slotsAll;S._keep=true;break;
-    case 'sos-ack':S.sosAck=true;S.sosAckBy=S.viewer;S._keep=true;toast(`엄마 화면에 “${josa(S.viewer)} 확인했어요”가 떠요`);break;
-    case 'sos-close':S.sos=null;S._keep=true;break;
-    case 'sos-cancel':S.sos=null;S.pick=null;S._keep=true;toast('가족에게 “괜찮아졌어요”를 보냈어요');break;
+    case 'sos-ack':S.sosAck=true;S.sosAckBy=S.viewer;S._keep=true;toast(`엄마 화면에 “${josa(S.viewer)} 확인했어요”가 떠요`);
+      /* 실사용: 먼저 누른 한 명만 기록된다. 늦었으면 서버 상태로 되돌린다 */
+      if(!DEMO&&S.sos?.id)DB.sosAck(S.sos.id).then(ok=>{if(!ok){toast('다른 가족이 먼저 확인했어요');DB.reload();}});break;
+    case 'sos-close':if(S.sos?.id)S.sosHidden=S.sos.id;S.sos=null;S._keep=true;break; /* 화면만 닫아요. 도와주세요는 그대로 살아 있어요 */
+    case 'sos-cancel':{const id=S.sos?.id;S.sos=null;S.pick=null;S.sosHidden=null;S._keep=true;toast('가족에게 “괜찮아졌어요”를 보냈어요');
+      if(!DEMO&&id)DB.sosEnd(id).then(ok=>{if(!ok)toast('“괜찮아졌어요”를 보내지 못했어요. 인터넷을 확인해 주세요');});break;}
     case 'task':S.done[v]=!S.done[v];S._justDone=v;S._keep=true;if(!DEMO&&S.tasks[v]?.id)DB.setDone(S.tasks[v].id,!!S.done[v]);break;
     case 'add-open':S.adding=true;S.draft='';S.draftTime='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;break;
     case 'alarm-done':{const i=S.alarmTask;S.alarmTask=null;if(i!=null){S.done[i]=true;S._justDone=i;if(!DEMO&&S.tasks[i]?.id)DB.setDone(S.tasks[i].id,true);}S._keep=true;toast('잘하셨어요');break;}
@@ -1638,7 +1646,7 @@ function startSplash(){S.screen='splash';S.ob=0;S.obGuideOnly=false;render();set
    TODO(Supabase): Store.load / Store.save를 가족방(room_state) 불러오기·저장으로 바꾸고,
    실시간 구독으로 다른 가족의 변경을 받으면 S를 갱신한 뒤 render()를 불러 주세요. 화면 코드는 바꿀 필요가 없어요. */
 const PKEY='gyeote_profile_v1';
-const KEEP=['alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','memberId','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy'];
+const KEEP=['alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','memberId','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy','sosHidden'];
 const Store={
   key:'gyeote_live_v1',
   load(){try{return JSON.parse(localStorage.getItem(this.key)||'null');}catch(_){return null;}},
@@ -1691,6 +1699,12 @@ function dayTick(){if(!DEMO&&rollDay()){Store.save();render();DB.reload();return
   if(!typing&&!S.sheet&&!S.sos&&!S.famEdit&&((S.screen===null&&S.tab==='home')||S.screen==='child')&&!S.adding&&!S.slotAdding&&!S.compose&&!S.cardEdit&&!S.helpAsk)render();}
 let persistT;
 function persist(){if(DEMO||!S.obDone)return;clearTimeout(persistT);persistT=setTimeout(()=>Store.save(),300);}
+/* 도와주세요를 서버에 보내기 (실사용). 화면은 이미 떠 있고, 여기서는 상태만 바꾼다 */
+function sosSend(){
+  if(!S.sos)return;S.sos.sending=true;S.sos.failed=false;render();
+  DB.sosStart().then(id=>{if(!S.sos)return; /* 그사이 닫았으면 그대로 둔다 */
+    S.sos.sending=false;if(id){S.sos.id=id;S.sos.failed=false;}else S.sos.failed=true;
+    render();});}
 /* 온보딩 마무리 (ob-done의 성공 경로). 시연·실사용 공통 */
 function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();DB.subscribe();try{if(S.consent.push&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(_){}}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}
 function saveProfile(){if(!DEMO){Store.save();return;}try{localStorage.setItem(PKEY,JSON.stringify({me:S.me,pt:S.pt,pRel:S.pRel,needs:S.needs,grade:S.grade,mePhone:S.mePhone,done:true}));}catch(_){}}

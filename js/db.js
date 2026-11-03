@@ -122,9 +122,17 @@ window.DB = (() => {
     s.news = news.slice(0, 30).map(n => Object.assign(n, { when: ago(n.at) }));
     const todayMood = snap.moods.find(m => m.sent_at.slice(0, 10) === today || new Date(m.sent_at).toLocaleDateString('sv', { timeZone: 'Asia/Seoul' }) === today);
     const openSos = snap.sos.find(x => !x.ended_at);
-    if (openSos) { s.pick = 'help'; s.pickAt = Date.parse(openSos.started_at); s.sos = s.sos || { step: 0, at: s.pickAt }; s.sos.id = openSos.id; s.sosAck = !!openSos.acked_by; s.sosAckBy = nameOf(openSos.acked_by); }
-    else if (todayMood) { s.pick = KIND_IN[todayMood.kind]; s.pickAt = Date.parse(todayMood.sent_at); s.sos = null; }
-    else { s.pick = null; s.pickAt = null; s.sos = null; }
+    if (openSos) {
+      // 열린 도와주세요가 서버에 있으면 그게 기준. 화면 전용 플래그(shown·ackShown)는 같은 id면 이어 받는다
+      s.pick = 'help'; s.pickAt = Date.parse(openSos.started_at);
+      s.sosAck = !!openSos.acked_by; s.sosAckBy = nameOf(openSos.acked_by);
+      if (s.sosHidden === openSos.id) s.sos = null;           // 엄마가 '닫기'로 숨긴 SOS는 다시 띄우지 않는다
+      else s.sos = Object.assign(s.sos && s.sos.id === openSos.id ? s.sos : { step: 0 },
+        { id: openSos.id, at: Date.parse(openSos.started_at), noResponse: !!openSos.no_response, sending: false, failed: false });
+    }
+    else if (s.sos && (s.sos.sending || s.sos.failed)) { /* 보내는 중이거나 실패한 로컬 SOS는 서버에 아직 없으니 그대로 둔다 */ }
+    else if (todayMood) { s.pick = KIND_IN[todayMood.kind]; s.pickAt = Date.parse(todayMood.sent_at); s.sos = null; s.sosAck = false; s.sosAckBy = null; }
+    else { s.pick = null; s.pickAt = null; s.sos = null; s.sosAck = false; s.sosAckBy = null; }
   }
 
   async function loadSnapshot() {
@@ -230,6 +238,32 @@ window.DB = (() => {
     return (data || []).length > 0;
   }
 
+  /* ───────── 도와주세요 (1-4) ─────────
+     화면은 서버와 무관하게 먼저 뜨고(전화 버튼 포함), 서버가 받았다고 답한 뒤에만 '알렸어요'가 된다.
+     3분 무응답은 서버 cron(sos-no-response)이 no_response 로 표시 → 실시간으로 내려온다 */
+  async function sosStart() {
+    const s = S(); if (!sb() || !s.room || !s.memberId) return null;
+    const { data, error } = await sb().from('sos').insert({ room_id: s.room, started_by: s.memberId }).select('id').single();
+    if (error) { warn('sos start', error); return null; }
+    return data.id;
+  }
+
+  /* 가족의 '확인했어요': 아직 아무도 확인 안 했을 때만 (먼저 누른 한 명만 기록) */
+  async function sosAck(id) {
+    const s = S(); if (!sb() || !id || !s.memberId) return false;
+    const { data, error } = await sb().from('sos').update({ acked_by: s.memberId, acked_at: new Date().toISOString() }).eq('id', id).is('acked_by', null).select('id');
+    if (error) { warn('sos ack', error); return false; }
+    return (data || []).length > 0;
+  }
+
+  /* 엄마의 '괜찮아졌어요' */
+  async function sosEnd(id) {
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('sos').update({ ended_at: new Date().toISOString() }).eq('id', id);
+    if (error) { warn('sos end', error); return false; }
+    return true;
+  }
+
   /* ───────── 초대 (Edge Function) ───────── */
   // Edge Function 오류 본문에서 사람이 읽을 메시지를 꺼낸다
   async function fnError(error) {
@@ -263,5 +297,6 @@ window.DB = (() => {
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members,
+    sosStart, sosAck, sosEnd,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin };
 })();

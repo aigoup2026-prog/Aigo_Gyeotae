@@ -28,7 +28,8 @@
 - Edge Function 배포: 사용자가 범위 지정 액세스 토큰 발급(60일) → `.env`. `npx supabase functions deploy --remote=<ref> --yes`(에이전트 모드는 `--yes` 필요), `secrets set APP_URL`. 첫 호출이 "Failed to send a request" → CORS 프리플라이트: 허용 헤더에 `x-client-info` 누락. 추가 후 재배포. 브라우저 검증 전부 통과(발급·가입·재사용 거부·역할 검사·없는 코드).
 - 초대 흐름 앱 연결: `liveInvite(role, share, after)` 헬퍼가 `invite-issue` → 공유/복사(문구에 코드 포함). `?join=코드`는 `DB.setPendingJoin`으로 보관, 설치 안내에 코드 표시, 홈 앱(standalone) 부팅 시 보관 코드로 가입 화면. 첫 화면 "초대 코드가 있어요" → `vJoinCode` → 가입 화면. `jn-done`은 `invite-accept` 뒤에만 입장(역할은 서버가 정함) → `DB.start()`. 브라우저 검증: 링크 경로(가족), 코드 입력 경로(도우미) 모두 통과. 설치 안내와 뒤 화면이 겹쳐 보이는 문제 → 오버레이 중엔 body 미렌더.
 - 결정: 설치 안내 "그냥 여기서 볼게요"는 일단 열어 둠(사용자). 브라우저 탭 가입 허용. 파일럿 중 재검토.
-- 다음: 1-4 도와주세요 서버 흐름.
+- Phase 1-4 도와주세요: `sosSend()`가 로컬 SOS 화면을 먼저 띄운 뒤 `DB.sosStart()`. 상태 sending/failed를 vSOS가 그림(실패 화면 = SOS 화면의 상태, 다시 보내기 버튼). `DB.sosAck`(조건부)·`DB.sosEnd`. apply()는 열린 sos를 기준으로 S.pick/S.sos/sosAck/sosAckBy/noResponse를 채우고, `sosHidden`(닫기)과 sending/failed 로컬 SOS는 보존. "직접 전화" 강조 = 서버 `no_response` OR 로컬 타이머(오프라인 보조). 2세션 검증 전부 통과, cron 실제 동작 확인(4분 전 행 → 1분 내 no_response=true, job_run_details succeeded).
+- 다음: FAM에 sos_first·app_less 반영(전화 순서), 그 뒤 1-5 푸시 알림(VAPID, send-push, 트리거).
 
 ## 아이폰 확인 기록 (단계마다 추가)
 | 날짜 | 항목 | 결과 | 메모 |
