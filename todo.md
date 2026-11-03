@@ -67,8 +67,8 @@
 - [x] `js/push.js` + `DB.savePushSubscription` (endpoint upsert) (11/3)
 - [x] Edge `send-push` 배포(verify_jwt 끔, `x-push-secret` 헤더로만 허용): 받는 사람 규칙·문구, notification_log dedupe, 404/410 → dead_at. 직접 호출로 403·dedupe·no_subscription·failed:410·dead 확인 (11/3)
 - [x] 마이그레이션 0007: pg_net 트리거 sos(insert/ack)·moods·tasks(asked/taken)·members → `notify_push()`가 Vault의 `push_hook_secret`로 send-push 호출 (11/3)
-- [ ] **Vault에 push_hook_secret 넣기** — 자동화가 안전장치에 막혀 사용자가 직접: SQL Editor에서 `select vault.create_secret('<.env의 PUSH_HOOK_SECRET>', 'push_hook_secret');` 또는 `node <scratchpad>/dbtool/vault.js`. 넣기 전까지 트리거는 경고만 남기고 보내지 않음
-- [ ] Vault 설정 후 트리거→함수 E2E (기분 insert → notification_log 행)
+- [x] Vault에 `push_hook_secret` 입력 (사용자, 대시보드) — `.env`와 일치 확인 (11/3)
+- [x] 트리거→함수 E2E: 부탁·도와주세요·기분·확인 insert/update → pg_net 200 → notification_log 4행(no_subscription). 실제 폰 구독이 있으면 `sent` (11/3)
 - [x] sw.js 푸시 수신·클릭 라우팅 (1-1에서 선반영) (11/3)
 - [ ] 앱 완전 종료 안드로이드 폰에 SOS 알림 도착 — 실기기만 가능
 - [ ] 아이폰 결과 기록 → log.md

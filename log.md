@@ -32,7 +32,8 @@
 - Phase 1-5 푸시: VAPID 생성(web-push). `js/push.js`(enable/sync), `vPushAsk` 화면, `DB.savePushSubscription`. Edge `send-push`는 트리거 전용이라 verify_jwt를 끄고 `x-push-secret`(Vault `push_hook_secret` = .env PUSH_HOOK_SECRET)으로만 연다. 0007 트리거 4개 + `notify_push()`(security definer, Vault 읽기, pg_net POST). 직접 호출 검증: 잘못된 비밀 403 / 중복 duplicate / 구독 없음 no_subscription / 실제 형식 P-256 키 + 잘못된 FCM 토큰 → failed:410 + dead_at. 즉 Deno에서 npm:web-push 암호화·전송이 동작.
 - 막힘: Vault 쓰기(`vault.create_secret`)가 에이전트 안전장치(Secret-Store Writes)에 차단 → 사용자가 SQL Editor 또는 scratchpad의 `dbtool/vault.js`로 넣어야 트리거가 실제로 보냄. 브라우저 패널은 알림 권한 denied라 "꺼져 있어요" 분기만 확인.
 - 1-4 보완: FAM에 phone·appLess, S.sosFirst를 서버 members에서 읽음(읽기만). 쓰기는 RLS(primary가 같은 방 구성원 행 update/insert) 추가가 필요 → 사용자 확인 대기.
-- 다음: Vault 설정 → 트리거 E2E → 실기기 푸시. 그 뒤 1-7(개인정보처리방침·동의 문구).
+- Vault 입력(사용자, 대시보드) 확인 후 E2E: 테스트 가족방에 members·moods·tasks(asked)·sos insert + sos ack update → `net._http_response` 200 ×4 → notification_log 4행(모두 no_subscription, 구독 없는 테스트 가족). 번호만 있는 가족(user_id null)은 설계대로 "새 구성원" 알림 안 감.
+- 다음: 실기기 푸시(안드로이드 홈 앱 "알림 받기" → 다른 폰 도와주세요 → 알림 도착). 코드 다음 단계는 1-7(개인정보처리방침·동의 문구) + 1-4 보완(RLS 확인 대기).
 
 ## 아이폰 확인 기록 (단계마다 추가)
 | 날짜 | 항목 | 결과 | 메모 |
