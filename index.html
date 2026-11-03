@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[곁에] 프로토타입</title>
+<!-- PWA: 홈 화면 설치·푸시용. 시연(?demo)에서도 그대로 두고, 동작은 바꾸지 않아요 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1E6B66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="곁에">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#1E6B66;--accent-soft:#E3F0EE;--bg:#F7F4EE;--ink:#1F2A2E;--ink2:#3A4549;--sub:#5B6569;--faint:#8C9396;--line:#E7E1D6;--chip:#EFEAE1;--warm:#FFF6E4;--warm-line:#F0DDB4;--warm-ink:#6B4A12;--shadow:none}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#ECEAE3;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
+a{color:var(--accent)}
+.phone{position:relative;width:390px;height:820px;background:var(--bg);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+body{height:100vh;overflow:hidden}
+.phone{flex:none;transform-origin:center center}
+@media (max-width:440px){body{display:block;overflow:auto}.phone{width:100%;height:100dvh;border-radius:0;transform:none!important}}
+.scroll{flex:1;overflow-y:auto;padding:10px 20px 24px;display:flex;flex-direction:column;gap:18px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.white{background:#fff;border-radius:18px;padding:18px;border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+h1{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-.5px}
+h2{font-size:21px;font-weight:800;letter-spacing:-.2px}
+.date{font-size:17px;color:var(--sub)}
+.small{font-size:15px;color:var(--sub);line-height:1.55}
+.center{text-align:center}
+
+/* 상태 버튼 (원본) */
+.mood{display:flex;align-items:center;gap:16px;min-height:72px;padding:0 20px;border-radius:20px;font-size:24px;font-weight:700;border:3px solid transparent;width:100%}
+.mood.ok{background:#D6EBE7;color:#123E3B}
+.mood.tired{background:#F6E1BF;color:#5A3708}
+.mood.help{background:#8E2F1F;color:#fff}
+.mood.sel{border-color:#1F2A2E}.mood.help.sel{border-color:var(--bg);outline:3px solid #8E2F1F}
+
+.task{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 16px;border-radius:16px;border:1px solid var(--line);background:#fff;width:100%;transition:opacity .2s}
+.task .box{flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:2px solid #A9AFB1;background:#fff}
+.task.done{opacity:.55}
+.task.done.just-checked{animation:doneFade .7s ease both}
+@keyframes doneFade{0%,45%{opacity:1}100%{opacity:.55}}
+.task.done .t{color:var(--faint);text-decoration:line-through;text-decoration-thickness:1.5px}
+.task.done .s{color:var(--faint)}
+.task.done .box{background:var(--accent);border-color:var(--accent)}
+.task .t{display:block;font-size:19px;font-weight:700}
+.task .s{display:block;font-size:15px;color:var(--sub)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;background:#fff;box-shadow:var(--shadow)}
+.tile .k{font-size:15px;color:var(--sub)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;font-size:18px;font-weight:700;width:100%;text-align:center}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.line{border:1px solid #D3CCBF;background:#fff;color:var(--ink)}
+.demo-link{align-self:center;font-size:15px;color:var(--sub);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:8px 14px}
+
+.add-link{align-self:flex-start;min-height:44px;padding:6px 4px;font-size:16px;font-weight:700;color:var(--accent)}
+.add-box{gap:12px}
+.sec-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pencil{flex:none;width:36px;height:36px;margin:-6px -6px -6px 0;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#B3ADA2}
+.pencil:hover{background:var(--bg);color:var(--accent)}
+.white.editing{outline:2px solid var(--accent)}
+.paper{flex:none;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.paper>.white,.paper>.grid2>.white{border:0;border-radius:0;background:transparent}
+.paper>.white+.white,.paper>.white+.grid2,.paper>.grid2+.white{border-top:1px solid var(--line)}
+.paper>.grid2{gap:0}.paper>.grid2>.white+.white{border-left:1px solid var(--line)}
+.paper .white.editing{outline:0;background:#FBFAF6;box-shadow:inset 3px 0 0 var(--accent)}
+.paper h2{font-size:17px!important;color:var(--sub)}
+.ed{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid #C9C1B3;font:inherit;font-size:16px;color:var(--ink);background:#fff;resize:vertical;line-height:1.5}
+.ed:focus{outline:3px solid #D6EBE7;border-color:var(--accent)}
+.pairs{display:flex;flex-direction:column;gap:8px}
+.pair{display:grid;grid-template-columns:1fr 1.3fr;gap:6px}
+.add-row{align-self:flex-start;font-size:15px;font-weight:700;color:var(--accent);min-height:36px}
+.edit-btns{display:flex;gap:8px}.edit-btns .btn{min-height:46px;font-size:16px}
+.pop-scrim{position:absolute;inset:0;z-index:30;background:rgba(31,42,46,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.pop{width:100%;background:#fff;border-radius:22px;padding:24px 20px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:pop .25s ease}
+.pop-ic{width:56px;height:56px;border-radius:50%;background:#F1EEE7;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.pop-t{font-size:21px;font-weight:800}
+.pop-b{font-size:16px;line-height:1.55;color:var(--ink2);margin-bottom:6px}
+.group-label{margin-top:10px;font-size:14px;font-weight:700;color:var(--faint)}
+.task-row{display:flex;gap:8px;align-items:stretch}
+.task-row .task{flex:1;min-width:0}
+.ask{flex:none;width:64px;border-radius:16px;border:1px solid var(--line);background:var(--accent-soft);font-size:14px;font-weight:700;line-height:1.3;color:var(--accent);text-align:center}
+.task.taken{background:var(--warm);border-color:var(--warm-line)}
+.asked{color:var(--warm-ink);font-weight:700}
+.coming{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--warm);border:1px solid var(--warm-line)}
+.coming b{display:block;font-size:17px;color:var(--warm-ink)}.coming span span{font-size:15px;color:var(--ink2)}
+.mom-tag{display:inline-block;margin-bottom:3px;padding:1px 8px;border-radius:999px;background:var(--warm);color:var(--warm-ink);font-size:12px;font-weight:700}
+.rep{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--faint);font-size:13px;font-weight:500;vertical-align:0}
+.sugs{display:flex;flex-wrap:wrap;gap:8px}
+.sug{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px}
+.sug.day{min-width:44px;padding:0;justify-content:center;text-align:center}
+.sug.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.add-input{width:100%;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid #C9C1B3;font:inherit;font-size:17px;background:#fff;color:var(--ink)}
+.add-input:focus{outline:3px solid #D6EBE7;border-color:var(--accent)}
+/* 상태 표시줄 · 앱 느낌 디테일 */
+.sbar{flex:none;height:44px;padding:0 26px 0 30px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;color:var(--ink);background:inherit;letter-spacing:-.2px}
+.sb-ic{display:flex;gap:6px;align-items:center}
+@media (max-width:440px){.sbar{display:none}}
+nav{position:relative;padding-bottom:26px!important}
+nav::after{content:'';position:absolute;left:50%;bottom:8px;width:134px;height:5px;border-radius:9px;background:#1F2A2E;transform:translateX(-50%);opacity:.85}
+nav button svg{padding:3px 14px;box-sizing:content-box;border-radius:999px;transition:background .2s}
+nav button.on svg{background:var(--accent-soft)}
+.mood,.task,.btn,.ask,.ob-chip,.ob-person,.claim,.sug,.opt,.dt,nav button,.help-btn{transition:transform .12s ease, background .2s, opacity .2s}
+.mood:active,.task:active,.btn:active,.ask:active,.ob-chip:active,.ob-person:active,.claim:active,.sug:active,.opt:active,.dt:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9CCBC5;outline-offset:2px}
+.scroll.enter{animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}}
+.home-top{display:flex;justify-content:space-between;align-items:center}
+.help-btn{display:flex;align-items:center;gap:4px;padding:6px 10px;margin-right:-6px;border-radius:999px;color:var(--sub);font-size:14px;font-weight:700}
+.help-btn:hover{background:var(--chip)}
+.date .wx{display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding-left:10px;border-left:1px solid var(--line);color:var(--ink2);font-weight:500}
+.date .wx svg{width:18px;height:18px}
+.weather{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;margin-top:2px;padding:7px 12px 7px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;color:var(--ink2)}
+.weather b{color:var(--ink)}
+/* 시작 화면 */
+.ob{flex:1;display:flex;flex-direction:column;min-height:0;animation:fadeIn .25s ease}
+.ob-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 12px 0 8px}
+.ob-dots{display:flex;gap:6px}.ob-dots i{width:22px;height:5px;border-radius:9px;background:var(--line)}.ob-dots i.on{background:var(--accent)}
+.ob-skip{font-size:15px;color:var(--faint);padding:10px 8px}
+.ob-body{flex:1;overflow-y:auto;padding:18px 24px 12px;display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
+.ob-body::-webkit-scrollbar{display:none}
+.ob-step{font-size:14px;font-weight:700;color:var(--accent)}
+.ob-q{font-size:28px;line-height:1.35;margin-bottom:6px}
+.ob-hint{font-size:15px;color:var(--sub);line-height:1.5}
+.ob-label{font-size:18px;font-weight:800;margin-top:10px}
+.rel-label em{font-style:normal;color:var(--accent)}
+.rel-label[data-anim]{animation:slideDown .35s cubic-bezier(.25,.9,.3,1)}
+.ob-input::placeholder{color:#B9B3A8;font-weight:500}
+.ob-input{width:100%;min-height:64px;padding:0 18px;border-radius:16px;border:1.5px solid #D3CCBF;background:#fff;font:inherit;font-size:24px;font-weight:700;color:var(--ink)}
+.ob-input:focus{border-color:var(--accent);outline:3px solid #D6EBE7}
+.ob-voice{align-self:flex-start;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--chip);font-size:16px;font-weight:700;color:var(--ink2)}
+.ob-voice.on{background:#FBEFEC;color:#8E2F1F}
+.ob-voice.on::before{content:'';width:10px;height:10px;border-radius:50%;background:#C8321F;animation:recDot 1s ease-in-out infinite}
+.ob-voice.on svg{display:none}
+@keyframes recDot{50%{opacity:.25;transform:scale(.7)}}
+.ob-input.listening{border-color:#C8321F;outline:3px solid #F6D5CF}
+.ob-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ob-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;padding:0 10px;border-radius:16px;background:#fff;border:1.5px solid var(--line);font-size:18px;font-weight:700;text-align:center}
+.ob-chip.on{background:var(--accent-soft);border-color:var(--accent);color:#123E3B}
+.ob-chip .ck{display:flex;color:var(--accent)}.ob-chip .ck svg{width:18px;height:18px}
+.ob-fam{display:flex;flex-direction:column;gap:10px}
+.ob-person{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#fff;border:1.5px solid var(--line);width:100%}
+.ob-person.on{border-color:var(--accent);background:var(--accent-soft)}
+.ob-person span:nth-child(2){flex:1}.ob-person b{display:block;font-size:18px}.ob-person small{font-size:14px;color:var(--sub)}
+.ob-person .tick{width:30px;height:30px;border-radius:50%;border:2px solid #C9C3B8;display:flex;align-items:center;justify-content:center;color:#fff}
+.ob-person.on .tick{background:var(--accent);border-color:var(--accent)}.ob-person .tick svg{width:16px;height:16px}
+.ob-foot{flex:none;padding:10px 24px 34px;display:flex;flex-direction:column;gap:6px;position:relative}
+.ob-foot::after{content:'';position:absolute;left:50%;bottom:8px;width:134px;height:5px;border-radius:9px;background:#1F2A2E;transform:translateX(-50%);opacity:.85}
+.btn.big{min-height:60px;font-size:19px;border-radius:16px}
+.ob-later{font-size:16px;color:var(--sub);min-height:44px;text-align:center}
+.ob-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding-bottom:30px}
+.logo-mark{position:relative;width:112px;height:80px}
+.logo-mark i{position:absolute;top:4px;width:72px;height:72px;border-radius:50%}
+.logo-mark .c1{left:0;background:var(--accent)}
+.logo-mark .c2{right:0;background:#F2C877;mix-blend-mode:multiply}
+.ob-brand{font-size:44px;font-weight:900;letter-spacing:-1px;color:var(--ink)}
+.ob-tag{font-size:20px;line-height:1.5;color:var(--sub)}
+.guide{display:flex;flex-direction:column;gap:12px}
+.g-item{display:flex;gap:14px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.g-n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.g-item b{display:block;font-size:18px;margin-bottom:2px}.g-item p{font-size:15px;color:var(--sub);line-height:1.5}
+.g-mini{display:flex;gap:6px;margin-top:8px}.g-mini i{width:44px;height:14px;border-radius:6px}
+.fam-art .fmark{display:block;width:170px;margin:0 auto}
+.fam-art{margin:0 -4px;padding:10px 10px 4px;border-radius:20px;background:#fff;border:1px solid var(--line)}
+.fam-how{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.fam-how div{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;color:var(--ink2)}
+.fh-ic{flex:none;width:36px;height:36px;border-radius:50%;background:var(--warm);color:var(--warm-ink);display:flex;align-items:center;justify-content:center}
+/* 곁에 패밀리 마크 & 움직임 */
+.fmark{display:block;overflow:visible}
+.fmark .p{transform-box:fill-box;transform-origin:center bottom}
+.splash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-bottom:60px;animation:fadeIn .3s ease}
+.splash .fmark{width:190px}
+.sp-word{font-size:44px;font-weight:900;letter-spacing:-1px}
+.sp-tag{font-size:17px;color:var(--sub);text-align:center;line-height:1.55}
+.m1 .L{animation:inL 1.5s cubic-bezier(.25,.9,.3,1) both}
+.m1 .R{animation:inR 1.5s cubic-bezier(.25,.9,.3,1) both}
+.m1 .C{animation:lift 1.6s ease-in-out both}
+.splash .m1 ~ .sp-word,.splash .m1 ~ .sp-tag{animation:wordIn 1.8s ease both}
+.m1.quick .L,.m1.quick .R{animation-duration:.9s}.m1.quick .C{animation-duration:1s}
+@keyframes inL{0%,8%{transform:translateX(-90px);opacity:0}70%,100%{transform:none;opacity:1}}
+@keyframes inR{0%,8%{transform:translateX(90px);opacity:0}70%,100%{transform:none;opacity:1}}
+@keyframes lift{0%,62%{transform:scale(1)}76%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes wordIn{0%,55%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.m3 .C{animation:popC .6s cubic-bezier(.3,1.5,.5,1) both}
+.m3 .L{animation:inL 1.1s .35s cubic-bezier(.25,.9,.3,1) both}
+.m3 .R{animation:inR 1.1s .8s cubic-bezier(.25,.9,.3,1) both}
+.m3 .roof{stroke-dasharray:1;stroke-dashoffset:1;animation:roof .8s 1.5s ease forwards}
+.m3 .heart{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:heart .6s 2.1s cubic-bezier(.3,1.6,.5,1) forwards}
+.ph-row{display:flex;align-items:center;gap:6px}
+.ph-pre{flex:none;display:flex;align-items:center;min-height:64px;padding:0 14px;border-radius:16px;background:var(--chip);font-size:24px;font-weight:700;color:var(--ink2)}
+.ph-dash{flex:none;font-size:22px;font-weight:700;color:var(--faint)}
+.ph-row .ob-input{flex:1;min-width:0;padding:0 6px;text-align:center;letter-spacing:3px}
+.ob-input.code{text-align:center;letter-spacing:12px;font-size:32px}
+.relink-code{font-size:38px;font-weight:900;letter-spacing:10px;color:var(--accent)}
+.sos-state.late{background:#FBEFEC;border-color:#E9B8AE;color:#6E2216}
+.sos-state.late svg{flex:none}
+.sos-btn.urge{animation:sosPulse 1.6s ease-out infinite}
+.hask.alarm .hask-ic{background:var(--accent);box-shadow:0 6px 16px rgba(30,107,102,.28)}
+.hask.alarm .hask-ic::before,.hask.alarm .hask-ic::after{border-color:rgba(30,107,102,.45)}
+.hask.alarm h2{color:var(--ink)}
+.hask.alarm .hask-yes{background:var(--accent)}
+.fe-row{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid #EFEAE0}
+.fe-row:last-of-type{border-bottom:0}
+.fe-n{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
+.fe-first{padding:2px 8px;border-radius:999px;background:#FBEFEC;color:#8E2F1F;font-size:12px;font-weight:700}
+.slot .w .ok{color:#2F7A57;font-weight:700}
+.claim.line{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
+.kid-tasks .li{align-items:center}
+.kid-tasks .li small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+/* 같은 화면을 다시 그릴 때(버튼 선택 등)는 등장 움직임을 다시 틀지 않아요 */
+.still .ob{animation:none}
+.still .m3 .C,.still .m3 .L,.still .m3 .R{animation:none}
+.still .m3 .roof{animation:none;stroke-dashoffset:0}
+.still .m3 .heart{animation:none;transform:scale(1)}
+.splash .m3 ~ *{animation:wordIn 2.4s ease both}
+@keyframes popC{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes roof{to{stroke-dashoffset:0}}
+@keyframes heart{to{transform:scale(1)}}
+.m4 .L{animation:breL 2.4s ease-in-out infinite}
+.m4 .R{animation:breR 2.4s ease-in-out infinite}
+.m4 .C{animation:breC 2.4s ease-in-out infinite}
+.m4.slow .L,.m4.slow .R,.m4.slow .C{animation-duration:4s}
+@keyframes breL{0%,100%{transform:translateX(-12px)}50%{transform:none}}
+@keyframes breR{0%,100%{transform:translateX(12px)}50%{transform:none}}
+@keyframes breC{0%,100%{transform:scale(.97)}50%{transform:scale(1.03)}}
+.busy{position:absolute;inset:0;z-index:40;background:rgba(247,244,238,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:17px;font-weight:700;color:var(--ink2);animation:fadeIn .2s ease}
+.busy .fmark{width:120px}
+/* 시작 화면 스크롤 */
+.ob-body.ob0{padding-top:0}
+.ob-sticky{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:8px;padding:56px 0 18px;text-align:center}
+.ob-sticky .fmark{width:180px}
+.ob-sticky .fmark .p{transition:transform .08s linear}
+.ob-hint2{margin-top:8px;font-size:14px;color:var(--faint);display:flex;flex-direction:column;align-items:center;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(4px)}}
+.ob-feat{display:flex;gap:14px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line);font-size:15px;color:var(--sub);line-height:1.5}
+.ob-feat b{display:block;font-size:18px;color:var(--ink);margin-bottom:2px}
+/* 앱 안의 작은 움직임 */
+.duo{width:52px;flex:none;overflow:visible}
+.duo .p{transform-box:fill-box;transform-origin:center bottom}
+.duo.arrive .R{animation:duoIn 1s .25s cubic-bezier(.25,.9,.3,1) both}
+@keyframes duoIn{from{transform:translateX(26px);opacity:0}to{transform:none;opacity:1}}
+.fresh-in{animation:slideDown .45s cubic-bezier(.25,.9,.3,1) both}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.task.taken .duo{width:46px}
+.sent-card{position:relative}
+.sent-mark{position:absolute;right:14px;top:12px;width:64px;opacity:.95}
+.sent-card>div:nth-child(2){padding-right:70px}
+.task{position:relative}
+.burst{position:absolute;left:16px;top:50%;width:32px;height:32px;margin-top:-16px;pointer-events:none}
+.burst i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;opacity:0;animation:burst .55s ease-out forwards}
+.burst i:nth-child(odd){background:var(--accent)}.burst i:nth-child(even){background:#F2C877}
+@keyframes burst{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-26px) scale(.4)}}
+@media (prefers-reduced-motion:reduce){.burst{display:none}}
+.task.just-checked .box{animation:boxPop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes boxPop{0%{transform:scale(.7)}100%{transform:scale(1)}}
+nav button.bump svg{animation:bump .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{0%{transform:scale(.8)}100%{transform:scale(1)}}
+.fam-head{display:flex;justify-content:center;padding:4px 0 2px}.fam-head .fmark{width:110px}
+@media (prefers-reduced-motion:reduce){.fmark *,.duo *,.fresh-in,.busy{animation:none!important}}
+
+/* 사용법 미니 시연 (반복, 차례로) */
+.g-txt{flex:1;min-width:0}
+.gd{position:relative;height:58px;margin-top:10px;border-radius:14px;background:var(--bg);overflow:hidden}
+.gd i{display:block;position:absolute}
+.gd .tap{width:26px;height:26px;border-radius:50%;border:3px solid rgba(31,42,46,.55);opacity:0}
+/* 1 */
+.gd1 .pill{top:21px;width:30px;height:16px;border-radius:6px}
+.gd1 .a{left:12px;background:#D6EBE7;border:1.5px solid #9CCBC5}.gd1 .b{left:48px;background:#F6E1BF}.gd1 .c{left:84px;background:#8E2F1F}
+.gd1 .tap{top:16px;animation:tap9 9s infinite}
+.gd1 .t1{left:14px}.gd1 .t2{left:50px;animation-delay:3s}.gd1 .t3{left:86px;animation-delay:6s}
+.gd1 .pill{animation:press9 9s infinite}.gd1 .b{animation-delay:3s}.gd1 .c{animation-delay:6s}
+.gd1 .fly{top:25px;width:9px;height:9px;border-radius:50%;opacity:0;animation:fly9 9s cubic-bezier(.5,0,.3,1) infinite}
+.gd1 .f1{left:22px;--dx:150px;background:#5FA8A0}.gd1 .f2{left:58px;--dx:114px;background:#E0A63A;animation-delay:3s}.gd1 .f3{left:94px;--dx:78px;background:#8E2F1F;animation-delay:6s}
+.gd1 .gfam{position:absolute;right:12px;top:8px;width:62px}
+.gd1 .gfam .fmark{width:62px}.gd1 .gfam .L,.gd1 .gfam .R{animation:nod3 3s infinite}
+@keyframes tap9{0%,3%{opacity:0;transform:scale(1.5)}6%{opacity:1;transform:scale(1)}10%,100%{opacity:0;transform:scale(.8)}}
+@keyframes press9{0%,5%,10%,100%{transform:scale(1)}7%{transform:scale(.86)}}
+@keyframes fly9{0%,8%{opacity:0;transform:none}10%{opacity:1}19%{opacity:1;transform:translateX(var(--dx)) translateY(-4px)}21%,100%{opacity:0;transform:translateX(var(--dx))}}
+@keyframes nod3{0%,52%,72%,100%{transform:none}60%{transform:translateY(-4px)}}
+@keyframes tap{0%,14%{opacity:0;transform:scale(1.5)}20%{opacity:1;transform:scale(1)}30%,100%{opacity:0;transform:scale(.8)}}
+@keyframes press{0%,18%,30%,100%{transform:scale(1)}22%{transform:scale(.88)}}
+@keyframes fly{0%,24%{opacity:0;transform:none}30%{opacity:1}58%{opacity:1;transform:translateX(150px) translateY(-4px)}64%,100%{opacity:0;transform:translateX(160px)}}
+@keyframes nodS{0%,58%,78%,100%{transform:none}66%{transform:translateY(-4px)}}
+/* 2 */
+.gd2 .row{position:absolute;left:10px;right:10px;top:9px;height:40px;border-radius:10px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;animation:warm 4.5s infinite;animation-delay:1.2s}
+.gd2 .bx{position:static;width:16px;height:16px;border-radius:5px;border:2px solid #A9AFB1}
+.gd2 .ln{position:static;flex:1;height:8px;border-radius:4px;background:#E7E1D6}
+.gd2 .chip{flex:none;padding:3px 9px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:800;animation:chipOut 4.5s infinite;animation-delay:1.2s}
+.gd2 .took{position:absolute;right:6px;top:4px;display:flex;align-items:center;gap:2px;font-size:12px;font-weight:800;color:var(--warm-ink);opacity:0;animation:tookIn 4.5s infinite;animation-delay:1.2s}
+.gd2 .took .duo{width:38px}
+.gd2 .tap{right:16px;top:16px;animation:tap 4.5s infinite;animation-delay:1.2s}
+@keyframes chipOut{0%,24%{opacity:1}30%,92%{opacity:0}100%{opacity:1}}
+@keyframes tookIn{0%,30%{opacity:0;transform:translateX(16px)}42%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes warm{0%,30%,96%,100%{background:#fff;border-color:var(--line)}40%,90%{background:var(--warm);border-color:var(--warm-line)}}
+/* 3 */
+.gd3 .cal{position:absolute;left:10px;top:9px;display:flex;gap:6px}
+.gd3 .cal i{position:static;width:38px;height:40px;border-radius:10px;background:#fff;border:1px solid var(--line);font-style:normal;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gd3 .pick{animation:pickD 4.5s infinite;animation-delay:2.4s}
+.gd3 .tap{left:56px;top:16px;animation:tap 4.5s infinite;animation-delay:2.4s}
+.gd3 .ok{position:absolute;right:12px;top:18px;display:flex;align-items:center;gap:3px;font-size:13px;font-weight:800;color:var(--accent);opacity:0;animation:okIn 4.5s infinite;animation-delay:2.4s}
+.gd3 .ok svg{width:16px;height:16px}
+@keyframes pickD{0%,20%,96%,100%{background:#fff;color:var(--ink);border-color:var(--line)}26%,90%{background:var(--accent);color:#fff;border-color:var(--accent)}}
+@keyframes okIn{0%,40%{opacity:0;transform:translateX(-8px)}52%,90%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.gd *{animation:none!important}.gd .tap,.gd1 .fly{display:none}.gd2 .chip{opacity:0}.gd2 .took,.gd3 .ok{opacity:1}}
+/* 홈 인사 영역 (시안 A + 말풍선) */
+.hhead{display:flex;flex-direction:column}
+.hchips{display:flex;gap:8px;align-items:center}
+.hchip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:16px;font-weight:700;color:var(--ink2)}
+.hchip svg{width:18px;height:18px}
+.hchips .help-btn{margin-left:auto}
+.hi{margin-top:12px;font-size:19px;font-weight:700;color:var(--sub)}
+.hi em{font-style:normal;color:var(--accent)}
+.hq{font-size:31px;line-height:1.3;font-weight:900;letter-spacing:-.6px;margin-top:2px}
+.says{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.say{display:flex;align-items:flex-end;gap:8px;text-align:left;width:100%}
+.say .duo{width:46px;margin-bottom:2px}
+.say-b{position:relative;padding:10px 14px;border-radius:18px 18px 18px 4px;background:var(--warm);font-size:17px;line-height:1.45;color:var(--ink2);max-width:calc(100% - 56px)}
+.say-b b{color:var(--warm-ink);font-weight:800}
+.say-b small{display:block;font-size:14px;color:var(--sub)}
+.play-mini{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:#fff;font-size:13px;font-weight:800;color:var(--warm-ink)}
+button.say:active .say-b{transform:scale(.98)}
+.glabel{display:flex;align-items:center;gap:10px;margin-bottom:-6px;font-size:17px;font-weight:800;color:var(--ink2)}
+.glabel::after{content:'';flex:1;height:1px;background:var(--line)}
+.link-btn{align-self:center;padding:8px 10px;font-size:16px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
+.notice{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px;color:var(--ink2);line-height:1.4}
+.notice .fmark{width:52px;flex:none}
+.notice b{color:var(--warm-ink)}
+.notice small{display:block;font-size:14px;color:var(--sub)}
+.nbadge{position:absolute;top:2px;right:calc(50% - 26px);min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#C8321F;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #FDFCFA;animation:boxPop .35s cubic-bezier(.3,1.6,.5,1)}
+nav button{position:relative}
+.toast{transition:opacity .9s ease,transform .9s ease,filter .9s ease}
+.toast.leaving{opacity:0;transform:translateY(-10px) scale(.98);filter:blur(2px)}
+.toast.has-go{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.toast-go{flex:none;padding:8px 12px;border-radius:999px;background:#F2C877;color:#1F2A2E;font-size:14px;font-weight:800}
+.cheer-ta{font-size:17px}
+.rec{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:#C8321F;animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.rec-wave{display:flex;align-items:center;gap:3px;height:24px}
+.rec-wave i{width:4px;border-radius:2px;background:var(--accent);animation:wave 1s ease-in-out infinite}
+.rec-wave i:nth-child(2){animation-delay:.1s}.rec-wave i:nth-child(3){animation-delay:.2s}.rec-wave i:nth-child(4){animation-delay:.3s}.rec-wave i:nth-child(5){animation-delay:.4s}.rec-wave i:nth-child(6){animation-delay:.5s}.rec-wave i:nth-child(7){animation-delay:.6s}
+@keyframes wave{0%,100%{height:6px}50%{height:22px}}
+.rec-t{font-size:16px;font-weight:700;color:var(--ink2)}
+.used{display:flex;flex-direction:column;gap:6px;font-size:16px;color:var(--ink2)}
+.used b{color:var(--ink)}
+.seg{display:flex;gap:3px}.seg i{flex:1;height:8px;border-radius:4px;background:var(--accent)}.seg i.u{background:#D9D3C7}
+/* 도와주세요 화면 */
+.hask-scrim{position:absolute;inset:0;z-index:36;background:rgba(31,42,46,.45);display:flex;align-items:flex-end}
+.hask-scrim.hin{animation:fadeIn .2s ease}
+.hask{width:100%;background:#fff;border-radius:28px 28px 0 0;padding:28px 22px 34px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.hask-scrim.hin .hask{animation:haskUp .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes haskUp{from{transform:translateY(40px);opacity:.4}}
+.hask .hask-ic{position:relative;align-self:center;width:76px;height:76px;margin:16px 0 10px;border-radius:50%;background:#8E2F1F;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(142,47,31,.28)}
+.hask-ic::before,.hask-ic::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(200,50,31,.5);animation:haskRing 2.4s cubic-bezier(.2,.6,.4,1) infinite;pointer-events:none}
+.hask-ic::after{animation-delay:1.2s}
+.hask-ic .hask-ph{display:flex;animation:haskShake 2.4s ease-in-out infinite;transform-origin:50% 55%}
+@keyframes haskRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.75);opacity:0}}
+@keyframes haskShake{0%,58%,100%{transform:rotate(0)}62%{transform:rotate(-13deg)}66%{transform:rotate(11deg)}70%{transform:rotate(-8deg)}74%{transform:rotate(6deg)}78%{transform:rotate(-2deg)}82%{transform:rotate(0)}}
+.hask-yes{position:relative;overflow:hidden}
+.hask-yes::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);animation:haskSheen 3.2s ease-in-out 1s infinite}
+@keyframes haskSheen{0%{left:-40%}35%,100%{left:120%}}
+.hask small{display:flex;align-items:center;justify-content:center;gap:6px}
+.hask small i{width:6px;height:6px;border-radius:50%;background:#C8321F;opacity:.7}
+@media (prefers-reduced-motion:reduce){.hask-ic::before,.hask-ic::after,.hask-ic .hask-ph,.hask-yes::after{animation:none}.hask-ic::before,.hask-ic::after{display:none}}
+.hask h2{font-size:26px;font-weight:900;color:#5E1A0F;line-height:1.3}
+.hask p{font-size:17px;color:var(--ink2);line-height:1.5}
+.hask-yes,.hask-no{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+.hask-yes{min-height:72px;border-radius:20px;background:#8E2F1F;color:#fff;font-size:22px;font-weight:900;width:100%}
+.hask-no{min-height:64px;border-radius:20px;background:var(--chip);color:var(--ink);font-size:20px;font-weight:700;width:100%}
+.hask-yes:active,.hask-no:active{transform:scale(.98)}
+.hask small{font-size:14px;color:var(--faint)}
+.sos{position:absolute;inset:0;z-index:35;background:#FBF3F1;display:flex;flex-direction:column;padding:70px 22px 34px}
+.sos.sin{animation:fadeIn .25s ease}
+.sos-top{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.sos-pulse{width:84px;height:84px;border-radius:50%;background:#8E2F1F;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 0 rgba(142,47,31,.45);animation:sosPulse 1.8s ease-out infinite;margin-bottom:6px}
+@keyframes sosPulse{0%{box-shadow:0 0 0 0 rgba(142,47,31,.45)}100%{box-shadow:0 0 0 26px rgba(142,47,31,0)}}
+.sos h2{font-size:30px;font-weight:900;color:#5E1A0F}
+.sos-top>p{font-size:18px;color:var(--ink2)}
+.sos-state{margin-top:8px;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #F0D6D0;font-size:16px;color:var(--ink2)}
+.sos-state.ok{border-color:#B9E0B4;background:#EEF7EC;color:#1E5A1A}
+.sos-state.okin{animation:slideDown .4s ease}
+.sos-state.ok svg{width:18px;height:18px;color:#2F9A2A}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:#C8321F;animation:blink 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+.sos-btns{display:flex;flex-direction:column;gap:12px}
+.sos-btn{display:flex;align-items:center;gap:16px;min-height:84px;padding:0 20px;border-radius:22px;text-align:left;width:100%}
+.sos-btn b{display:block;font-size:23px;font-weight:900}.sos-btn small{display:block;font-size:15px;opacity:.85;margin-top:2px}
+.sos-btn:active{transform:scale(.98)}
+.sos-btn.calling{box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 0 7px currentColor}
+.sos-btn.call.calling{box-shadow:0 0 0 4px #FBF3F1,0 0 0 7px var(--accent)}
+.sos-btn.e119.calling{box-shadow:0 0 0 4px #FBF3F1,0 0 0 7px #C8321F}
+.sos-btn.call{background:var(--accent);color:#fff}
+.sos-btn.e119{background:#C8321F;color:#fff}
+.n119{flex:none;width:44px;height:44px;border-radius:12px;background:#fff;color:#C8321F;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center}
+.sos-demo{align-self:center;margin-top:6px;font-size:13px;color:var(--faint)}
+.sos-wait{padding:10px 12px;border-radius:12px;background:#FBEFEC;color:#8E2F1F;font-size:15px;font-weight:700;animation:blink 1.6s ease-in-out infinite}
+.more-btn{align-self:stretch;min-height:46px;border-radius:14px;border:1px dashed #C9C3B8;color:var(--ink2);font-size:15px;font-weight:700;text-align:center}
+.sos-foot{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:16px;font-size:16px;color:var(--sub)}
+.sos-foot button{padding:8px 6px;font-size:16px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
+/* 안부 말풍선 */
+.cheer-bubble{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--warm);border:1px solid var(--warm-line);animation:pop .4s ease;width:100%}
+.cheer-bubble .txt{flex:1}
+.cheer-bubble b{display:block;font-size:17px;font-weight:800;color:var(--warm-ink)}
+.cheer-bubble span{font-size:16px;color:var(--ink2);line-height:1.5}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+.av{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#fff}
+.av.sm{width:36px;height:36px;font-size:14px}
+.av.lg{width:72px;height:72px;font-size:26px}
+.av.m{background:#4F6E8C}.av.j{background:#A06A6A}.av.h{background:#7C6A93}.av.mom{background:var(--accent)}
+
+/* 하단 탭 (원본 + 가족) */
+nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#FDFCFA;padding:8px 8px 20px}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:var(--faint);font-size:15px;text-align:center}
+nav button.on{color:var(--accent);font-weight:700}
+
+/* 쉼·카드 공통 헤더 */
+.head{display:flex;align-items:center;gap:10px}
+.back{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.opt{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line);width:100%}
+.opt.on{border:3px solid var(--accent)}
+.opt b{font-size:18px}.opt span{font-size:15px;color:var(--sub);line-height:1.5}
+.dates{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dt svg{width:20px;height:20px;margin-top:2px}
+.date-in{width:100%;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid #C9C1B3;font:inherit;font-size:17px;background:#fff;color:var(--ink)}
+.dt{display:flex;flex-direction:column;align-items:center;padding:12px 0;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.dt.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dt small{font-size:14px}.dt b{font-size:19px}
+.org{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.org b{display:block;font-size:17px}.org span{font-size:14px;color:var(--sub)}
+.tag{padding:4px 10px;border-radius:999px;background:#D6EBE7;color:#123E3B;font-size:13px;font-weight:700}
+.status-msg{padding:14px 16px;border-radius:14px;background:#D6EBE7;color:#123E3B;font-size:16px;line-height:1.5}
+.foot{flex:none;padding:12px 20px 20px;background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.li{display:flex;justify-content:space-between;gap:10px;font-size:17px;padding:6px 0;border-bottom:1px solid #EFEAE0}
+.li:last-child{border-bottom:0}.li span:last-child{color:var(--sub);text-align:right}
+.routine{display:grid;grid-template-columns:64px 1fr;row-gap:8px;font-size:17px}
+.routine span:nth-child(odd){font-weight:700;color:var(--accent)}
+
+/* 가족 탭 */
+.member{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:var(--chip);font-size:15px;font-weight:700}
+.members{display:flex;flex-wrap:wrap;gap:8px}
+.cheer{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.cheer.fresh{border:1px solid var(--warm-line);background:var(--warm)}
+.cheer .body{flex:1}
+.cheer .hd{display:flex;justify-content:space-between;font-size:15px}
+.cheer .hd span{color:var(--sub)}
+.cheer p{display:inline-block;font-size:17px;line-height:1.5;margin-top:6px;padding:9px 13px;border-radius:4px 16px 16px 16px;background:var(--warm);color:var(--ink2)}
+.play{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 14px;border-radius:999px;background:#D6EBE7;color:#123E3B;font-size:15px;font-weight:700}
+.pbar{width:80px;height:6px;border-radius:9px;background:rgba(18,62,59,.2);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:#123E3B}
+.play.on .pbar i{animation:bar 3s linear forwards}
+@keyframes bar{to{width:100%}}
+.news{display:flex;gap:10px;align-items:center;font-size:16px;padding:10px 0;border-bottom:1px solid #EFEAE0}
+.news:last-child{border-bottom:0}.news span{margin-left:auto;font-size:14px;color:var(--sub)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+
+/* 자녀 화면 */
+.family-banner{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--chip);color:var(--sub);font-size:15px;line-height:1.45}
+.chip{padding:6px 12px;border-radius:999px;background:var(--chip);font-size:14px}
+.chip.me{background:var(--accent);color:#fff;font-weight:700}
+.slot{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.slot .d{flex:none;width:52px;display:flex;flex-direction:column;align-items:center}
+.slot .d small{font-size:13px;color:var(--sub)}.slot .d b{font-size:18px}
+.slot .w{flex:1;min-width:0}.slot .w b{display:block;font-size:16px}.slot .w span{font-size:14px}
+.claim{flex:none;min-height:44px;padding:0 12px;border-radius:12px;background:var(--accent);color:#fff;font-size:14px;font-weight:700}
+.phrases{display:flex;flex-direction:column;gap:8px}
+.phrase{padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);font-size:17px;font-weight:500;width:100%}
+
+/* 달력 */
+.cal-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cal-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--accent);flex:none}
+.cal-btn svg{width:18px;height:18px}
+.sheet.cal{max-height:90%;gap:12px;padding-top:18px;animation:none}.sheet.cal.sin{animation:up .3s ease}
+.cal-h{display:flex;justify-content:space-between;align-items:center}.cal-h b{font-size:20px;font-weight:800}
+.cal-arr{width:44px;height:44px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--ink2)}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
+.cdow{text-align:center;font-size:13px;font-weight:700;color:var(--faint);padding:4px 0}.cdow.sun{color:#C0503A}.cdow.sat{color:#3A6FB0}
+.cd{height:50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:4px;border-radius:12px;font-size:16px;font-weight:600;color:var(--ink2)}
+.cd.sun{color:#C0503A}.cd.sat{color:#3A6FB0}
+.cd .n{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.cd.today .n{background:var(--ink);color:#fff}.cd.rest .n{background:var(--accent);color:#fff}
+.cd.sel{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.cd .cdots{display:flex;gap:3px;height:6px}.cd .cdots i{width:6px;height:6px;border-radius:50%}
+.k-r{background:var(--accent)}.k-h{background:#C9871B}.k-o{background:#8C9396}
+.cal-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub)}.cal-lg span{display:inline-flex;align-items:center;gap:5px}.cal-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.cal-dh{font-size:16px;font-weight:800;color:var(--ink2);margin-top:4px}
+.cal-ev{display:flex;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff}
+.cal-ev .bar{width:5px;border-radius:3px;flex:none}.cal-ev b{display:block;font-size:17px}.cal-ev span{display:block;font-size:14px;color:var(--sub);margin-top:2px}
+/* 시트·토스트 */
+.scrim{position:absolute;inset:0;background:rgba(31,42,46,.4);z-index:8;display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:22px 20px 28px;z-index:9;display:none;flex-direction:column;gap:10px;animation:up .3s ease}
+.show{display:flex!important}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.demo-item{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:14px;background:var(--bg);width:100%}
+/* 시연 메뉴가 화면 위까지 올라가 뒤 글자가 조각나 보이지 않게: 높이를 줄이고 안에서 스크롤 */
+.sheet{max-height:74%;overflow-y:auto;scrollbar-width:none}.sheet::-webkit-scrollbar{display:none}
+.sheet .demo-item{flex:none;padding:11px 16px}
+.sheet>*{flex:none}
+.demo-item b{font-size:17px}.demo-item span{font-size:14px;color:var(--sub)}
+.toast{position:absolute;left:20px;right:20px;top:52px;z-index:20;padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:16px;font-weight:700;text-align:center;z-index:50}
+.toast.tin{animation:pop .3s ease}
+.hidden{display:none!important}
+/* ── 실사용 준비: 동의·가입·쉼 진행·카드 공유·카톡 안내 ── */
+a.btn,a.sos-btn{text-decoration:none}
+.cons-info{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.cons-info div{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--sub);line-height:1.5}
+.cons-info b{font-size:16px;color:var(--ink)}
+.ob-person.cons{text-align:left}
+.ob-person.cons small{display:block;margin-top:2px;line-height:1.4}
+.cons-warn{display:flex;gap:10px;padding:14px 16px;border-radius:16px;background:#FBEFEC;font-size:14px;line-height:1.5;color:var(--ink2)}
+.cons-warn b{display:block;font-size:16px;color:#6E2216;margin-bottom:2px}
+.join-hero{display:flex;justify-content:center;padding:14px 0 0}.join-hero .fmark{width:150px}
+.ob-q.center,.ob-hint.center{text-align:center}
+.inapp{position:absolute;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:40px 24px;gap:16px;animation:fadeIn .25s ease}
+.inapp .fmark{width:130px;align-self:center}
+.inapp h1{font-size:27px;text-align:center}
+.inapp p{font-size:17px;color:var(--sub);line-height:1.6;text-align:center}
+.inapp-how{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line);font-size:16px;color:var(--ink2);line-height:1.55}
+.inapp-how b{color:var(--ink)}
+.inapp-how ol{padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.inapp-how ol li{padding-left:2px}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:flex;gap:12px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.step.now{border:2px solid var(--accent)}
+.step.done{background:#F3F8F6}
+.step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--chip);color:var(--sub);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.step.now .n{background:var(--accent);color:#fff}.step.done .n{background:#2F7A57;color:#fff}
+.step .n svg{width:16px;height:16px}
+.step .b{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.step .b>b{font-size:17px}.step .b>span{font-size:14px;color:var(--sub);line-height:1.5}
+.step .who{font-size:13px!important;color:#2F7A57!important;font-weight:700}
+.step .memo{font-size:15px!important;color:var(--ink)!important}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.mini{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid #D3CCBF;background:#fff;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none}
+.mini.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.prog{display:flex;gap:4px}.prog i{flex:1;height:8px;border-radius:4px;background:var(--line)}.prog i.on{background:var(--accent)}
+.rest-go{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
+.empty-note{font-size:15px;color:var(--faint)}
+/* 실제용: 폰(터치)에서는 꽉 찬 화면, 컴퓨터(마우스)에서는 시연용처럼 휴대폰 틀 안에 */
+@media (hover:none),(pointer:coarse){
+  body.live{background:var(--bg)}
+  body.live .phone{width:100%;max-width:520px;height:100vh;height:100dvh;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);transform:none!important}
+  body.live .sbar{display:none}}
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+
+<script>
+/* ───────── 모드: 시연(demo) / 실사용(live) ─────────
+   주소 끝에 ?demo → 시연 모드, ?live → 실사용 모드, 둘 다 없으면 DEFAULT_MODE.
+   · 시연 모드: 예시 가족(순자·영수, 찬우·지수·현우)과 가짜 안부, 시연 메뉴가 나와요. 발표용.
+   · 실사용 모드: 빈 상태에서 시작하고, 가짜 장치가 모두 꺼지며, 전화 버튼은 실제로 전화를 걸어요.
+   PWA로 배포할 때 DEFAULT_MODE를 'live'로 바꿔 주세요. */
+const DEFAULT_MODE='live';
+const QS=new URLSearchParams(location.search);
+const MODE=QS.has('demo')?'demo':QS.has('live')?'live':DEFAULT_MODE;
+const DEMO=MODE==='demo';
+const JOIN_CODE=QS.get('join'), CARD_CODE=QS.get('card');   /* 초대 링크 ?join=코드, 돌봄 카드 링크 ?card=코드 */
+const IN_KAKAO=/KAKAOTALK/i.test(navigator.userAgent);      /* 카카오톡 안 브라우저 */
+/* 홈 화면 앱(PWA)으로 열렸는지. 실사용은 홈 화면 앱에서만 로그인·알림이 유지돼요 (아이폰은 특히) */
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const IS_IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const IS_SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent);
+const INSTALL_SKIP_KEY='gyeotae.installSkip';
+let installPrompt=null; /* 안드로이드 크롬이 주는 '설치' 창. 있으면 버튼 하나로 설치돼요 */
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(S&&S.install)render();});
+
+/* ───────── 오늘 날짜 (실제) ───────── */
+let NOW=new Date(); const KD=['일','월','화','수','목','금','토']; let TD=KD[NOW.getDay()];
+const isoOf=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+const isoDay=n=>{const x=new Date();x.setDate(x.getDate()+n);return isoOf(x);};
+const mdOf=iso=>{const [y,m,d]=iso.split('-').map(Number);return `${m}/${d}(${KD[new Date(y,m-1,d).getDay()]})`;};
+let WEEK_FROM_TODAY=[0,1,2,3,4,5,6].map(i=>KD[(NOW.getDay()+i)%7]).join('');
+let TODAY_LABEL=`${NOW.getMonth()+1}월 ${NOW.getDate()}일 ${TD}요일`;
+const dayAfter=n=>{const x=new Date(NOW);x.setDate(x.getDate()+n);x.setHours(0,0,0,0);return {w:KD[x.getDay()],d:`${x.getMonth()+1}/${x.getDate()}`,ts:x.getTime()};};
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const startOfToday=()=>{const x=new Date();x.setHours(0,0,0,0);return x.getTime();};
+/* 기록 시각 → "방금 · 12분 전 · 오후 3:05 · 어제 · 10/28" */
+function ago(at){if(!at)return '';const now=Date.now(),m=Math.floor((now-at)/60000);if(m<1)return '방금';if(m<60)return `${m}분 전`;
+  const d=new Date(at),t0=startOfToday();if(at>=t0){const h=d.getHours();return `${h<12?'오전':'오후'} ${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;}
+  if(at>=t0-86400000)return '어제';return `${d.getMonth()+1}/${d.getDate()}`;}
+const whenOf=x=>x.at?ago(x.at):(x.when||'');
+/* 반복 할 일이 오늘 보일지 (실사용 모드) */
+function showsToday(t){if(t.date)return t.date===isoDay(0);if(DEMO||!t.r||t.r==='매일')return true;if(t.r==='평일마다')return TD!=='토'&&TD!=='일';if(t.r.startsWith('매주'))return t.r.includes(TD);return true;}
+
+/* ───────── 아이콘 (원본과 같은 선 아이콘) ───────── */
+const sv=(p,s=26,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON={
+  ok:sv('<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',36),
+  tired:sv('<circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',36),
+  help:sv('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',36),
+  home:sv('<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  moon:sv('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'),
+  card:sv('<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/>'),
+  fam:sv('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  clock:sv('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',26),
+  pencil:sv('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',18),
+  sun:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C98A1B" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="#F4C35A" stroke="#E0A63A"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>',
+  qmark:sv('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><line x1="12" y1="17.5" x2="12.01" y2="17.5"/>',22),
+  wifi:'<svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.1-1.1A10.3 10.3 0 0 0 8 .6 10.3 10.3 0 0 0 .7 3.6l1.1 1.1A8.7 8.7 0 0 1 8 2.2zm0 3.2c1.5 0 2.9.6 3.9 1.6L13 5.9A7 7 0 0 0 8 3.8a7 7 0 0 0-5 2.1L4.1 7A5.5 5.5 0 0 1 8 5.4zm0 3.2c.7 0 1.3.3 1.7.7L8 11 6.3 9.3c.4-.4 1-.7 1.7-.7z"/></svg>',
+  signal:'<svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>',
+  batt:'<svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="22.8" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".45"/></svg>',
+  kakao:'<svg width="22" height="22" viewBox="0 0 24 24" fill="#FEE500"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7L5.6 21.5l4.4-2.9c.6.1 1.3.2 2 .2 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>',
+  back:sv('<polyline points="15 18 9 12 15 6"/>',24),
+  chev:sv('<polyline points="9 18 15 12 9 6"/>',22),
+  check:sv('<polyline points="20 6 9 17 4 12"/>',20,3),
+  heart:sv('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/>',22),
+  mic:sv('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>',22),
+  play:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+  link:sv('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',22),
+  bell:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  cal:sv('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',20),
+  warn:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8E2F1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+};
+/* 가족방 구성원: 이름 → {rel 관계, c 색, phone 전화, role 'family' | 'helper'(돌봄 도우미)} */
+const FAM_DEMO={'찬우':{rel:'아들',c:'m',phone:'010-0000-0000',role:'family'},'지수':{rel:'딸',c:'j',phone:'',role:'family'},'현우':{rel:'아들',c:'h',phone:'',role:'family'}};
+const FAM={};
+const COLC={m:'#4F6E8C',j:'#A06A6A',h:'#7C6A93'};
+function setFam(o){Object.keys(FAM).forEach(k=>delete FAM[k]);Object.assign(FAM,JSON.parse(JSON.stringify(o||{})));}
+const famNames=onlyFam=>Object.keys(FAM).filter(n=>!onlyFam||FAM[n].role!=='helper');
+const noFam=()=>!DEMO&&!Object.keys(FAM).length;
+const famList=skip=>{const l=Object.keys(FAM).filter(n=>n!==skip);return l.length?l.join(', '):'가족';};
+const digits=t=>String(t||'').replace(/[^0-9+]/g,'');
+const telOf=n=>digits(FAM[n]&&FAM[n].phone);
+/* '도와주세요' 때 전화할 사람: 확인한 가족 → 먼저 전화하기로 정한 가족 → 번호가 있는 가족 순 */
+function sosCallee(){const ack=S.sosAckBy;if(ack&&FAM[ack])return ack;
+  const order=[S.sosFirst,...famNames(true),...famNames()].filter((n,i,a)=>n&&FAM[n]&&a.indexOf(n)===i);
+  return (DEMO?order[0]:order.find(n=>telOf(n)))||order[0]||null;}
+const SOS_WAIT=DEMO?60000:180000; /* 이 시간 안에 아무도 확인하지 않으면 직접 전화하도록 바꿔요 */
+const josa=n=>((n.charCodeAt(n.length-1)-0xAC00)%28?n+'이':n+'가');
+const av=(name,size='')=>`<span class="av ${FAM[name]?.c||'mom'} ${size}">${esc(String(name||'?')[0])}</span>`;
+
+/* ───────── 상태 ───────── */
+const example=()=>({
+  tab:'home', screen:'onboard', sheet:null, ob:0, obGuideOnly:false,
+  me:'순자', pRel:'남편', pt:'영수', needs:['치매·기억력','약 챙기기'], grade:'3~5등급', invite:{'찬우':true,'지수':true,'현우':true},
+  pick:null, done:{0:true}, adding:false, draft:'', draftTime:'', draftRep:'once', draftDays:[],
+  tasks:[{l:'영수 님 아침 약',s:'8시 · 식후',r:'매일',alarm:'08:00'},{l:'주간보호센터 귀가 맞이',s:'오후 4시 · 차량 도착',r:'평일마다'},{l:'내 혈압약 챙기기',s:'순자 님 본인 약',r:'매일',self:true},{l:'약국에서 영수 님 약 타 오기',s:'오후 · 처방전은 냉장고 위'},
+    {l:'영수 님 신경과 진료',s:'세종충남대병원 · 오전 10시',r:'',date:isoDay(3),ask:'지수'},
+    {l:'김장 김치 가져다 드리기',s:'저녁',r:'',date:isoDay(5),ask:'현우'},
+    {l:'순자 님 건강검진',s:'보건소 · 오전 9시',r:'',date:isoDay(9)},
+    {l:'영수 님 치과 정기검진',s:'오후 2시',r:'',date:isoDay(16)}],
+  rest:{kind:0,date:1,sent:false,asked:false},
+  card:{meds:[['혈압약 암로디핀','아침 8시 · 식후'],['치매약 아리셉트','밤 9시 · 자기 전']],medNote:'약은 냉장고 옆 흰 약통, 요일 칸에 나눠 뒀어요. 아리셉트는 꼭 자기 전에 드려야 해요.',
+    routine:[['07:00','기상 · 세수 도와드리기'],['09:00','주간보호센터 차량 승차'],['16:00','귀가 · 간식'],['21:00','취침 · 화장실 한 번 꼭']],
+    calm:'옛날 트로트를 틀어드리면 금방 편안해지세요. “집에 가야 한다”고 하시면 반박하지 말고 “차 한 잔 마시고 가요”라고 말씀드려요.',
+    like:'단팥빵, 산책, 손주 사진',avoid:'큰 소리, 낯선 곳에 혼자 두기',
+    contacts:[['세종충남대병원 신경과','3개월마다 진료'],['주간보호센터','9시 차량 · 4시 귀가'],['국민건강보험공단','1577-1000'],['찬우 (아들)','010-4827-3591']],edited:null},
+  cardEdit:null,
+  shared:null, claimed:{}, compose:false, playing:null,
+  slots:[ /* 요일마다 당번 하나씩 — 어느 요일에 시연해도 오늘 당번이 하나 */
+    {d:'월',t:'오전',w:'아빠 신경과 진료 동행',who:'지수'},
+    {d:'화',t:'저녁',w:'저녁 반찬 가져다 드리기',who:'현우'},
+    {d:'수',t:'오후',w:'엄마 외출 동안 아빠 곁 지키기',who:'찬우'},
+    {d:'목',t:'저녁',w:'아빠 목욕 도와드리기',who:'현우'},
+    {d:'금',t:'오후',w:'엄마 혈압약 처방 받아오기',who:'지수'},
+    {d:'토',t:'종일',w:'반찬 배달 · 집 청소',who:'현우'},
+    {d:'일',t:'오후',w:'엄마 산책하는 동안 아빠 곁 지키기',who:'찬우'}
+  ].sort((x,y)=>WEEK_FROM_TODAY.indexOf(x.d)-WEEK_FROM_TODAY.indexOf(y.d)),
+  slotAdding:false, sd:{w:'',d:'',t:'',who:'me'},
+  cheers:[
+    {id:'c1',name:'지수',text:'엄마, 이번 주 목요일 아빠 병원은 제가 모시고 갈게요.',when:'어제'},
+    {id:'c2',name:'현우',voice:8,when:'3일 전'}
+  ],
+  freshCheer:null,
+  mePhone:'', consent:{req:true,push:true}, viewer:'찬우', role:'carer', obDone:true,
+  restUsed:3, restReq:null, cardShare:null, sosAckBy:null, room:null,
+  news:[{k:'tired',text:'“조금 힘들어요”를 보냈어요',when:'어제'},{k:'ok',text:'“괜찮아요”를 보냈어요',when:'2일 전'}]
+});
+/* 실사용 모드의 첫 상태: 예시 데이터 없이 빈 상태 */
+const blank=()=>Object.assign(example(),{
+  screen:'onboard', me:'', pRel:'', pt:'', needs:[], grade:'', invite:{}, done:{},
+  tasks:[], slots:[], cheers:[], news:[],
+  card:{meds:[],medNote:'',routine:[],calm:'',like:'',avoid:'',contacts:[],edited:null},
+  mePhone:'', consent:{req:false,push:false}, viewer:'', role:'carer', obDone:false, restUsed:0
+});
+let S=example();
+const MSG={
+  ok:{t:'가족에게 전했어요',b:'찬우, 지수, 현우에게 “오늘 괜찮음”이 전달됐어요.',rest:false,label:'괜찮아요',bg:'#D6EBE7',fg:'#123E3B'},
+  tired:{t:'가족에게 알렸어요',b:'오늘은 쉬는 시간이 필요해 보여요. 영수 님을 하루 맡기고 쉬실 수 있어요.',rest:true,label:'조금 힘들어요',bg:'#F6E1BF',fg:'#5A3708'},
+  help:{t:'가족에게 알렸어요',b:'자녀 세 명에게 바로 알림을 보냈어요. 위급하면 119에 먼저 전화하세요.',rest:false,label:'도와주세요',bg:'#8E2F1F',fg:'#fff'}
+};
+const SUGGEST=['약 먹기','병원 가기','장보기','산책 30분'];
+const REPEATS=[['once','오늘만'],['date','날짜 정하기'],['daily','매일'],['weekly','매주']];
+const WEEK=['월','화','수','목','금','토','일'];
+const REP_ICON='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+const TIMES=['아침','점심','저녁'];
+const TIME_AT={'아침':'08:00','점심':'12:00','저녁':'18:00'};
+const KINDS=[{t:'시설에서 하룻밤 맡기기',d:'단기보호 · 영수 님이 기관에서 지내시는 동안 푹 쉬세요. 하루에 1일씩 써요.'},{t:'집으로 요양보호사 부르기',d:'종일 방문요양 · 한 번에 12시간, 집에서 대신 돌봐드려요. 2번에 1일씩 써요.'}];
+let DATES=[dayAfter(1),dayAfter(2),dayAfter(3),dayAfter(4)];
+/* 고른 쉬는 날: 앞의 4일 중 하나, 또는 달력에서 고른 '다른 날' */
+const restDate=()=>S.rest.date===4&&S.rest.custom?S.rest.custom:DATES[Math.min(S.rest.date,3)];
+const SLOT_SUG=['병원 동행','약 받아오기','반찬 배달','엄마 쉬는 동안 아빠 곁'];
+const DAYS=['월','화','수','목','금','토','일'];
+const SLOT_TIMES=['오전','오후','종일'];
+const PHRASES=['엄마, 식사는 챙겨 드셨어요?','주말에 제가 아빠 볼게요. 푹 쉬세요','오늘도 고생 많으셨어요. 저녁에 전화드릴게요'];
+
+/* ───────── 화면: 오늘 (간병인 홈, 원본) ───────── */
+const OB_N=6;
+const FC={me:'#1E6B66',L:'#F2C877',R:'#D9A3A0'};
+const PCOL=new Proxy({},{get:(_,n)=>FAM[n]?COLC[FAM[n].c]:undefined});
+function famMark(cls='',opts={}){
+  return `<svg viewBox="0 0 120 80" class="fmark ${cls}" aria-hidden="true">
+    ${opts.roof?`<path class="roof" pathLength="1" d="M14 30 L60 4 L106 30" fill="none" stroke="#D9C7A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(0 -7)"><path class="heart" d="M60 22c-2.4-4-9-2.4-7.8 2.4.6 3 4.8 5.4 7.8 7.8 3-2.4 7.2-4.8 7.8-7.8 1.2-4.8-5.4-6.4-7.8-2.4z" fill="#E9A39A"/></g>`:''}
+    <g class="p L"><circle cx="34" cy="44" r="7.5" fill="${FC.L}"/><path d="M21 80v-14a13 13 0 0 1 26 0v14z" fill="${FC.L}"/></g>
+    <g class="p R"><circle cx="86" cy="44" r="7.5" fill="${FC.R}"/><path d="M73 80v-14a13 13 0 0 1 26 0v14z" fill="${FC.R}"/></g>
+    <g class="p C"><circle cx="60" cy="36" r="9.5" fill="${FC.me}"/><path d="M44 80v-18a16 16 0 0 1 32 0v18z" fill="${FC.me}"/></g></svg>`;
+}
+/* 나 + 가족 한 명 (안부·맡음 표시용) */
+function duo(name,anim){const c=PCOL[name]||FC.R;
+  return `<svg viewBox="0 0 70 50" class="duo ${anim?'arrive':''}" aria-hidden="true"><g class="p"><circle cx="24" cy="18" r="7" fill="${FC.me}"/><path d="M11 50v-12a13 13 0 0 1 26 0v12z" fill="${FC.me}"/></g><g class="p R"><circle cx="46" cy="22" r="6" fill="${c}"/><path d="M35 50v-9a11 11 0 0 1 22 0v9z" fill="${c}"/></g></svg>`;}
+function vSplash(){return `<div class="splash">${famMark('m1')}<div class="sp-word">곁에</div><div class="sp-tag">돌보는 분 곁에도<br>가족이 함께 있어요</div></div>`;}
+function vGathered(){return `<div class="splash">${famMark('m3',{roof:true})}<div class="sp-word" style="font-size:28px">가족을 불렀어요</div><div class="sp-tag">가족이 들어오면 이렇게<br>곁에 함께 서게 돼요</div></div>`;}
+const FAMILY_ART=`<svg viewBox="0 0 300 172" width="100%" role="img" aria-label="한 지붕 아래 함께 모인 가족 그림">
+  <ellipse cx="150" cy="160" rx="132" ry="9" fill="#EFE7D8"/>
+  <path d="M30 58 L150 6 L270 58" fill="none" stroke="#D9C7A8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M150 44c-4-7-15-4-13 4 1 5 8 9 13 13 5-4 12-8 13-13 2-8-9-11-13-4z" fill="#E9A39A"/>
+  <g><circle cx="64" cy="96" r="15" fill="#F1D3B5"/><path d="M49 92a15 15 0 0 1 30-2c-6-6-21-7-30 2z" fill="#5B4636"/>
+     <path d="M40 160v-26a24 24 0 0 1 48 0v26z" fill="#7C9BB8"/></g>
+  <g><circle cx="236" cy="96" r="15" fill="#F1D3B5"/><path d="M221 94c0-12 30-14 30 0-4-7-11-9-15-9s-11 2-15 9z" fill="#3E3029"/>
+     <path d="M212 160v-26a24 24 0 0 1 48 0v26z" fill="#D9A3A0"/></g>
+  <g><circle cx="123" cy="88" r="17" fill="#F3D9BF"/><path d="M106 86a17 17 0 0 1 34 0c-4-8-11-11-17-11s-13 3-17 11z" fill="#DADDE0"/>
+     <path d="M97 160v-30a26 26 0 0 1 52 0v30z" fill="#1E6B66"/></g>
+  <g><circle cx="177" cy="88" r="17" fill="#F3D9BF"/><path d="M160 90c-2-16 36-18 34 0-3-9-10-13-17-13s-14 4-17 13z" fill="#C9CCD0"/>
+     <path d="M151 160v-30a26 26 0 0 1 52 0v30z" fill="#F2C877"/></g>
+  <path d="M86 134c7 5 12 5 17 1M197 135c5 4 11 4 17-1" stroke="#F1D3B5" stroke-width="7" fill="none" stroke-linecap="round"/>
+</svg>`;
+function obChips(list,cur,act,multi){return `<div class="ob-chips">${list.map(x=>{const on=multi?cur.includes(x):cur===x;return `<button class="ob-chip ${on?'on':''}" data-act="${act}" data-v="${x}" aria-pressed="${on}">${on?`<span class="ck">${ICON.check}</span>`:''}${x}</button>`;}).join('')}</div>`;}
+/* ───────── 말로 답하기 (브라우저 음성 인식 · 한국어) ─────────
+   크롬·삼성 인터넷·사파리에서 동작해요. 카톡 안 브라우저 등 지원하지 않는 곳에서는 안내만 띄워요. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+const voiceBtn=(id,label='말로 답하기')=>`<button class="ob-voice ${S.listening===id?'on':''}" data-act="voice" data-v="${id}" aria-pressed="${S.listening===id}">${ICON.mic}${S.listening===id?'듣고 있어요 · 다 말하면 눌러 주세요':label}</button>`;
+const FREE_TEXT=['cheerText']; /* 이름이 아니라 문장을 받아 적는 칸 */
+/* "김순자입니다", "순자라고 해요" → "김순자" */
+const cleanName=t=>String(t).replace(/[.,!?~·]/g,' ').trim().split(/\s+/).join('')
+  .replace(/(이라고|라고)(해요|합니다|불러\s*주세요|불러주세요|해|요)?$/,'').replace(/(입니다|이에요|예요|이요|에요|요)$/,'').slice(0,10);
+function setField(id,v){if(id==='ob-me')S.me=v;if(id==='ob-pt')S.pt=v;if(id==='cheerText')S.cheerDraft=v;const el=document.getElementById(id);if(el)el.value=v;}
+function stopVoice(){if(rec){try{rec.stop();}catch(_){}}}
+function startVoice(id){
+  if(!SR){toast('이 화면에서는 말로 적을 수 없어요. 손으로 적어 주세요');return;}
+  if(S.listening){stopVoice();return;}
+  rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=false;
+  let last='';const free=FREE_TEXT.includes(id);const base=free?((document.getElementById(id)||{}).value||'').trim():'';
+  const shape=t=>free?(base?base+' ':'')+t.trim():cleanName(t);
+  rec.onresult=e=>{last=[...e.results].map(r=>r[0].transcript).join('');const el=document.getElementById(id);if(el)el.value=shape(last);};
+  rec.onerror=e=>{S.listening=null;rec=null;S._keep=true;
+    toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'마이크를 쓸 수 있게 허락해 주세요':e.error==='no-speech'?'잘 안 들렸어요. 한 번 더 눌러 말씀해 주세요':'다시 한 번 눌러 말씀해 주세요');render();};
+  rec.onend=()=>{const was=S.listening;S.listening=null;rec=null;
+    if(was&&last&&free){setField(was,shape(last));S._keep=true;toast('받아 적었어요. 고칠 곳이 있으면 손으로 고쳐 주세요');}
+    else if(was&&last){const v=cleanName(last);if(v){setField(was,v);S._keep=true;toast(`“${v}”${(()=>{const j=(v.charCodeAt(v.length-1)-0xAC00)%28;return j===0||j===8?'로':'으로';})()} 적었어요. 틀리면 손으로 고쳐 주세요`);}}
+    S._keep=true;render();};
+  try{rec.start();S.listening=id;S._keep=true;render();const el=document.getElementById(id);if(el)el.classList.add('listening');}
+  catch(_){rec=null;S.listening=null;toast('다시 한 번 눌러 주세요');}
+}
+/* 전화번호: 010은 고정, 가운데 4자리 · 끝 4자리만 숫자로 */
+const phParts=t=>{let d=digits(t).replace(/^\+?82/,'0');if(d.startsWith('010'))d=d.slice(3);return [d.slice(0,4),d.slice(4,8)];};
+const phoneBox=(pfx,val)=>{const [a,b]=phParts(val);
+  return `<div class="ph-row" role="group" aria-label="전화번호"><span class="ph-pre">010</span><span class="ph-dash">-</span>
+    <input class="ob-input ph" id="${pfx}-ph1" type="tel" inputmode="numeric" maxlength="4" value="${a}" placeholder="0000" autocomplete="off" aria-label="전화번호 가운데 4자리"><span class="ph-dash">-</span>
+    <input class="ob-input ph" id="${pfx}-ph2" type="tel" inputmode="numeric" maxlength="4" value="${b}" placeholder="0000" autocomplete="off" aria-label="전화번호 끝 4자리"></div>`;};
+function phoneInput(el){const m=el.id.match(/^(ob|jn)-ph([12])$/);if(!m)return false;
+  const v=el.value.replace(/[^0-9]/g,'').slice(0,4);if(el.value!==v)el.value=v;
+  const a=document.getElementById(m[1]+'-ph1').value,b=document.getElementById(m[1]+'-ph2').value;
+  const full=(a||b)?`010-${a}-${b}`:'';if(m[1]==='ob')S.mePhone=full;else S.jn.phone=full;
+  if(m[2]==='1'&&v.length===4)document.getElementById(m[1]+'-ph2').focus();
+  return true;}
+document.addEventListener('change',e=>{if(e.target.id==='draftDateIn'){S.draftDate=e.target.value;return;}if(e.target.id!=='restDateIn'||!e.target.value)return;
+  const [y,m,d]=e.target.value.split('-').map(Number);const x=new Date(y,m-1,d);x.setHours(0,0,0,0);
+  S.rest.custom={w:KD[x.getDay()],d:`${m}/${d}`,ts:x.getTime(),iso:e.target.value};S.rest.date=4;S.rest.showDateIn=false;S.rest.asked=false;S._keep=true;persist();render();});
+document.addEventListener('keydown',e=>{const m=e.target.id&&e.target.id.match(/^(ob|jn)-ph2$/);
+  if(m&&e.key==='Backspace'&&!e.target.value){e.preventDefault();const f=document.getElementById(m[1]+'-ph1');f.focus();f.value=f.value.slice(0,-1);phoneInput(f);}});
+function vOnboard(){
+  const st=S.ob, g=S.obGuideOnly;
+  const top=st===0||g?'':`<div class="ob-top"><button class="back" data-act="ob-prev" aria-label="이전">${ICON.back}</button><div class="ob-dots">${[1,2,3,4,5,6].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>${DEMO?'<button class="ob-skip" data-act="ob-done">건너뛰기</button>':'<span style="width:60px"></span>'}</div>`;
+  let body='',cta='다음',sub='';
+  if(st===0){
+    body=`<div class="ob-sticky">${famMark('m2')}<div class="ob-brand">곁에</div><p class="ob-tag">돌보는 분 곁에도<br>가족이 함께 있어요</p><div class="ob-hint2" id="obHint">아래로 내려보세요<span>⌄</span></div></div>
+      <div class="ob-feat"><span class="g-n">1</span><div><b>내 상태를 버튼 하나로</b>오늘 기분을 누르면 가족에게 바로 전해져요.</div></div>
+      <div class="ob-feat"><span class="g-n">2</span><div><b>힘든 일은 가족과 나눠요</b>‘부탁하기’를 누르면 자녀가 맡아줘요.</div></div>
+      <div class="ob-feat"><span class="g-n">3</span><div><b>쉬는 날은 자녀가 신청해요</b>날짜만 고르면 돼요.</div></div>
+      <div style="height:40px"></div>`;
+    cta='시작하기'; sub='<button class="ob-later" data-act="relink-open">예전에 쓰던 가족방이 있어요</button>';
+  }else if(st===1){
+    body=`<p class="ob-step">1 / 6</p><h1 class="ob-q">어떻게 불러드릴까요?</h1>
+      <input class="ob-input" id="ob-me" value="${esc(S.me)}" placeholder="예: 김순자" aria-label="이름">
+      <p class="ob-hint">가족에게 이 이름으로 보여요.</p>
+      <label class="ob-label" for="ob-ph1">내 전화번호</label>
+      ${phoneBox('ob',S.mePhone)}
+      <p class="ob-hint">가족이 전화를 걸 때 써요.</p>`;
+  }else if(st===2){
+    body=`<p class="ob-step">2 / 6</p><h1 class="ob-q">누구를 돌보고 계세요?</h1>
+      ${obChips(['남편','아내','부모님','그 밖의 가족'],S.pRel,'ob-rel')}
+      <label class="ob-label rel-label" for="ob-pt" ${S._relChanged?'data-anim':''}>${({'남편':'<em>남편</em>분','아내':'<em>아내</em>분','부모님':'돌보시는 <em>부모님</em>','그 밖의 가족':'돌보시는 <em>분</em>'})[S.pRel]||'돌보시는 <em>분</em>'} 성함을 알려주세요</label>
+      <input class="ob-input" id="ob-pt" value="${esc(S.pt)}" placeholder="예: 김영수" autocomplete="off" aria-label="돌보시는 분 성함">
+      <p class="ob-hint">돌봄 카드와 가족 화면에 이 이름으로 보여요.</p>`;
+  }else if(st===3){
+    body=`<p class="ob-step">3 / 6</p><h1 class="ob-q">${esc(S.pt)} 님께 어떤<br>도움이 필요하세요?</h1>
+      <p class="ob-hint" style="margin-top:-6px">여러 개 골라도 돼요.</p>
+      ${obChips(['치매·기억력','거동이 불편','식사 도움','약 챙기기','밤에 자주 깸'],S.needs,'ob-need',true)}
+      <label class="ob-label">장기요양 등급이 있으세요?</label>
+      ${obChips(['1~2등급','3~5등급','인지지원등급','아직 없어요','잘 몰라요'],S.grade,'ob-grade')}
+      <p class="ob-hint">등급에 맞춰 쓸 수 있는 쉬는 날 제도를 알려드려요.</p>`;
+  }else if(st===4){
+    const C=S.consent;
+    body=`<p class="ob-step">4 / 6</p><h1 class="ob-q">건강 정보는<br>가족만 봐요</h1>
+      <div class="cons-info">
+        <div><b>무엇을 모으나요?</b>내 이름·연락처, ${esc(S.pt||'돌보시는 분')} 님의 약·일과·필요한 도움, 매일 누르신 기분이에요.</div>
+        <div><b>누가 보나요?</b>초대한 가족과 돌봄 도우미만 볼 수 있어요.</div>
+        <div><b>언제 지워지나요?</b>가족방을 지우면 함께 지워져요.</div>
+      </div>
+      <button class="ob-person cons ${C.req?'on':''}" data-act="ob-cons" data-v="req" aria-pressed="${C.req}"><span class="tick">${C.req?ICON.check:''}</span><span><b>(필수) 건강 정보 수집·이용에 동의해요</b><small>돌봄에 필요한 만큼만 가족방 안에서 써요</small></span></button>
+      <button class="ob-person cons ${C.push?'on':''}" data-act="ob-cons" data-v="push" aria-pressed="${C.push}"><span class="tick">${C.push?ICON.check:''}</span><span><b>(선택) 중요한 소식을 알림·문자로 받을게요</b><small>가족이 일을 맡거나 안부를 보내면 알려 드려요</small></span></button>
+      <div class="cons-warn">${ICON.warn}<div><b>곁에는 응급 서비스가 아니에요</b>위급할 때는 먼저 119에 전화해 주세요. 알림이 늦거나 닿지 않을 수 있어요.</div></div>`;
+    cta='동의하고 다음';
+  }else if(st===5){
+    body=`<p class="ob-step">5 / 6</p><h1 class="ob-q" style="margin-bottom:0">함께 돌볼 가족을<br>불러주세요</h1>
+      <div class="fam-art">${famMark('m3',{roof:true})}</div>
+      <div class="fam-how">
+        <div><span class="fh-ic">${ICON.ok.replace('width="36" height="36"','width="20" height="20"')}</span>내 상태가 가족에게 바로 전해져요</div>
+        <div><span class="fh-ic">${ICON.fam.replace('width="26" height="26"','width="20" height="20"')}</span>힘든 일은 가족이 나눠 맡아요</div>
+        <div><span class="fh-ic">${ICON.heart.replace('width="22" height="22"','width="20" height="20"')}</span>가족의 안부가 차곡차곡 모여요</div>
+      </div>
+      <p class="ob-hint">가족 카톡방에 초대 링크를 보내 주세요. 가족은 링크를 누르면 바로 들어와요.</p>`;
+    cta='카톡으로 보내기'; sub='<button class="ob-later" data-act="ob-next">나중에 할게요</button>';
+  }else{
+    body=`${g?'':'<p class="ob-step">6 / 6</p>'}<h1 class="ob-q">이렇게 쓰시면 돼요</h1>
+      <div class="guide">
+        <div class="g-item"><span class="g-n">1</span><div class="g-txt"><b>하루 한 번, 버튼 하나</b><p>기분에 맞는 버튼을 누르면 가족에게 바로 전해져요.</p>
+          <div class="gd gd1"><i class="pill a"></i><i class="pill b"></i><i class="pill c"></i><i class="tap t1"></i><i class="tap t2"></i><i class="tap t3"></i><i class="fly f1"></i><i class="fly f2"></i><i class="fly f3"></i><span class="gfam">${famMark()}</span></div></div></div>
+        <div class="g-item"><span class="g-n">2</span><div class="g-txt"><b>할 일은 체크, 힘든 일은 부탁</b><p>‘부탁하기’를 누르면 가족 중 누군가 맡아줘요.</p>
+          <div class="gd gd2"><span class="row"><i class="bx"></i><i class="ln"></i><span class="chip">부탁</span><span class="took">${duo('지수',false)}맡았어요</span></span><i class="tap"></i></div></div></div>
+        <div class="g-item"><span class="g-n">3</span><div class="g-txt"><b>쉬고 싶을 땐 ‘쉼’</b><p>날짜만 고르면 신청은 가족이 대신 해 드려요.</p>
+          <div class="gd gd3"><span class="cal"><i>목</i><i class="pick">토</i><i>월</i></span><i class="tap"></i><span class="ok">${ICON.check}가족이 신청</span></div></div></div>
+      </div>`;
+    cta=g?'알겠어요':'시작하기';
+  }
+  return `<div class="ob">${top}<div class="ob-body ${st===0?'ob0':''}" id="obBody">${body}</div>
+    <div class="ob-foot"><button class="btn primary big" data-act="${st>=6?'ob-done':st===5?'ob-share':'ob-next'}" ${st===4&&!S.consent.req?'style="opacity:.45"':''}>${st===5?ICON.kakao:''}${cta}</button>${sub}</div></div>`;
+}
+/* ───────── 초대 링크 · 복사 · 공유 ─────────
+   TODO(Supabase): S.room 대신 서버에서 만든 가족방 초대 코드를 쓰세요. */
+const rid=()=>Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+const baseUrl=()=>location.href.split('#')[0].split('?')[0];
+const modeQ=()=>QS.has('demo')?'&demo':QS.has('live')?'&live':'';
+function inviteLink(as){if(!S.room)S.room=rid();return `${baseUrl()}?join=${S.room}${as==='helper'?'&as=helper':''}${modeQ()}`;}
+const inviteMsg=as=>`${S.me||'가족'} 님이 ‘곁에’에 ${as==='helper'?'돌봄 도우미로':'가족으로'} 초대했어요. 링크를 눌러 들어와 주세요.`;
+function copyFallback(t){try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}catch(_){}}
+function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).catch(()=>copyFallback(t));return;}}catch(_){}
+  copyFallback(t);}
+function shareOr(title,text,url){if(navigator.share){navigator.share({title,text,url}).catch(()=>{});return true;}copyText(url);return false;}
+const telBtn=(cls,tel,inner,demoAct)=>DEMO?`<button class="${cls}" ${demoAct||''}>${inner}</button>`:(tel?`<a class="${cls}" href="tel:${tel}">${inner}</a>`:'');
+const BURST=`<span class="burst" aria-hidden="true">${[...Array(8)].map((_,k)=>`<i style="--a:${k*45}deg"></i>`).join('')}</span>`;
+function vHelpAsk(){const fam=esc(famList());
+  return `<div class="hask-scrim ${S._helpAskNew?'hin':''}" data-act="help-no"><div class="hask" role="alertdialog" aria-labelledby="haskT" data-act="noop">
+    <span class="hask-ic" aria-hidden="true"><span class="hask-ph">${ICON.help.replace('width="36" height="36"','width="32" height="32"')}</span></span>
+    ${noFam()?`<h2 id="haskT">아직 들어온<br>가족이 없어요</h2>
+    <p>위급하면 119에 바로 전화하세요.<br>가족을 초대하면 이 버튼으로 알릴 수 있어요.</p>
+    <a class="hask-yes" href="tel:119">119에 전화하기</a>
+    <button class="hask-no" data-act="help-invite">가족 초대하기</button>`:`<h2 id="haskT">가족에게<br>도움을 요청할까요?</h2>
+    <p>누르시면 ${fam}에게<br>바로 알림이 가요.</p>
+    <button class="hask-yes" data-act="help-yes">네, 도와주세요</button>`}
+    <button class="hask-no" data-act="help-no">아니요, 잘못 눌렀어요</button>
+    ${noFam()?'':'<small><i></i>위급하면 119에 먼저 전화하세요</small>'}
+  </div></div>`;}
+function vSOS(){
+  const ack=S.sosAckBy, callee=sosCallee(), tel=callee?telOf(callee):'', late=!S.sosAck&&S.sos.at&&Date.now()-S.sos.at>=SOS_WAIT;
+  const callInner=`${ICON.help.replace('width="36" height="36"','width="26" height="26"')}<span><b>${esc(callee||'가족')}에게 전화</b><small>${callee?esc(FAM[callee].rel)+' · '+esc(FAM[callee].phone||'번호 없음'):''}</small></span>`;
+  const call=!callee?'':DEMO?`<button class="sos-btn call ${S.sos.calling==='son'?'calling':''} ${late?'urge':''}" data-act="sos-call" data-v="son">${callInner}</button>`:(tel?`<a class="sos-btn call ${late?'urge':''}" href="tel:${tel}">${callInner}</a>`:'');
+  const e119Inner=`<span class="n119">119</span><span><b>119 전화</b><small>위급하면 먼저 눌러 주세요</small></span>`;
+  const e119=DEMO?`<button class="sos-btn e119 ${S.sos.calling==='119'?'calling':''}" data-act="sos-call" data-v="119">${e119Inner}</button>`:`<a class="sos-btn e119" href="tel:119">${e119Inner}</a>`;
+  return `<div class="sos ${S.sos.shown?'':'sin'}" role="alertdialog" aria-labelledby="sosT">
+    <div class="sos-top"><span class="sos-pulse">${ICON.help.replace('width="36" height="36"','width="34" height="34"')}</span>
+      <h2 id="sosT">도움을 요청했어요</h2>
+      <p>${Object.keys(FAM).length?esc(famList())+'에게 바로 알렸어요.':'아직 들어온 가족이 없어요. 위급하면 119에 전화하세요.'}</p>
+      <div class="sos-state ${S.sosAck?'ok':''} ${S.sosAck&&!S.sos.ackShown?'okin':''} ${late?'late':''}">${late?`${ICON.warn}<span><b>아직 아무도 확인하지 않았어요.</b> 아래 버튼으로 직접 전화해 주세요</span>`:S.sosAck?`${ICON.check}<span><b>${esc(josa(ack||'가족'))} 확인했어요.</b> 곧 전화가 올 거예요</span>`:`<span class="dots"><i></i><i></i><i></i></span>가족이 확인하는 중이에요`}</div></div>
+    <div class="sos-btns">${call}${e119}</div>
+    <div class="sos-foot"><button data-act="sos-close">닫기</button><span>·</span><button data-act="sos-cancel">괜찮아졌어요</button></div>
+    ${DEMO&&!S.sosAck?'<button class="sos-demo" data-act="open-child">시연 · 자녀 화면에서 확인해 보기 ›</button>':''}
+  </div>`;}
+function elig(){if(S.grade==='1~2등급')return 'yes';if(S.grade==='3~5등급'||S.grade==='인지지원등급')return S.needs.includes('치매·기억력')?'yes':'nodem';return 'nograde';}
+function greetWord(){const h=new Date().getHours();return h<5?'편안한 밤이에요':h<11?'좋은 아침이에요':h<17?'좋은 오후예요':h<21?'편안한 저녁이에요':'편안한 밤이에요';}
+function vHome(){
+  let m=S.pick&&MSG[S.pick]; const fc=S.freshCheer;
+  const ack=S.sosAckBy||'가족';
+  if(S.pick==='help') m=Object.assign({},m,S.sosAck?{t:`${josa(ack)} 확인했어요`,b:`곧 ${ack}에게서 전화가 올 거예요. 위급하면 119에 먼저 전화하세요.`}:{t:'가족에게 알렸어요',b:`${famList()}에게 바로 알렸어요. 위급하면 119에 먼저 전화하세요.`});
+  if(S.pick==='tired'&&noFam()) m=Object.assign({},m,{t:'오늘 힘들다고 남겼어요'});
+  if(S.pick==='ok') m=Object.assign({},m,noFam()?{t:'오늘 괜찮다고 남겼어요',b:'가족을 초대하면 이 소식이 가족에게 바로 전해져요.'}:{b:`${famList()}에게 “오늘 괜찮음”이 전달됐어요.`});
+  const rq=S.restReq, restDone=rq&&rq.steps.every(Boolean);
+  return `<div class="scroll">
+    <div class="hhead">
+      <div class="hchips"><span class="hchip">${TODAY_LABEL}</span>${DEMO?`<span class="hchip">${ICON.sun}17°</span>`:''}<button class="help-btn" data-act="guide" aria-label="사용법 보기">${ICON.qmark}<span>사용법</span></button></div>
+      <div class="hi">${greetWord()}, <em>${esc(S.me)} 님</em></div>
+      <h1 class="hq">오늘 하루 어떠세요?</h1>
+      ${(()=>{const come=S.slots.filter(x=>!x.gone&&x.d===TD&&x.taskIdx===undefined&&(x.who||x.mine)).slice(0,1);
+        const top=(restDone?`<div class="notice">${famMark()}<span>${rq.ts&&rq.ts===startOfToday()?'<b>오늘은 쉬는 날</b>이에요':`<b>${esc(rq.dateLabel)}</b> 쉬는 날이 잡혔어요`}<small>${rq.ts&&rq.ts===startOfToday()?'오늘':'그날'} 돌봄은 기관이 맡아요. 푹 쉬세요</small></span></div>`:'')+come.map(x=>{const n=x.who||S.viewer||'가족';return `<div class="notice ${S._comingSeen?'':'fresh-in'}">${famMark(S._comingSeen?'':'m1 quick')}<span>${x.doneDay===dayKey()?`오늘 <b>${esc(josa(n))}</b> 다녀갔어요`:`오늘 ${esc(x.t)}엔 <b>${esc(josa(n))}</b> 도와드려요`}<small>${esc(x.w)}</small></span></div>`;}).join('');
+        /* 이 자리는 안내 한 줄 — 다른 안내가 없을 때만 가족 초대를 권해요 */
+        return top||(noFam()?`<button class="notice" data-act="tab" data-v="family">${famMark()}<span>가족을 초대해 주세요 ›<small>오늘 도와줄 가족이 여기에 보여요</small></span></button>`:'');})()}
+    </div>
+    <div class="glabel">오늘 기분을 눌러주세요</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="mood ok ${S.pick==='ok'?'sel':''}" data-act="pick" data-v="ok">${ICON.ok}괜찮아요</button>
+      <button class="mood tired ${S.pick==='tired'?'sel':''}" data-act="pick" data-v="tired">${ICON.tired}조금 힘들어요</button>
+      <button class="mood help ${S.pick==='help'?'sel':''}" data-act="pick" data-v="help">${ICON.help}도와주세요</button>
+      <div class="small center">위급할 때는 바로 119에 전화하세요</div>
+    </div>
+    ${m?`<div class="white sent-card ${S._justPicked?'fresh-in':''}" role="status">${S.pick!=='help'?`<div class="sent-mark">${famMark(S._justPicked?'m1 quick':'')}</div>`:''}<div style="font-size:20px;font-weight:700">${m.t}</div><div style="font-size:17px;line-height:1.5;color:var(--ink2)">${m.b}</div>
+      ${m.rest?`<button class="btn primary" data-act="tab" data-v="rest">쉬는 날 신청하러 가기</button>`:''}</div>`:''}
+    <div style="display:flex;flex-direction:column;gap:10px"><div class="cal-row"><h2>오늘 할 일</h2><button class="cal-btn" data-act="cal-open">${ICON.cal}달력</button></div>
+      ${(()=>{const fixed=t=>t.r==='매일'||t.self;
+        const row=(t,i)=>{
+        if(t.ask&&t.ask!=='open') return `<div class="task taken ${t.justTaken?'fresh-in':''}">${duo(t.ask,t.justTaken)}<span><span class="t">${esc(t.l)}</span><span class="s">${esc(FAM[t.ask]?.rel||'')} ${esc(josa(t.ask))} 맡았어요 · 안 하셔도 돼요</span></span></div>`;
+        const box=`<button class="task ${S.done[i]?'done':''} ${S._justDone==i&&S.done[i]?'just-checked':''}" data-act="task" data-v="${i}" aria-pressed="${!!S.done[i]}">${S._justDone==i&&S.done[i]?BURST:''}<span class="box">${S.done[i]?`<span style="color:#fff">${ICON.check}</span>`:''}</span><span><span class="t">${esc(t.l)}</span><span class="s">${t.ask==='open'?'<span class="asked">가족에게 부탁했어요 · 맡을 사람 기다리는 중</span>':esc(t.s)+(t.r?`<span class="rep">${REP_ICON}${esc(t.r)}</span>`:'')+(t.alarm?`<span class="rep">${ICON.bell}${t.alarm}</span>`:'')}</span></span></button>`;
+        return `<div class="task-row">${box}${!fixed(t)&&!t.ask&&!S.done[i]?`<button class="ask" data-act="ask" data-v="${i}">부탁<br>하기</button>`:''}</div>`;};
+        const idx=S.tasks.map((t,i)=>i).filter(i=>!S.tasks[i].gone&&showsToday(S.tasks[i]));
+        const top=idx.filter(i=>fixed(S.tasks[i])), rest=idx.filter(i=>!fixed(S.tasks[i]));
+        if(!idx.length)return '<div class="empty-note">아직 할 일이 없어요. 가족이 대신 넣어 드릴 수도 있어요.</div>';
+        return top.map(i=>row(S.tasks[i],i)).join('')+(rest.length?`<div class="group-label">가족에게 부탁할 수 있어요</div>`+rest.map(i=>row(S.tasks[i],i)).join(''):'');})()}
+      ${taskAddBox('+ 할 일 추가하기')}
+    </div>
+    ${DEMO?'<button class="demo-link" data-act="sheet-demo">시연 메뉴 열기</button>':''}
+  </div>`;
+}
+/* 할 일 넣기 상자 — 할머니 홈과 자녀 화면이 함께 써요 */
+function taskAddBox(label){return `${S.adding?`<div class="white add-box">
+        <div style="font-size:17px;font-weight:700">어떤 일을 넣을까요?</div>
+        <div class="sugs">${SUGGEST.map(x=>`<button class="sug ${S.draft===x?'on':''}" data-act="draft" data-v="${x}">${x}</button>`).join('')}</div>
+        <input class="add-input" id="draftInput" placeholder="직접 쓰기 (예: 약국 들르기)" value="${S.draft}" aria-label="할 일 직접 쓰기">
+        <div class="sugs">${TIMES.map(x=>`<button class="sug ${S.draftTime===x?'on':''}" data-act="draft-time" data-v="${x}">${x}</button>`).join('')}</div>
+        ${S.draftTime?`<div class="sugs"><button class="sug ${S.draftAlarm?'on':''}" data-act="draft-alarm">${ICON.bell} ${TIME_AT[S.draftTime]}에 알려 주기</button></div>`:''}
+        <div style="font-size:15px;color:var(--sub)">얼마나 자주 할까요?</div>
+        <div class="sugs">${REPEATS.map(([k,l])=>`<button class="sug ${S.draftRep===k?'on':''}" data-act="draft-rep" data-v="${k}">${l}</button>`).join('')}</div>
+        ${S.draftRep==='date'?`<input class="date-in" id="draftDateIn" type="date" min="${isoDay(0)}" value="${S.draftDate||''}" aria-label="날짜 고르기">`:''}
+        ${S.draftRep==='weekly'?`<div class="sugs">${WEEK.map(x=>`<button class="sug day ${S.draftDays.includes(x)?'on':''}" data-act="draft-day" data-v="${x}">${x}</button>`).join('')}</div>`:''}
+        <div style="display:flex;gap:8px"><button class="btn line" data-act="add-cancel">취소</button><button class="btn primary" data-act="add-save">추가하기</button></div>
+      </div>`:`<button class="add-link" data-act="add-open">${label}</button>`}`;}
+
+/* ───────── 화면: 쉼 예약 (원본) ───────── */
+function restBody(){const R=S.rest,kid=S.from==='child';return `    ${restStatus()}
+    <div class="white" style="gap:6px"><span style="align-self:flex-start;padding:4px 10px;border-radius:999px;background:#D6EBE7;color:#123E3B;font-size:13px;font-weight:700">${kid?`✓ 영수 님은 이용 대상이에요 · ${esc(S.grade)}`:'✓ 쉬는 날을 쓸 수 있어요'}</span><span class="small">${kid?'장기요양 가족휴가제 · 올해 남은 쉼':'올해 쉴 수 있는 날'}</span>
+      <span style="font-size:34px;font-weight:800;color:var(--accent)">${12-S.restUsed}일 <span style="font-size:18px;color:var(--sub);font-weight:500">/ 12일</span></span>
+      <span class="used"><span class="seg">${[...Array(12)].map((_,i)=>`<i class="${i<S.restUsed?'u':''}"></i>`).join('')}</span>${kid?`<span>올해 <b>${S.restUsed}일</b> 썼어요 · <b>${12-S.restUsed}일</b> 남았어요</span>`:''}</span>
+      ${kid?`<span style="font-size:15px;color:var(--ink2)">집으로 부르면 ${(12-S.restUsed)*2}번 (1번에 12시간)</span>
+      <span class="small">월 한도와 상관없이 쓸 수 있어요. 매년 12일이 새로 생겨요.</span>`:''}</div>
+    <div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">어떻게 쉴까요?</h2>
+      ${KINDS.map((k,i)=>`<button class="opt ${R.kind===i?'on':''}" data-act="kind" data-v="${i}"><b>${kid?k.t:KIND_SHORT[i]}</b><span>${kid?k.d:KIND_EASY[i]}</span></button>`).join('')}</div>
+    <div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">언제 쉬실래요?</h2>
+      <div class="dates">${DATES.map((d,i)=>`<button class="dt ${R.date===i?'on':''}" data-act="date" data-v="${i}"><small>${i===0?'내일':d.w}</small><b>${d.d}</b></button>`).join('')}<button class="dt ${R.date===4&&R.custom?'on':''}" data-act="date-pick" aria-label="다른 날 고르기">${R.date===4&&R.custom?`<small>${R.custom.w}</small><b>${R.custom.d}</b>`:`<small>다른 날</small>${ICON.cal}`}</button></div>
+      <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:''}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}>
+      <div class="small">${kid?'기관 자리를 잡는 데 1~2주 걸릴 수 있어요. 여유 있게 고르시면 좋아요.':'여유 있게 고르시면 좋아요.'}</div></div>
+    ${!kid&&!(S.restReq&&S.restReq.org)?'<div class="small" style="text-align:center">기관 찾기와 신청은 가족이 도와드려요.</div>':`<div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">가족휴가제 기관</h2>
+      ${S.restReq&&S.restReq.org?`<div class="org"><div><b>${esc(S.restReq.org)}</b><span>찾아 둔 기관</span></div></div>`:`<div class="empty-note">가족이 우리 동네 기관을 찾아 드려요. 아래 ‘가족에게 신청 부탁하기’를 누르면 시작돼요.</div>`}
+      <div class="acts"><a class="mini" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험에서 기관 찾기 ↗</a></div>
+      ${kid?'<div class="small">본인부담금은 소득 기준에 따라 달라요. 실제 이용 가능 여부는 기관이 확인해 드려요.</div>':''}</div>`}
+`;}
+/* 쉬는 날 신청 4단계 — 가족·돌봄 도우미 누구나 이어서 진행, 모두가 같이 봐요 */
+const STEPS=[
+  {t:'기관 찾기',d:'가족휴가제를 받아 주는 가까운 기관을 찾아요. 다니시는 주야간보호센터에 먼저 물어보면 빨라요.'},
+  {t:'기관에 전화해 날짜 확인',d:'“장기요양 가족휴가제로 이용하고 싶어요”라고 말하고, 원하는 날짜가 되는지 확인해요.'},
+  {t:'이용 계약',d:'장기요양인정서와 신분증을 챙겨요. 본인부담 감경 대상이면 증빙 서류도 함께요.'},
+  {t:'쉬는 날 확정',d:'확정되면 엄마 화면에 바로 알려 드려요.'}];
+const KIND_SHORT=['시설에서 하룻밤','집으로 요양보호사'];
+const KIND_EASY=['영수 님이 기관에서 주무세요','12시간 동안 집에서 돌봐 드려요'];
+const progBar=q=>`<div class="prog">${[0,1,2,3].map(i=>`<i class="${q.steps[i]?'on':''}"></i>`).join('')}</div>`;
+function restStatus(){const q=S.restReq;if(!q)return '';const n=q.steps.filter(Boolean).length;
+  const title=n>=4?`${esc(q.dateLabel)} 쉬는 날이 잡혔어요`:q.self?'직접 신청하고 있어요':q.by?`${esc(josa(q.by))} 쉬는 날을 알아보는 중이에요`:'가족이 맡아 주길 기다리는 중이에요';
+  return `<div class="white" role="status" style="gap:8px;border:2px solid var(--accent)"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px">${title}</b><span class="small">${n}/4</span></div>${progBar(q)}
+    <span class="small">${n>=4?'그날 돌봄은 기관이 맡아요. 푹 쉬세요.':`지금은 ‘${STEPS[n].t}’ 단계예요. ${esc(q.dateLabel)} · ${KIND_SHORT[q.kind]}`}</span></div>`;}
+function vRestSteps(){const q=S.restReq;const n=q.steps.filter(Boolean).length;
+  return `<div class="white" style="gap:8px"><span class="small">엄마가 쉬고 싶은 날</span><b style="font-size:22px">${esc(q.dateLabel)} · ${KIND_SHORT[q.kind]}</b>
+      ${q.by?`<span class="small">${esc(q.by)} 님이 맡아서 진행하고 있어요. 진행 상황은 가족 모두가 같이 봐요.</span>`:'<span class="small">아직 맡은 사람이 없어요. 첫 단계를 마치면 내가 맡게 돼요.</span>'}${progBar(q)}</div>
+    <div class="steps">${STEPS.map((st,i)=>{const done=q.steps[i],now=!done&&i===n;
+      return `<div class="step ${done?'done':''} ${now?'now':''}"><span class="n">${done?ICON.check:i+1}</span><div class="b"><b>${st.t}</b><span>${st.d}</span>
+        ${done?`<span class="who">${esc(done)} 님이 마쳤어요</span>`:''}
+        ${i===0&&done&&q.org?`<span class="memo">${esc(q.org)}</span>`:''}
+        ${i===0&&!done?`<div class="acts"><a class="mini" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">기관 찾기 사이트 ↗</a>${telBtn('mini','15771000','공단 1577-1000','data-act="sos-call" data-v="nhis"')}</div>
+          <input class="add-input" id="orgInput" placeholder="찾은 기관 이름·전화 (메모)" value="${esc(q.org||'')}" aria-label="찾은 기관 메모">`:''}
+        ${now?`<div class="acts"><button class="mini pri" data-act="step-done" data-v="${i}">${i===3?'쉬는 날 확정했어요':'이 단계 마쳤어요'}</button></div>`:''}
+        ${done&&i===n-1?`<div class="acts"><button class="mini" data-act="step-undo" data-v="${i}">되돌리기</button></div>`:''}
+      </div></div>`;}).join('')}</div>`;}
+function restNo(){return `${(()=>{const e=elig();const ask=S.gradeAsked;
+      return `<div class="white" style="gap:10px"><span style="align-self:flex-start;padding:4px 10px;border-radius:999px;background:#FCF0D6;color:#7A5206;font-size:13px;font-weight:700">${e==='nograde'?'장기요양 등급이 먼저 필요해요':'이용 조건을 확인해 주세요'}</span>
+        <div style="font-size:20px;font-weight:800;line-height:1.4">${e==='nograde'?'등급을 받으면 1년에 12일<br>쉬는 날을 쓸 수 있어요':'3~5등급은 치매가 있을 때<br>쓸 수 있어요'}</div>
+        <div class="small">${e==='nograde'?'장기요양 등급은 국민건강보험공단에 신청해요. 서류와 방문 조사가 있어서, 가족이 대신 도와드리는 게 편해요.':'의사 소견서에 치매 진단이 있으면 이용할 수 있어요. 시작 화면에서 고른 내용을 바꾸려면 “처음 시작 화면 보기”를 눌러 주세요.'}</div>
+        ${ask?`<div class="status-msg">가족에게 “등급 신청을 도와줘”를 부탁했어요. 누가 맡으면 오늘 할 일에 보여드릴게요.</div>`:''}</div>
+      <div class="white" style="gap:6px"><b style="font-size:17px">혼자 신청하기 어려우면</b><span class="small">국민건강보험공단 1577-1000 · 가까운 지사 방문</span></div>`;})()}
+`;}
+function vRest(){
+  const R=S.rest, kid=S.from==='child', q=S.restReq, qDone=!!(q&&q.steps.every(Boolean));
+  const steps=elig()==='yes'&&q&&!qDone&&(kid||(q.self&&S.restStepsOpen)); /* 4단계를 다 마치거나 뒤로 가면 원래 쉼 화면 */
+  return `<div class="scroll">
+    <div class="head"><button class="back" ${kid?'data-act="open-child"':steps?'data-act="rest-steps-close"':'data-act="tab" data-v="home"'} aria-label="뒤로">${ICON.back}</button><h1 style="font-size:24px">${kid?'엄마 대신 쉬는 날 신청':'쉬는 날 신청'}</h1></div>
+    ${elig()==='yes'?(steps?vRestSteps():restBody()):restNo()}
+  </div>
+  ${steps?'':`<div class="foot">${elig()!=='yes'
+    ?(kid?telBtn('btn primary','15771000','공단(1577-1000)에 등급 신청 문의','data-act="sos-call" data-v="nhis"')
+         :`<button class="btn primary" data-act="grade-ask" ${S.gradeAsked?'disabled style="opacity:.5"':''}>${S.gradeAsked?'가족에게 부탁했어요':'가족에게 등급 신청 부탁하기'}</button>`)
+    :kid?(q?`<button class="btn primary" data-act="open-child">돌아가기</button>`:`<button class="btn primary" data-act="rest-start">${restDate().d} 쉬는 날 신청 시작하기</button>`)
+    :q&&q.self&&!qDone?`<button class="btn primary" data-act="rest-steps-open">신청 이어서 하기 (${q.steps.filter(Boolean).length}/4)</button>
+      <button class="link-btn" data-act="rest-cancel">신청 그만두기</button>`
+    :q?`<button class="btn primary" disabled style="opacity:.5">${qDone?'쉬는 날이 잡혔어요':'가족이 신청하고 있어요'}</button>`
+    :`<button class="btn primary" data-act="rest-ask" ${R.asked?'disabled style="opacity:.5"':''}>${R.asked?'가족에게 부탁했어요':restDate().d+' 쉬는 날, 가족에게 신청 부탁하기'}</button>
+      <button class="link-btn" data-act="rest-start">직접 신청할게요</button>`}</div>`}`;
+}
+
+/* ───────── 화면: 돌봄 카드 (원본) ───────── */
+/* 사람이 쓴 글을 화면에 넣을 때 쓰는 처리.
+   예시 이름(영수·순자)과 관계말(엄마·아빠)을 실제 값으로 바꿔 끼우는 render()의 치환이
+   사람이 쓴 글까지 바꾸지 않도록, 그 낱말 사이에 보이지 않는 표시(\u0001)를 넣어 두고 render() 끝에서 지워요. */
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/영수|순자|엄마|아빠/g,m=>DEMO?m:m[0]+'\u0001'+m[1]); /* 시연 모드는 예시 데이터도 바꿔 끼워야 해서 보호하지 않아요 */
+function cardSec(key,title,view,edit,h=19){
+  const on=S.cardEdit===key;
+  return `<div class="white ${on?'editing':''}"><div class="sec-h"><h2 style="font-size:${h}px">${title}</h2>${on?'':`<button class="pencil" data-act="card-edit" data-v="${key}" aria-label="${title} 수정">${ICON.pencil}</button>`}</div>
+    ${on?`${edit}<div class="edit-btns"><button class="btn line" data-act="card-cancel">취소</button><button class="btn primary" data-act="card-save" data-v="${key}">저장</button></div>`:view}</div>`;
+}
+const pairEdit=(key,rows,ph)=>`<div class="pairs" data-key="${key}">${rows.map(([a,b])=>`<div class="pair"><input class="ed" value="${esc(a)}" placeholder="${ph[0]}"><input class="ed" value="${esc(b)}" placeholder="${ph[1]}"></div>`).join('')}</div><button class="add-row" data-act="card-row" data-v="${key}">+ 한 줄 추가</button>`;
+function vCard(){
+  const msg={family:`${famList()}에게 최신 돌봄 카드를 보냈어요.`};
+  const EN='<div class="empty-note">아직 비어 있어요. 연필을 눌러 적어 주세요.</div>';
+  const C=S.card;
+  return `<div class="scroll">
+    <div class="head"><button class="back" ${S.from==='child'?'data-act="open-child"':'data-act="tab" data-v="home"'} aria-label="뒤로">${ICON.back}</button><div><h1 style="font-size:24px">${esc(S.pt)} 님 돌봄 카드</h1><span class="small">${C.edited||(DEMO?'순자 님이 쓰고 찬우 님이 3일 전 수정':'가족 모두가 같이 보고 고칠 수 있어요')}</span></div></div>
+    <div class="paper">${cardSec('meds','꼭 드려야 할 약',
+      (C.meds.length?C.meds.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''),
+      pairEdit('meds',C.meds,['약 이름','시간'])+`<textarea class="ed" id="ed-medNote" rows="2" placeholder="약 보관 위치 등">${esc(C.medNote)}</textarea>`)}
+    ${cardSec('routine','하루 일과',
+      C.routine.length?`<div class="routine">${C.routine.map(([a,b])=>`<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`:EN,
+      pairEdit('routine',C.routine,['시간','할 일']))}
+    ${cardSec('calm','불안해하실 때',
+      C.calm?`<div style="font-size:17px;line-height:1.6;color:var(--ink2)">${esc(C.calm)}</div>`:EN,
+      `<textarea class="ed" id="ed-calm" rows="4">${esc(C.calm)}</textarea>`)}
+    ${S.cardEdit==='like'||S.cardEdit==='avoid'
+      ?cardSec(S.cardEdit,S.cardEdit==='like'?'좋아하세요':'피해 주세요','',`<textarea class="ed" id="ed-${S.cardEdit}" rows="2">${esc(C[S.cardEdit])}</textarea>`,17)
+      :`<div class="grid2">${cardSec('like','좋아하세요',(C.like?`<span style="font-size:16px">${esc(C.like)}</span>`:'<span class="empty-note">아직 없어요</span>'),'',17)}${cardSec('avoid','피해 주세요',(C.avoid?`<span style="font-size:16px">${esc(C.avoid)}</span>`:'<span class="empty-note">아직 없어요</span>'),'',17)}</div>`}
+    ${cardSec('contacts','연락처',
+      C.contacts.length?C.contacts.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN,
+      pairEdit('contacts',C.contacts,['이름·기관','전화번호']))}
+    </div>
+    ${S.shared?`<div class="status-msg" role="status">${msg[S.shared]}</div>`:''}
+    ${S.cardShare?vCardShare():''}
+  </div>
+  <div class="foot"><button class="btn primary" data-act="card-share-open">돌봄 카드 공유하기</button></div>`;
+}
+
+/* 돌봄 카드를 대신 돌봐 주실 분(요양보호사 등)에게 기간 한정 링크로 보내기
+   TODO(Supabase): 링크 코드·만료일을 서버에 저장하고, ?card=코드로 열면 그 가족 카드만 읽기 전용으로 보여 주세요. */
+function untilLabel(days){const d=new Date();d.setDate(d.getDate()+(+days)-1);return `${d.getMonth()+1}월 ${d.getDate()}일`;}
+function vCardShare(){const cs=S.cardShare;
+  return `<div class="white" style="border:2px solid var(--accent)"><h2 style="font-size:18px">돌봄 카드 공유하기</h2>
+    ${cs.link?`<div class="status-msg">${cs.until}까지 볼 수 있는 링크를 복사했어요. 문자나 카톡에 붙여 넣어 보내 주세요.</div>
+      <div class="acts">${navigator.share?'<button class="mini pri" data-act="card-share-send">다른 앱으로 보내기</button>':''}<button class="mini" data-act="card-share-copy">링크 다시 복사</button>${DEMO?'<button class="mini" data-act="demo-cardview">받는 분 화면 보기</button>':''}<button class="mini" data-act="card-share-close">닫기</button></div>`
+    :`<span class="small">가족은 이미 같은 카드를 보고 있어요. 요양보호사처럼 대신 돌봐 주실 분께 보낼 때 써요. 정해 둔 날이 지나면 링크가 닫혀요.</span>
+      <div style="font-size:15px;color:var(--sub)">얼마 동안 볼 수 있게 할까요?</div>
+      <div class="sugs">${[['1','오늘만'],['3','3일'],['7','7일']].map(([k,l])=>`<button class="sug ${cs.days===k?'on':''}" data-act="card-share-days" data-v="${k}">${l}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px"><button class="btn line" data-act="card-share-close">취소</button><button class="btn primary" data-act="card-share-make">링크 만들기</button></div>`}</div>`;}
+/* 링크를 받은 분이 보는 읽기 전용 돌봄 카드 */
+function vCardView(){const C=S.card,cs=S.cardShare;
+  const ro=(t,v)=>`<div class="white"><div class="sec-h"><h2 style="font-size:17px">${t}</h2></div>${v}</div>`;
+  const EN='<div class="empty-note">적힌 내용이 없어요</div>';
+  const contacts=C.contacts.length?C.contacts.map(([a,b])=>{const t=digits(b);return `<div class="li"><span>${esc(a)}</span>${!DEMO&&t.length>=7?`<a href="tel:${t}" style="color:var(--accent);font-weight:700">${esc(b)}</a>`:`<span>${esc(b)}</span>`}</div>`;}).join(''):EN;
+  return `<div class="scroll">
+    <div class="head">${DEMO?`<button class="back" data-act="cardview-close" aria-label="뒤로">${ICON.back}</button>`:''}<div><h1 style="font-size:24px">${S.pt?esc(S.pt)+' 님 ':''}돌봄 카드</h1><span class="small">${cs&&cs.until?cs.until+'까지 볼 수 있어요 · 읽기 전용':'읽기 전용'}</span></div></div>
+    <p class="family-banner"><span>${S.me?esc(S.me)+' 님 ':''}가족이 보낸 돌봄 카드예요. 돌보시는 동안 참고해 주세요.</span></p>
+    <div class="paper">${ro('꼭 드려야 할 약',(C.meds.length?C.meds.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''))}
+      ${ro('하루 일과',C.routine.length?`<div class="routine">${C.routine.map(([a,b])=>`<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`:EN)}
+      ${ro('불안해하실 때',C.calm?`<div style="font-size:17px;line-height:1.6;color:var(--ink2)">${esc(C.calm)}</div>`:EN)}
+      <div class="grid2">${ro('좋아하세요',C.like?`<span style="font-size:16px">${esc(C.like)}</span>`:EN)}${ro('피해 주세요',C.avoid?`<span style="font-size:16px">${esc(C.avoid)}</span>`:EN)}</div>
+      ${ro('연락처',contacts)}</div>
+  </div>
+  <div class="foot">${telBtn('btn primary',digits(S.mePhone),`${esc(S.me||'보호자')} 님께 전화`,'data-act="sos-call" data-v="carer-call"')}</div>`;}
+
+/* ───────── 화면: 초대 링크로 들어온 가족·돌봄 도우미 ───────── */
+const JOIN_REL={family:['아들','딸','며느리','사위','손주','그 밖의 가족'],helper:['사회복지사','요양보호사','이웃','그 밖의 도움']};
+function vJoin(){const J=S.jn;
+  return `<div class="ob"><div class="ob-body" id="obBody">
+    <div class="join-hero">${famMark('m3',{roof:true})}</div>
+    <h1 class="ob-q center">${S.me?esc(S.me)+' 님이<br>‘곁에’로 초대했어요':'‘곁에’ 가족방에<br>초대받았어요'}</h1>
+    <p class="ob-hint center">${S.me&&S.pt?esc(S.me)+' 님이 '+esc(S.pt)+' 님을 돌보고 계세요.<br>':''}함께 돌볼 수 있게 나를 알려 주세요.</p>
+    <label class="ob-label">어떻게 함께하세요?</label>
+    <div class="ob-chips">${[['family','가족이에요'],['helper','돌봄을 도와요']].map(([k,l])=>`<button class="ob-chip ${J.role===k?'on':''}" data-act="jn-role" data-v="${k}" aria-pressed="${J.role===k}">${J.role===k?`<span class="ck">${ICON.check}</span>`:''}${l}</button>`).join('')}</div>
+    ${J.role==='helper'?'<p class="ob-hint">사회복지사·요양보호사·이웃처럼 곁에서 돕는 분이에요. 가족과 같은 화면을 보고, 쉬는 날 신청도 함께 진행할 수 있어요.</p>':''}
+    <label class="ob-label" for="jn-name">내 이름</label>
+    <input class="ob-input" id="jn-name" value="${esc(J.name)}" placeholder="예: 김지수" autocomplete="name" aria-label="내 이름">
+    <label class="ob-label">${J.role==='helper'?'어떤 일을 하세요?':'어떤 사이세요?'}</label>
+    ${obChips(JOIN_REL[J.role],J.rel,'jn-rel')}
+    <label class="ob-label" for="jn-ph1">내 전화번호</label>
+    ${phoneBox('jn',J.phone)}
+    <p class="ob-hint">${esc(S.me||'돌보시는 분')} 님이 ‘도와주세요’를 누르면 이 번호로 바로 전화할 수 있어요.</p>
+    <button class="ob-person cons ${J.agree?'on':''}" data-act="jn-agree" aria-pressed="${J.agree}"><span class="tick">${J.agree?ICON.check:''}</span><span><b>(필수) 정보 이용에 동의해요</b><small>이 가족방 사람들만 내 이름과 번호를 봐요</small></span></button>
+    <div class="cons-warn">${ICON.warn}<div><b>곁에는 응급 서비스가 아니에요</b>위급할 때는 먼저 119에 전화해 주세요.</div></div>
+    <div style="height:6px"></div>
+  </div>
+  <div class="ob-foot"><button class="btn primary big" data-act="jn-done">함께하기</button>${DEMO?'<button class="ob-later" data-act="jn-cancel">시연 · 돌아가기</button>':''}</div></div>`;}
+
+/* ───────── 화면: 카카오톡 안에서 열렸을 때 ───────── */
+function vInapp(){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return `<div class="inapp" role="dialog" aria-labelledby="iaT">${famMark()}
+    <h1 id="iaT">카카오톡 안에서<br>열렸어요</h1>
+    <p>곁에를 바탕화면에 두고 앱처럼 쓰려면<br>인터넷 앱으로 열어 주세요.</p>
+    <a class="btn primary big" href="kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}">인터넷 앱으로 열기</a>
+    <div class="inapp-how"><b>버튼이 안 되면</b>${ios?'오른쪽 아래 <b>⋯</b> 를 누르고 <b>다른 브라우저로 열기</b>(Safari)를 골라 주세요.':'오른쪽 위 <b>⋮</b> 를 누르고 <b>다른 브라우저로 열기</b>를 골라 주세요.'}</div>
+    <button class="link-btn" data-act="inapp-skip">그냥 여기서 볼게요</button></div>`;}
+
+/* ───────── 화면: 홈 화면에 설치하기 (실사용 전용) ─────────
+   브라우저 탭에서 열면 보여요. 홈 화면 앱으로 열면 안 보여요. */
+function vInstall(){
+  const how=IS_IOS
+    ?`<ol><li>아래 <b>공유</b> 버튼(네모에 화살표)을 눌러요</li><li><b>홈 화면에 추가</b>를 골라요</li><li>홈 화면의 <b>곁에</b>를 눌러 다시 열어요</li></ol>`
+    :IS_SAMSUNG
+    ?`<ol><li>아래 <b>≡</b> 메뉴를 눌러요</li><li><b>현재 페이지 추가</b> → <b>홈 화면</b>을 골라요</li><li>홈 화면의 <b>곁에</b>를 눌러 다시 열어요</li></ol>`
+    :`<ol><li>오른쪽 위 <b>⋮</b> 메뉴를 눌러요</li><li><b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 골라요</li><li>홈 화면의 <b>곁에</b>를 눌러 다시 열어요</li></ol>`;
+  return `<div class="inapp" role="dialog" aria-labelledby="insT">${famMark()}
+    <h1 id="insT">먼저 홈 화면에<br>곁에를 놓아 주세요</h1>
+    <p>홈 화면 앱으로 열어야<br>가족 알림이 오고, 다음에 열어도 그대로예요.</p>
+    ${installPrompt?`<button class="btn primary big" data-act="install-prompt">홈 화면에 추가</button>`:''}
+    <div class="inapp-how"><b>${installPrompt?'버튼이 안 되면':'이렇게 해요'}</b>${how}</div>
+    <button class="link-btn" data-act="install-skip">그냥 여기서 볼게요</button></div>`;}
+
+/* 가족 연락처 관리 — '도와주세요'를 누르면 맨 위 사람에게 먼저 전화해요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요 */
+function vFamEdit(){const ns=Object.keys(FAM).sort((a,b)=>(b===S.sosFirst)-(a===S.sosFirst));
+  return `<div class="white" style="border:2px solid var(--accent);gap:6px"><h2 style="font-size:18px">‘도와주세요’ 때 전화할 가족</h2>
+    <span class="small">‘먼저 전화’ 표시된 가족에게 먼저 전화가 걸려요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요.</span>
+    ${ns.map(n=>{const first=(S.sosFirst||ns[0])===n;return `<div class="fe-row"><div class="fe-n">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}${first?'<span class="fe-first">먼저 전화</span>':''}</div>
+      <input class="add-input fe-ph" data-name="${esc(n)}" type="tel" inputmode="numeric" value="${esc(FAM[n].phone||'')}" placeholder="010-0000-0000" aria-label="${esc(n)} 전화번호">
+      ${first?'':`<button class="mini" style="align-self:flex-start" data-act="fam-first" data-v="${esc(n)}">이 사람에게 먼저 전화하기</button>`}</div>`;}).join('')}
+    <div class="fe-row"><div class="fe-n">+ 가족 연락처 더하기</div>
+      <input class="add-input" id="fe-name" value="${esc((S.fe||{}).name||'')}" placeholder="이름 (예: 김현우)" aria-label="이름">
+      <input class="add-input" id="fe-rel" value="${esc((S.fe||{}).rel||'')}" placeholder="관계 (예: 아들)" aria-label="관계">
+      <input class="add-input fe-new" id="fe-phone" type="tel" inputmode="numeric" value="${esc((S.fe||{}).phone||'')}" placeholder="010-0000-0000" aria-label="전화번호"></div>
+    <div style="display:flex;gap:8px"><button class="btn line" data-act="fam-edit-close">닫기</button><button class="btn primary" data-act="fam-save">저장</button></div></div>`;}
+/* 연락처 칸에 적던 내용을 화면을 다시 그리기 전에 붙잡아 둬요 */
+function captureFamEdit(){document.querySelectorAll('.fe-ph').forEach(el=>{const n=el.dataset.name;if(FAM[n])FAM[n].phone=el.value.trim();});
+  S.fe={name:(document.getElementById('fe-name')?.value||'').trim(),rel:(document.getElementById('fe-rel')?.value||'').trim(),phone:(document.getElementById('fe-phone')?.value||'').trim()};}
+const fmtPhone=v=>{const d=v.replace(/[^0-9]/g,'').slice(0,11);return d.length<4?d:d.length<8?d.slice(0,3)+'-'+d.slice(3):d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);};
+
+/* ───────── 화면: 가족 (새로 추가) ───────── */
+function vFamily(){
+  return `<div class="scroll">
+    <h1 style="font-size:26px">가족</h1>
+    <div class="white"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 돌봄 팀</h2>
+      <div class="small">링크를 받은 자녀는 앱을 설치하지 않아도 엄마 소식을 보고 안부를 전할 수 있어요.</div>
+      <div class="members">${Object.keys(FAM).length?Object.keys(FAM).map(n=>`<span class="member">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</span>`).join(''):'<span class="empty-note">아직 들어온 가족이 없어요</span>'}</div>
+      ${S.famEdit?vFamEdit():`<button class="link-btn" data-act="fam-edit">가족 연락처 관리 · ‘도와주세요’ 때 전화할 사람</button>`}
+      <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
+      <button class="btn line" data-act="invite-helper">돌봄을 돕는 분 초대하기</button>
+      <div class="small">사회복지사·요양보호사·이웃도 함께할 수 있어요. 쉬는 날 신청 진행을 가족이 같이 볼 수 있어요.</div></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>받은 안부</h2><span class="small">${S.cheers.length}번</span></div>
+      ${S.cheers.map(c=>`<div class="cheer ${S.freshCheer&&S.freshCheer.id===c.id?'fresh':''}">${av(c.name)}<div class="body">
+        <div class="hd"><b>${esc(FAM[c.name]?.rel||'')} ${esc(c.name)}</b><span>${whenOf(c)}</span></div>
+        ${c.voice?`<button class="play ${S.playing===c.id?'on':''}" data-act="play" data-v="${c.id}">${ICON.play}<span>목소리 ${c.voice}초</span><span class="pbar"><i></i></span></button>`:`<p>${esc(c.text)}</p>`}
+      </div></div>`).join('')||'<div class="empty-note">가족이 남긴 안부가 여기에 모여요.</div>'}
+    </div>
+    <div class="white"><h2 style="font-size:19px">보낸 소식</h2>
+      ${S.news.length?'':'<div class="empty-note">기분 버튼을 누르면 여기에 기록이 남아요.</div>'}${S.news.map(n=>`<div class="news"><i class="dot" style="background:${MSG[n.k].bg};border:1px solid rgba(0,0,0,.1)"></i>${esc(n.text)}<span>${whenOf(n)}</span></div>`).join('')}</div>
+    ${DEMO?'<button class="btn line" data-act="open-child">자녀에게 보이는 화면 보기</button>':''}
+    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">이 폰의 기록을 모두 지울까요?</b><span class="small">이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">지우고 처음부터</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
+  </div>`;
+}
+
+/* ───────── 화면: 자녀에게 보이는 화면 (원본 자녀 팀 홈 + 안부) ───────── */
+function vChild(){
+  const m=S.pick?MSG[S.pick]:MSG.tired;
+  const when=DEMO?(S.pick?ago(S.pickAt)||'방금':ago(S._seedAt||(S._seedAt=Date.now()-95*60000))):ago(S.pickAt)||'오늘'; /* 시연: 예시 '힘들어요'는 1시간 반 전에 보낸 것으로 */
+  const hint=S.pick==='ok'?'오늘은 괜찮다고 하셨어요. 안부 한마디 전해보세요.':S.pick==='help'?'엄마가 도움을 요청했어요. 지금 바로 전화해 주세요.':'이번 주 들어 두 번째 “힘듦”이에요. 엄마에게 쉬는 날을 권해보세요.';
+  const me=S.viewer, f=FAM[me], helper=f&&f.role==='helper', rq=S.restReq, rn=rq?rq.steps.filter(Boolean).length:0;
+  const banner=DEMO?`<p class="family-banner">${av(me,'sm')}<span>${f?esc(f.rel)+' ':''}${esc(josa(me))} ${helper?'돌봄 도우미로 ':''}초대 링크를 열었을 때 보이는 화면이에요</span></p>`
+    :helper?`<p class="family-banner">${av(me,'sm')}<span>돌봄 도우미로 함께하고 있어요. 진행 상황은 가족 모두가 같이 봐요.</span></p>`:'';
+  return `<div class="scroll">
+    ${DEMO||S.role==='carer'?`<div class="head"><button class="back" data-act="close-child" aria-label="돌아가기">${ICON.back}</button><span style="font-size:17px;font-weight:700">돌아가기</span></div>`:''}
+    ${banner}
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h1 style="font-size:26px">엄마·아빠 돌봄 팀</h1>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${Object.keys(FAM).map(n=>`<span class="chip ${n===me?'me':''}">${esc(n)}${n===me?' (나)':''}${FAM[n].role==='helper'?' · '+esc(FAM[n].rel):''}</span>`).join('')}<button class="chip" data-act="invite-helper">+ 돌봄 도우미 초대</button></div>
+    </div>
+    ${S.pick?`<div class="white">
+      <div class="small">엄마 오늘 상태 · ${when}</div>
+      <div style="display:flex;align-items:center;gap:12px"><span style="flex:none;width:44px;height:44px;border-radius:14px;background:${m.bg};color:${m.fg};display:flex;align-items:center;justify-content:center">${ICON[S.pick].replace('width="36" height="36"','width="26" height="26"')}</span><span style="font-size:21px;font-weight:800">${m.label}</span></div>
+      <div style="font-size:15px;line-height:1.5;color:var(--ink2)">${hint}</div>
+      ${S.pick==='help'?(S.sosAck?'<div class="status-msg">✓ 엄마에게 “확인했어요”를 보냈어요. 지금 전화해 주세요.</div>':'<div class="sos-wait">엄마가 가족의 확인을 기다리고 있어요</div>'):''}
+      <div style="display:flex;gap:8px">${S.pick==='tired'?'<button class="btn primary" style="font-size:15px;min-height:46px" data-act="child-rest">쉼 대신 신청하기</button>':''}${S.pick==='help'&&!S.sosAck?'<button class="btn primary" style="font-size:15px;min-height:46px;background:#C8321F" data-act="sos-ack">확인했어요</button>':''}${DEMO?`<button class="btn ${S.pick==='ok'||(S.pick==='help'&&S.sosAck)?'primary':'line'}" style="font-size:15px;min-height:46px">전화 걸기</button>`:digits(S.mePhone)?`<a class="btn ${S.pick==='ok'||(S.pick==='help'&&S.sosAck)?'primary':'line'}" style="font-size:15px;min-height:46px" href="tel:${digits(S.mePhone)}">전화 걸기</a>`:''}</div>
+    </div>`:DEMO?'':`<div class="white">
+      <div class="small">엄마 오늘 상태</div>
+      <div style="display:flex;align-items:center;gap:12px"><span style="flex:none;width:44px;height:44px;border-radius:14px;background:var(--chip);color:var(--sub);display:flex;align-items:center;justify-content:center">${ICON.clock}</span><span style="font-size:19px;font-weight:800">오늘 아직 소식이 없어요</span></div>
+      <div style="font-size:15px;line-height:1.5;color:var(--ink2)">바쁘시거나 깜빡하셨을 수 있어요. 먼저 안부 전화를 드려 보세요.</div>
+      ${digits(S.mePhone)?`<a class="btn line" style="font-size:15px;min-height:46px" href="tel:${digits(S.mePhone)}">전화 걸기</a>`:''}</div>`}
+
+    <div class="white" style="background:var(--warm);border-color:var(--warm-line)">
+      <h2 style="font-size:19px">엄마에게 안부 전하기</h2>
+      ${S.compose==='text'?`<textarea class="ed cheer-ta" id="cheerText" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
+        ${voiceBtn('cheerText','말로 남기기')}
+        <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn primary" style="font-size:16px" data-act="cheer-text-send">보내기</button></div>`
+      :S.compose==='voice'?`<div class="rec"><span class="rec-dot"></span><span class="rec-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="rec-t">녹음 중</span></div>
+        <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn primary" style="font-size:16px" data-act="cheer-voice">보내기</button></div>`
+      :`<div style="display:flex;gap:8px"><button class="btn primary" style="font-size:16px" data-act="compose" data-v="text">${ICON.card.replace('width="26" height="26"','width="20" height="20"')}글로 남기기</button>
+        ${DEMO?`<button class="btn line" style="font-size:16px" data-act="compose" data-v="voice">${ICON.mic}목소리로 남기기</button>`:''}</div>`}
+    </div>
+
+    ${DEMO?`<div style="background:#FBEFEC;border-radius:18px;padding:16px;display:flex;gap:12px;align-items:flex-start">${ICON.warn}
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:16px;font-weight:800;color:#6E2216">엄마 본인 정기검진이 밀렸어요</div><div style="font-size:14px;line-height:1.5;color:var(--ink2)">마지막 검진이 1년 반 전이에요. 검진 날 아빠를 맡아줄 사람을 정해 예약을 도와드리세요.</div></div></div>`:''}
+
+    ${rq?`<button class="white rest-go" data-act="child-rest"><span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px">엄마 쉬는 날 신청 · ${esc(rq.dateLabel)}</b><span class="small">${rn}/4</span></span>${progBar(rq)}
+      <span class="small">${rn>=4?'쉬는 날이 확정됐어요':(rq.by?esc(rq.by)+' 님이 진행 중 · ':'아직 맡은 사람이 없어요 · ')+`다음은 ‘${STEPS[rn].t}’`}</span><span style="font-size:15px;font-weight:700;color:var(--accent)">${rn>=4?'자세히 보기 ›':'눌러서 이어서 하기 ›'}</span></button>`
+      :`<button class="white rest-go" data-act="child-rest"><b style="font-size:18px">엄마 쉬는 날 신청하기</b>
+        <span class="small">${elig()==='yes'?'날짜를 고르면 신청 과정을 4단계로 안내해 드려요. 엄마는 쉬기만 하시면 돼요.':'가족휴가제를 쓰려면 먼저 장기요양 등급이 필요해요.'}</span>
+        <span style="font-size:15px;font-weight:700;color:var(--accent)">${elig()==='yes'?'신청 시작하기 ›':'등급 신청 방법 보기 ›'}</span></button>`}
+
+    ${(()=>{const ts=S.tasks.map((t,i)=>[t,i]).filter(([t])=>!t.gone);
+      return `<div class="white kid-tasks" style="gap:8px"><button data-act="kid-tasks" style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left"><span><b style="font-size:17px;display:block">엄마 할 일 ${ts.length}개</b><span class="small">약 시간·병원 일정을 대신 넣어 드릴 수 있어요</span></span><span style="font-size:15px;font-weight:700;color:var(--accent);flex:none">${S.kidTasks?'접기 ⌃':'관리 ›'}</span></button>
+        ${S.kidTasks?ts.map(([t,i])=>`<div class="li"><span>${esc(t.l)}<small>${t.date?mdOf(t.date)+' · ':''}${esc(t.s)}${t.r?' · '+esc(t.r):''}${t.alarm?' · 알림 '+t.alarm:''}</small></span><button class="mini" data-act="task-del" data-v="${i}">빼기</button></div>`).join('')+taskAddBox('+ 엄마 할 일 넣기'):''}</div>`;})()}
+
+    <div style="display:flex;flex-direction:column;gap:10px"><div class="cal-row"><h2 style="font-size:20px">이번 주 당번</h2><button class="cal-btn" data-act="cal-open">${ICON.cal}달력</button></div>
+      ${(()=>{const vis=S.slots.map((s,i)=>i).filter(i=>!S.slots[i].gone);return vis;})().map((i,n)=>{const s=S.slots[i];if(!S.slotsAll&&n>=3)return '';const mine=s.mine;const who=s.who?esc(s.who)+(s.who===me?' (나)':'')+' 담당':mine?esc(me)+' (나) 담당':'아직 담당자 없음';const open=!s.who&&!mine;const went=s.doneDay===dayKey(),canGo=!open&&(s.who||me)===me&&s.d===TD&&!went;
+        return `<div class="slot"><div class="d"><small>${esc(s.d)}</small><b>${esc(s.t)}</b></div><div class="w">${s.fromMom?'<span class="mom-tag">엄마 부탁</span>':''}<b>${esc(s.w)}</b>${went?`<span class="ok">✓ ${esc(s.who||me)} · 다녀왔어요</span>`:`<span style="color:${open?'#8E2F1F':'var(--ink2)'}">${who}</span>`}</div>${open?`<button class="claim" data-act="claim" data-v="${i}">내가 할게요</button>`:canGo?`<button class="claim line" data-act="slot-done" data-v="${i}">다녀왔어요</button>`:''}</div>`;}).join('')}
+      ${S.slots.some(x=>!x.gone)?'':'<div class="empty-note">아직 당번이 없어요. 아래에서 처음으로 넣어 보세요.</div>'}
+      ${S.slots.filter(x=>!x.gone).length>3?`<button class="more-btn" data-act="slots-all">${S.slotsAll?'접기 ⌃':`이번 주 당번 전체 보기 (${S.slots.filter(x=>!x.gone).length}) ⌄`}</button>`:''}
+      ${S.slotAdding?`<div class="white add-box">
+        <div style="font-size:17px;font-weight:700">어떤 일을 나눌까요?</div>
+        <div class="sugs">${SLOT_SUG.map(x=>`<button class="sug ${S.sd.w===x?'on':''}" data-act="sd" data-k="w" data-v="${x}">${x}</button>`).join('')}</div>
+        <input class="add-input" id="slotInput" placeholder="직접 쓰기 (예: 아빠 목욕 도와드리기)" value="${S.sd.w}" aria-label="당번 할 일 직접 쓰기">
+        <div style="font-size:15px;color:var(--sub)">무슨 요일에요?</div>
+        <div class="sugs">${DAYS.map(x=>`<button class="sug day ${S.sd.d===x?'on':''}" data-act="sd" data-k="d" data-v="${x}">${x}</button>`).join('')}</div>
+        <div class="sugs">${SLOT_TIMES.map(x=>`<button class="sug ${S.sd.t===x?'on':''}" data-act="sd" data-k="t" data-v="${x}">${x}</button>`).join('')}</div>
+        <div style="font-size:15px;color:var(--sub)">누가 맡을까요?</div>
+        <div class="sugs"><button class="sug ${S.sd.who==='me'?'on':''}" data-act="sd" data-k="who" data-v="me">내가 할게요</button><button class="sug ${S.sd.who==='open'?'on':''}" data-act="sd" data-k="who" data-v="open">비워두고 가족에게 묻기</button></div>
+        <div style="display:flex;gap:8px"><button class="btn line" data-act="slot-cancel">취소</button><button class="btn primary" data-act="slot-save">당번 추가하기</button></div>
+      </div>`:`<button class="add-link" data-act="slot-open">+ 당번 추가하기</button>`}
+    </div>
+    <button class="white" data-act="child-card" style="flex-direction:row;align-items:center;justify-content:space-between"><span><b style="display:block;font-size:16px">아빠 돌봄 카드</b><span class="small">약 · 일과 · 연락처${DEMO?' · 3일 전 수정':S.card.edited?' · '+esc(S.card.edited):''}</span></span>${ICON.chev}</button>
+    ${S.relink&&S.relink.show?`<div class="white" style="align-items:center;text-align:center;gap:8px">
+      <span class="small">엄마 폰 첫 화면에서<br>‘예전에 쓰던 가족방이 있어요’를 누르고<br>이 숫자를 넣어 주세요</span>
+      <b class="relink-code">${S.relink.code}</b><span class="small">10분 동안 쓸 수 있어요</span>
+      <button class="mini" data-act="relink-close">닫기</button></div>`
+    :`<button class="link-btn" data-act="relink-make">엄마 폰 다시 연결하기</button>`}
+    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">이 폰의 기록을 모두 지울까요?</b><span class="small">이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">지우고 처음부터</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
+  </div>`;
+}
+/* 가족방 다시 연결 — 폰을 바꾸거나 기록이 지워졌을 때 가족이 준 6자리 숫자로 복구
+   TODO(Supabase): relink-make에서 서버가 10분짜리 코드를 만들고, relink-go에서 코드를 확인해 이 기기를 그 가족방의 간병인으로 다시 연결하세요. */
+function vRelink(){
+  return `<div class="ob"><div class="ob-top"><button class="back" data-act="relink-back" aria-label="이전">${ICON.back}</button><span></span><span style="width:60px"></span></div>
+    <div class="ob-body" id="obBody">
+      <h1 class="ob-q">가족방 다시 연결</h1>
+      <p class="ob-hint">가족 화면에서 ‘엄마 폰 다시 연결하기’를 누르면 6자리 숫자가 나와요. 그 숫자를 넣어 주세요.</p>
+      <input class="ob-input code" id="rl-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(S.rlInput||'')}" placeholder="000000" aria-label="6자리 숫자">
+    </div>
+    <div class="ob-foot"><button class="btn primary big" data-act="relink-go">연결하기</button></div></div>`;}
+
+/* ───────── 시연 메뉴 ───────── */
+/* 달력 — 날짜를 정한 할 일, 쉬는 날, 이번 주 당번을 한 달로 보여 줘요 (할머니·가족 화면 같이 씀) */
+const isHosp=l=>/병원|진료|검진|치과|보건소|한의원/.test(l);
+function calEvents(iso){const kid=S.screen==='child',ev=[];
+  const q=S.restReq;if(q&&q.ts&&isoOf(new Date(q.ts))===iso){const n=q.steps.filter(Boolean).length;ev.push({k:'r',t:kid?'엄마 쉬는 날':'내 쉬는 날',s:`${KIND_SHORT[q.kind]} · ${n>=4?'확정됐어요':`신청 중이에요 (${n}/4)`}`});}
+  else if(!q&&S.rest.asked){const r=restDate();if(r&&r.ts&&isoOf(new Date(r.ts))===iso)ev.push({k:'r',t:kid?'엄마 쉬는 날':'내 쉬는 날',s:`${KIND_SHORT[S.rest.kind]} · 가족에게 신청을 부탁했어요`});}
+  S.tasks.forEach(t=>{if(t.date!==iso||(t.gone&&!t.ended))return;
+    ev.push({k:isHosp(t.l)?'h':'o',t:esc(t.l),s:[esc(t.s),t.ask==='open'?'맡을 가족 기다리는 중':t.ask?esc(josa(t.ask))+' 맡았어요':''].filter(Boolean).join(' · ')});});
+  const [y,m,d]=iso.split('-').map(Number),day=new Date(y,m-1,d),off=Math.round((day-startOfToday())/864e5);
+  if(off>=0&&off<7)S.slots.forEach(sl=>{if(sl.gone||sl.d!==KD[day.getDay()])return;ev.push({k:'o',t:esc(kid?sl.w:sl.w.replace(/엄마 /g,'').replace(/아빠/g,'영수 님')),s:`당번 · ${esc(sl.t)} · ${sl.who?esc(josa(sl.who))+' 맡았어요':'맡을 사람 찾는 중'}`});});
+  return ev;}
+function vCal(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+(S.calOff||0));
+  const y=b.getFullYear(),m=b.getMonth(),first=b.getDay(),days=new Date(y,m+1,0).getDate(),today=isoDay(0),sel=S.calSel||today;
+  let g=KD.map((x,i)=>`<span class="cdow ${i===0?'sun':i===6?'sat':''}">${x}</span>`).join('')+'<span></span>'.repeat(first);
+  for(let d=1;d<=days;d++){const iso=isoOf(new Date(y,m,d)),ev=calEvents(iso),wd=(first+d-1)%7;
+    g+=`<button class="cd ${wd===0?'sun':wd===6?'sat':''} ${iso===today?'today':''} ${iso===sel?'sel':''} ${ev.some(e=>e.k==='r')?'rest':''}" data-act="cal-day" data-v="${iso}" aria-label="${m+1}월 ${d}일${ev.length?', 일정 '+ev.length+'개':''}"><span class="n">${d}</span><span class="cdots">${[...new Set(ev.filter(e=>e.k!=='r').map(e=>e.k))].map(k=>`<i class="k-${k}"></i>`).join('')}</span></button>`;}
+  const list=calEvents(sel);
+  return `<div class="cal-h"><button class="cal-arr" data-act="cal-mon" data-v="-1" aria-label="지난달">‹</button><b>${y}년 ${m+1}월</b><button class="cal-arr" data-act="cal-mon" data-v="1" aria-label="다음 달">›</button></div>
+    <div class="cal-g">${g}</div>
+    <div class="cal-lg"><span><i class="k-r"></i>쉬는 날</span><span><i class="k-h"></i>병원·검진</span><span><i class="k-o"></i>그 밖의 일</span></div>
+    <b class="cal-dh">${mdOf(sel).replace('/','월 ').replace('(','일 (')}${sel===today?' · 오늘':''}</b>
+    ${list.length?list.map(e=>`<div class="cal-ev"><span class="bar k-${e.k}"></span><div><b>${e.t}</b>${e.s?`<span>${e.s}</span>`:''}</div></div>`).join(''):'<div class="empty-note">이날은 일정이 없어요.</div>'}
+    ${sel>=today?`<button class="add-link" data-act="cal-add" data-v="${sel}">+ 이날 일정 넣기</button>`:''}
+    <button class="btn line" data-act="sheet-close">닫기</button>`;}
+function vSheet(){
+  if(S.sheet==='cal')return vCal();
+  if(S.sheet!=='demo')return '';
+  const items=[
+    ['open-child','자녀에게 보이는 화면 보기','아들 찬우가 링크로 열었을 때 화면이에요. 여기서 엄마에게 안부를 전할 수 있어요.'],
+    ['demo-cheer','자녀 안부 받아 보기','가족 탭에 숫자가 뜨고 "보러 가기" 알림이 나와요.'],
+    ['demo-join','가족이 초대 링크를 열었을 때','가족이 직접 이름·관계·전화번호를 적고 들어와요.'],
+    ['demo-helper','돌봄 도우미로 들어올 때','사회복지사·이웃이 함께하는 화면이에요.'],
+    ['demo-inapp','카카오톡 안에서 링크를 열었을 때','인터넷 앱으로 열도록 안내하는 화면이에요.'],
+    ['demo-alarm','약 알림 받아 보기','시간이 된 할 일을 알려 주는 화면이에요.'],
+    ['demo-onboard','처음 시작 화면 보기','이름, 돌보는 분, 동의, 가족 초대, 사용법 안내를 다시 봐요.'],
+    ['demo-reset','처음 예시로 되돌리기','시연 전 상태로 돌아가요.']
+  ];
+  return `<h2>시연 메뉴</h2><p class="small">프로토타입을 둘러보기 위한 메뉴예요. 실제 앱에는 없어요.</p>
+    ${items.map(([a,t,d])=>`<button class="demo-item" data-act="${a}"><b>${t}</b><span>${d}</span></button>`).join('')}
+    <button class="btn line" data-act="sheet-close">닫기</button>`;
+}
+
+/* ───────── 렌더 ───────── */
+let toastTimer;
+function busy(msg,done,ms=1200){S._busy=msg;render();setTimeout(()=>{S._busy=null;done&&done();render();},ms);}
+let toastFade;
+function toast(msg,go){S._toastGo=go||null;S._toast=msg;S._toastNew=true;clearTimeout(toastTimer);clearTimeout(toastFade);
+  const stay=go?6000:3200; /* 안부 알림은 더 오래 */
+  toastTimer=setTimeout(()=>{const el=document.querySelector('.toast');if(el)el.classList.add('leaving');
+    toastFade=setTimeout(()=>{S._toast=null;S._toastGo=null;render();},900);},stay);}
+let lastView='';
+function render(){
+  const app=document.getElementById('app');
+  const keep=app.querySelector('.scroll')?.scrollTop||0, obKeep=document.getElementById('obBody')?.scrollTop||0;
+  const same=[S.screen,S.tab,S.from,S.ob].join('|')===lastView;
+  app.classList.toggle('still',same);
+  let body;
+  if(S.screen==='splash') body=vSplash();
+  else if(S.screen==='gathered') body=vGathered();
+  else if(S.screen==='onboard') body=vOnboard();
+  else if(S.screen==='child') body=vChild();
+  else if(S.screen==='join') body=vJoin();
+  else if(S.screen==='relink') body=vRelink();
+  else if(S.screen==='cardview') body=vCardView();
+  else body=({home:vHome,rest:vRest,card:vCard,family:vFamily})[S.tab]();
+  const tabs=[['home','오늘',ICON.home],['rest','쉼',ICON.moon],['card','돌봄 카드',ICON.card],['family','가족',ICON.fam]];
+  const nav=(S.screen||S.from==='child')?'':`<nav aria-label="주요 메뉴">${tabs.map(([k,l,i])=>`<button class="${S.tab===k?'on':''} ${S.tab===k&&S._tabChanged?'bump':''}" data-act="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}>${i}${l}${k==='family'&&S.unread?`<span class="nbadge" aria-label="새 안부 ${S.unread}개">${S.unread}</span>`:''}</button>`).join('')}</nav>`;
+  const sbar=`<div class="sbar"><span id="sbClock">${clockNow()}</span><span class="sb-ic">${ICON.signal}${ICON.wifi}${ICON.batt}</span></div>`;
+  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal'+(S._calNew?' sin':''):''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.sos&&S.screen===null?vSOS():'')+(S.helpAsk&&S.screen===null?vHelpAsk():'')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
+      <span class="pop-ic">${ICON.clock}</span>
+      <div id="popT" class="pop-t">오늘 아직 엄마 소식이 없어요</div>
+      <div class="pop-b">오후 2시까지 소식이 없으면 지수, 현우에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
+      <button class="btn primary" data-act="nonews-close">안부 전화 걸기</button>
+      <button class="btn line" data-act="nonews-close">닫기</button></div></div>`:'')+(S.install&&!S.inapp?vInstall():'')+(S.inapp?vInapp():'');
+  if(S.screen!=='onboard'){
+    const sub=(h,from,to)=>h.split(to).map(x=>x.split(from).join(to)).join(to); /* 실제 이름 속 글자는 그대로 두고 예시 이름만 바꿔요 */
+    if(S.pt&&S.pt!=='영수')html=sub(html,'영수',S.pt);
+    if(S.me&&S.me!=='순자')html=sub(html,'순자',S.me);
+    if(S.pRel==='아내')html=html.split('엄마').join('\u0000').split('아빠').join('엄마').split('\u0000').join('아빠');
+    if(S.pRel==='부모님'||S.pRel==='그 밖의 가족'){
+      const ME=S.me+' 님',PT=S.pt+' 님';
+      [['엄마·아빠 돌봄 팀','우리 가족 돌봄 팀'],['엄마에게 안부 전하기','가족에게 안부 전하기'],
+       ['엄마가',ME+'이'],['엄마에게',ME+'에게'],['엄마를',ME+'을'],['엄마,',ME+','],['엄마',ME],
+       ['아빠를',PT+'을'],['아빠는',PT+'은'],['아빠가',PT+'이'],['아빠',PT]]
+       .forEach(([a,b])=>{html=html.split(a).join(b);});
+    }
+  }
+  html=html.split('\u0001').join(''); /* esc()가 넣은 보호 표시 지우기 */
+  const shOld=app.querySelector('.sheet.cal'),shKeep=shOld?shOld.scrollTop:0;
+  app.innerHTML=html;
+  if(S.sheet==='cal'&&!S._calNew){const sh=app.querySelector('.sheet.cal');if(sh)sh.scrollTop=shKeep;}S._calNew=false;
+  if(S._scrollAdd){S._scrollAdd=false;setTimeout(()=>{const el=app.querySelector('.add-box');if(el)el.scrollIntoView({block:'center',behavior:'smooth'});},60);}
+  const vk=[S.screen,S.tab,S.from,S.ob].join('|');const sc=app.querySelector('.scroll');
+  const obb=document.getElementById('obBody');if(obb&&same)obb.scrollTop=obKeep;
+  if(sc){if(S._top){sc.scrollTop=0;sc.classList.add('enter');}else if(S._keep||vk===lastView)sc.scrollTop=keep;else sc.classList.add('enter');}S._keep=false;S._top=false;lastView=vk;
+  /* 한 번만 보여줄 움직임 플래그 정리 */
+  if(S.screen===null&&S.tab==='home'){S._comingSeen=true;if(S.freshCheer)S.freshCheer.anim=false;S.tasks.forEach(t=>delete t.justTaken);}
+  S._justPicked=false;S._justDone=null;S._tabChanged=false;S._toastNew=false;S._helpAskNew=false;if(S.sos){S.sos.shown=true;S.sos.ackShown=!!S.sosAck;}S._relChanged=false;
+  if(S.listening){const li=document.getElementById(S.listening);if(li)li.classList.add('listening');}
+  /* 시작 화면: 스크롤하면 가족이 다가옴 */
+  const ob=document.getElementById('obBody');
+  if(ob&&ob.classList.contains('ob0')){const mk=ob.querySelector('.fmark'),hint=document.getElementById('obHint');
+    const upd=()=>{const max=ob.scrollHeight-ob.clientHeight;const k=Math.min(1,ob.scrollTop/((max||1)*.8));const e=1-Math.pow(1-k,3);
+      mk.querySelector('.L').style.transform=`translateX(${-58*(1-e)}px)`;mk.querySelector('.R').style.transform=`translateX(${58*(1-e)}px)`;
+      mk.querySelector('.L').style.opacity=mk.querySelector('.R').style.opacity=.2+.8*e;
+      mk.querySelector('.C').style.transform=`scale(${1+.07*Math.sin(Math.PI*Math.max(0,Math.min(1,(e-.82)/.18)))})`;
+      if(hint)hint.style.opacity=Math.max(0,1-k*2.5);};
+    ob.addEventListener('scroll',upd);
+    /* 시작 화면에서 넘어올 때: 모여 있던 가족이 천천히 양옆으로 벌어지며 이어지게 (갑자기 훅 멀어지지 않게) */
+    if(S._obIntro){S._obIntro=false;const ps=['.L','.R','.C'].map(q=>mk.querySelector(q));
+      ps.forEach(el=>{el.style.transition='none';el.style.transform='none';el.style.opacity='1';});void mk.getBoundingClientRect();
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ps.forEach(el=>{el.style.transition='transform 1.3s cubic-bezier(.45,0,.2,1), opacity 1.3s ease';});upd();
+        setTimeout(()=>ps.forEach(el=>{el.style.transition='';}),1400);}));
+    }else upd();}
+}
+function receiveCheer(name,text,voice){
+  const _a=1;
+  const c={id:'c'+Date.now(),name,text,voice,when:'방금',at:Date.now()};
+  c.anim=true; S.cheers.unshift(c); S.freshCheer=c; S.unread=(S.unread||0)+1;
+}
+
+function saveDraft(key){
+  const box=document.querySelector(`.pairs[data-key="${key}"]`);
+  if(box)S.card[key]=[...box.querySelectorAll('.pair')].map(p=>[...p.querySelectorAll('input')].map(i=>i.value));
+  ['medNote','calm','like','avoid'].forEach(k=>{const el=document.getElementById('ed-'+k);if(el)S.card[k]=el.value;});
+}
+document.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(phoneInput(e.target))return;
+if(id==='ob-me')S.me=v||(DEMO?'순자':'');if(id==='ob-pt')S.pt=v||(DEMO?'영수':'');if(id==='ob-phone')S.mePhone=v;
+if(id==='cheerText')S.cheerDraft=v;
+if(e.target.classList.contains('fe-ph')||id==='fe-phone'){const f=fmtPhone(v);if(f!==v)e.target.value=f;}
+if(id==='rl-code'){S.rlInput=v.replace(/[^0-9]/g,'').slice(0,6);if(e.target.value!==S.rlInput)e.target.value=S.rlInput;}
+if(id==='jn-name')S.jn.name=v;if(id==='jn-phone')S.jn.phone=v;
+if(id==='orgInput'&&S.restReq){S.restReq.org=v;persist();}
+if(e.target.id==='slotInput'){S.sd.w=e.target.value;document.querySelectorAll('[data-act=sd][data-k=w]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.sd.w));}
+if(e.target.id==='draftInput'){S.draft=e.target.value;document.querySelectorAll('[data-act=draft]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.draft));}});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el)return;
+  const a=el.dataset.act, v=el.dataset.v;
+  switch(a){
+    case 'tab':if(S.tab!==v)S._tabChanged=true;S.tab=v;S.screen=null;S.from=null;if(v==='family'){S._readNow=S.unread;S.unread=0;S._toast=null;}break;
+    case 'help-no':S.helpAsk=false;S._keep=true;toast('보내지 않았어요');break;
+    case 'help-yes':S.helpAsk=false;S._keep=true;S.pick='help';S._justPicked=true;S.sosAckBy=null;
+      S.pickAt=Date.now();S.news.unshift({k:'help',text:`“${MSG.help.label}”를 보냈어요`,when:'방금',at:Date.now()});S.sos={step:0,at:Date.now()};S.sosAck=false;
+      setTimeout(()=>{if(S.sos&&!S.sosAck){S._keep=true;render();}},SOS_WAIT+300);break;
+    case 'pick':{
+      if(v==='help'){S.helpAsk=true;S._helpAskNew=true;S._keep=true;break;}
+      S.pick=v;S._keep=true;S._justPicked=true;
+      S.pickAt=Date.now();S.news.unshift({k:v,text:`“${MSG[v].label}”를 보냈어요`,when:'방금',at:Date.now()});
+      if(v==='help'){S.sos={step:0};S.sosAck=false;}
+      if(DEMO&&v!=='help') setTimeout(()=>{receiveCheer('찬우',v==='ok'?'엄마 오늘도 고마워요. 저녁에 전화드릴게요!':'엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('찬우가 안부를 보냈어요','family');render();},2600);
+      break;}
+    case 'sos-call':{S._keep=true;if(S.sos)S.sos.calling=v;const callee=sosCallee()||'가족';
+      toast(v==='119'?'(시연) 119에 전화를 걸어요':v==='nhis'?'(시연) 국민건강보험공단에 전화를 걸어요':v==='carer-call'?`(시연) ${S.me} 님께 전화를 걸어요`:`(시연) ${callee}에게 전화를 걸어요`);break;}
+    case 'grade-ask':{if(S.gradeAsked)break;S.tasks.push({l:'장기요양 등급 신청 돕기',s:`${S.pt} 님 · 공단 신청`,ask:'open'});const idx=S.tasks.length-1;S.slots.push({d:TD,t:'오늘',w:`${S.pt} 님 장기요양 등급 신청 돕기`,who:null,fromMom:true,taskIdx:idx});S.gradeAsked=true;S._keep=true;toast('가족에게 부탁했어요. 가족 할 일에 올라갔어요');break;}
+    case 'slots-all':S.slotsAll=!S.slotsAll;S._keep=true;break;
+    case 'sos-ack':S.sosAck=true;S.sosAckBy=S.viewer;S._keep=true;toast(`엄마 화면에 “${josa(S.viewer)} 확인했어요”가 떠요`);break;
+    case 'sos-close':S.sos=null;S._keep=true;break;
+    case 'sos-cancel':S.sos=null;S.pick=null;S._keep=true;toast('가족에게 “괜찮아졌어요”를 보냈어요');break;
+    case 'task':S.done[v]=!S.done[v];S._justDone=v;S._keep=true;break;
+    case 'add-open':S.adding=true;S.draft='';S.draftTime='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;break;
+    case 'alarm-done':{const i=S.alarmTask;S.alarmTask=null;if(i!=null){S.done[i]=true;S._justDone=i;}S._keep=true;toast('잘하셨어요');break;}
+    case 'alarm-later':{const t=S.tasks[S.alarmTask];if(t){t._snooze=Date.now()+600000;if(S.alarmSeen)delete S.alarmSeen[S.alarmTask];}S.alarmTask=null;S._keep=true;toast('10분 뒤에 다시 알려 드릴게요');break;}
+    case 'demo-alarm':{S.sheet=null;S.screen=null;S.tab='home';const i=S.tasks.findIndex(t=>t.alarm&&!t.gone);S.alarmTask=i<0?0:i;break;}
+    case 'draft-alarm':S.draftAlarm=!S.draftAlarm;S._keep=true;break;
+    case 'kid-tasks':S.kidTasks=!S.kidTasks;S.adding=false;S._keep=true;break;
+    case 'task-del':{const t=S.tasks[v];if(!t)break;t.gone=true;S.slots.forEach(sl=>{if(sl.taskIdx===+v)sl.gone=true;});S._keep=true;toast('엄마 할 일에서 뺐어요');break;}
+    case 'add-cancel':S.adding=false;S._keep=true;break;
+    case 'draft':S.draft=v;if(v==='약 먹기')S.draftRep='daily';S._keep=true;break;
+    case 'draft-rep':S.draftRep=v;if(v==='weekly'&&!S.draftDays.length)S.draftDays=[TD];S._keep=true;break;
+    case 'draft-day':S.draftDays=S.draftDays.includes(v)?S.draftDays.filter(x=>x!==v):[...S.draftDays,v].sort((a,b)=>WEEK.indexOf(a)-WEEK.indexOf(b));S._keep=true;break;
+    case 'draft-time':S.draftTime=S.draftTime===v?'':v;S._keep=true;break;
+    case 'add-save':{const t=(S.draft||'').trim();if(!t){toast('할 일을 골라 주세요');S._keep=true;break;}
+      if(S.draftRep==='weekly'&&!S.draftDays.length){toast('요일을 골라 주세요');S._keep=true;break;}
+      if(S.draftRep==='date'){const dv=S.draftDate||(document.getElementById('draftDateIn')||{}).value;if(!dv){toast('날짜를 골라 주세요');S._keep=true;break;}
+        S.tasks.push(Object.assign({l:t,s:S.draftTime||'',r:'',date:dv},S.draftTime&&S.draftAlarm?{alarm:TIME_AT[S.draftTime]}:{}));S.adding=false;S._keep=true;
+        toast(dv===isoDay(0)?'오늘 할 일에 넣었어요':`${mdOf(dv)} 일정으로 넣었어요. 달력에서 볼 수 있어요`);break;}
+      const rep=S.draftRep==='daily'?'매일':S.draftRep==='weekly'?'매주 '+S.draftDays.join('·'):'';
+      S.tasks.push(Object.assign({l:t,s:S.draftTime||'오늘 안에',r:rep},S.draftTime&&S.draftAlarm?{alarm:TIME_AT[S.draftTime]}:{}));S.adding=false;S._keep=true;
+      toast(rep?rep+' 할 일로 넣었어요. 다시 넣지 않아도 돼요':'오늘 할 일에 넣었어요');break;}
+    case 'kind':S.rest.kind=+v;S.rest.sent=false;S._keep=true;break;
+    case 'date-pick':{const el=document.getElementById('restDateIn');let ok=false;
+      try{if(el&&el.showPicker){el.hidden=false;el.showPicker();ok=true;}}catch(_){}
+      if(!ok){S.rest.showDateIn=true;S._keep=true;break;}return;}
+    case 'date':S.rest.date=+v;S.rest.showDateIn=false;S.rest.sent=false;S.rest.asked=false;S._keep=true;break;
+    case 'rest-send':
+    case 'rest-start':{const kid=S.from==='child';
+      if(!S.restReq)S.restReq={dateLabel:restDate().d,ts:restDate().ts,kind:S.rest.kind,by:kid?S.viewer:S.me,steps:[null,null,null,null],org:'',self:!kid};
+      else if(!S.restReq.by)S.restReq.by=kid?S.viewer:S.me;
+      S.restStepsOpen=true;S._top=true;toast('신청을 시작했어요. 단계를 하나씩 마쳐 주세요');break;}
+    case 'rest-steps-close':S.restStepsOpen=false;S._top=true;break;
+    case 'rest-steps-open':S.restStepsOpen=true;S._top=true;break;
+    case 'rest-cancel':if(S.restReq&&S.restReq.self){S.restReq=null;S.restStepsOpen=false;S._top=true;toast('신청을 그만뒀어요. 언제든 다시 할 수 있어요');}break;
+    case 'step-done':{const q=S.restReq;if(!q)break;const i=+v,who=S.from==='child'?S.viewer:S.me;
+      q.steps[i]=who;if(!q.by)q.by=who;
+      if(q.taskIdx!==undefined&&S.tasks[q.taskIdx]&&S.tasks[q.taskIdx].ask==='open'&&S.from==='child'){S.tasks[q.taskIdx].ask=who;S.tasks[q.taskIdx].justTaken=true;const sl=S.slots.find(x=>x.taskIdx===q.taskIdx);if(sl){sl.who=who;sl.mine=true;}}
+      if(i===3){S.restUsed=Math.min(12,S.restUsed+1);toast(`${q.dateLabel} 쉬는 날이 잡혔어요. 엄마 화면에도 바로 떠요`);
+        if(S.from==='child'){S.screen='child';S.from=null;}else S._top=true;break;} /* 다 마치면 원래 화면으로 */
+      toast(`‘${STEPS[i].t}’ 마쳤어요. 가족 모두에게 보여요`);
+      S._keep=true;break;}
+    case 'step-undo':{const q=S.restReq;if(!q)break;const i=+v;if(i===3&&q.steps[3])S.restUsed=Math.max(0,S.restUsed-1);q.steps[i]=null;S._keep=true;break;}
+    case 'rest-ask':{if(S.rest.asked)break;const k=['시설에서 하룻밤','집으로 요양보호사'][S.rest.kind];
+      S.tasks.push({l:`쉬는 날 신청 (${restDate().d})`,s:k,ask:'open'});const idx=S.tasks.length-1;
+      S.slots.push({d:TD,t:'오늘',w:`엄마 쉬는 날 신청 · ${restDate().d} ${k}`,who:null,fromMom:true,taskIdx:idx});
+      const order=WEEK_FROM_TODAY;S.slots.sort((a,b)=>order.indexOf(a.d)-order.indexOf(b.d));
+      S.rest.asked=true;S.rest.askIdx=idx;S.rest.sent=false;
+      S.restReq={dateLabel:restDate().d,ts:restDate().ts,kind:S.rest.kind,by:null,steps:[null,null,null,null],org:'',taskIdx:idx,self:false};
+      S._keep=true;toast('가족에게 부탁했어요. 가족 할 일에 올라갔어요');break;}
+    case 'share':S._keep=true;busy(v==='family'?'가족에게 보내는 중이에요':'링크를 만드는 중이에요',()=>{S.shared=v;S._keep=true;});return;
+    case 'card-edit':S.cardEdit=v;S._keep=true;break;
+    case 'card-cancel':S.cardEdit=null;S._keep=true;break;
+    case 'card-row':{saveDraft(v);S.card[v].push(['','']);S._keep=true;break;}
+    case 'card-save':{saveDraft(v);const C=S.card;
+      if(Array.isArray(C[v]))C[v]=C[v].filter(([a,b])=>a.trim()||b.trim());
+      S.cardEdit=null;C.edited=(S.from==='child'?S.viewer:S.me)+' 님이 방금 수정했어요';S._keep=true;toast('저장했어요. 가족에게도 바로 보여요');break;}
+    case 'invite':if(!shareOr('곁에',inviteMsg('family'),inviteLink('family')))toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S._keep=true;break;
+    case 'help-invite':S.helpAsk=false;S.pick=null;S.tab='family';S.screen=null;S._top=true;break;
+    case 'invite-helper':copyText(inviteLink('helper'));toast('돌봄 도우미 초대 링크를 복사했어요');S._keep=true;break;
+    case 'card-share-open':S.cardShare={days:'3'};S._keep=true;break;
+    case 'card-share-days':S.cardShare.days=v;S._keep=true;break;
+    case 'card-share-make':{const cs=S.cardShare;cs.until=untilLabel(cs.days);cs.link=`${baseUrl()}?card=${rid()}${modeQ()}`;copyText(cs.link);S._keep=true;toast(`${cs.until}까지 볼 수 있는 링크를 복사했어요`);break;}
+    case 'card-share-copy':copyText(S.cardShare.link);S._keep=true;toast('링크를 다시 복사했어요');break;
+    case 'card-share-send':shareOr('곁에 돌봄 카드',`${S.pt} 님 돌봄 카드예요. ${S.cardShare.until}까지 볼 수 있어요.`,S.cardShare.link);S._keep=true;break;
+    case 'card-share-close':S.cardShare=null;S._keep=true;break;
+    case 'demo-cardview':S.screen='cardview';break;
+    case 'cardview-close':S.screen=null;S.tab='card';break;
+    case 'inapp-skip':S.inapp=false;S._keep=true;break;
+    case 'install-skip':S.install=false;S._keep=true;try{sessionStorage.setItem(INSTALL_SKIP_KEY,'1');}catch(_){}break;
+    case 'install-prompt':{const p=installPrompt;installPrompt=null;S._keep=true;if(p){p.prompt();p.userChoice.then(r=>{if(r.outcome==='accepted'){S.install=false;toast('홈 화면에 넣었어요. 홈 화면의 곁에로 열어 주세요');}render();});}break;}
+    case 'jn-role':S.jn.role=v;S.jn.rel='';S._keep=true;break;
+    case 'jn-rel':S.jn.rel=v;S._keep=true;break;
+    case 'jn-agree':S.jn.agree=!S.jn.agree;S._keep=true;break;
+    case 'jn-cancel':S.screen=null;S.tab='home';break;
+    case 'jn-done':{const J=S.jn,name=(J.name||'').trim();
+      const miss=!name?'이름을 적어 주세요':!J.rel?(J.role==='helper'?'하시는 일을 골라 주세요':'어떤 사이인지 골라 주세요'):digits(J.phone).length!==11?'전화번호 8자리를 모두 넣어 주세요':!J.agree?'필수 동의를 눌러 주세요':'';
+      if(miss){toast(miss);S._keep=true;break;}
+      const used=Object.values(FAM).map(x=>x.c),c=['m','j','h'].find(x=>!used.includes(x))||['m','j','h'][Object.keys(FAM).length%3];
+      FAM[name]={rel:J.rel,c:FAM[name]?.c||c,phone:J.phone.trim(),role:J.role};
+      S.viewer=name;S.role=J.role;S.obDone=true;S.screen='child';S.from=null;
+      toast(`${name} 님, 반가워요. 함께 돌봐요`);break;}
+    case 'demo-join':
+    case 'demo-helper':S.sheet=null;S.jn={role:a==='demo-helper'?'helper':'family',name:'',rel:'',phone:'',agree:false};S.screen='join';break;
+    case 'demo-inapp':S.sheet=null;S.inapp=true;break;
+    case 'play':S.playing=v;setTimeout(()=>{S.playing=null;render();},3100);S._keep=true;break;
+    case 'open-child':if(S.screen!=='child'&&S.from!=='child')S.noNews=true;S.screen='child';S.from=null;S.sheet=null;S.compose=false;break;
+    case 'nonews-close':S.noNews=false;S._keep=true;break;
+    case 'close-child':S.screen=null;S.tab='home';break;
+    case 'compose':S.compose=v;S.cheerDraft='';S._keep=true;break;
+    case 'compose-close':stopVoice();S.compose=false;S._keep=true;break;
+    case 'cheer-text-send':{const t=(document.getElementById('cheerText')?.value||'').trim();if(!t){toast('보낼 말을 적어 주세요');S._keep=true;break;}S._keep=true;busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,t);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;}
+    case 'cheer-send':S._keep=true;busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,v);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;
+    case 'cheer-voice':S._keep=true;busy('목소리 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,null,7);S.compose=false;S._keep=true;toast('목소리 안부를 보냈어요 (시연)');});return;
+    case 'fam-edit':S.famEdit=true;S._keep=true;break;
+    case 'fam-edit-close':S.famEdit=false;S.fe=null;S._keep=true;break;
+    case 'fam-first':captureFamEdit();S.sosFirst=v;S._keep=true;toast(`‘도와주세요’ 때 ${v}에게 먼저 전화해요`);break;
+    case 'fam-save':{captureFamEdit();const nm=S.fe.name,rl=S.fe.rel,ph=S.fe.phone;
+      if(nm||ph){if(!nm||digits(ph).length<10){toast('더할 가족의 이름과 전화번호를 모두 적어 주세요');S._keep=true;break;}
+        const used=Object.values(FAM).map(x=>x.c);FAM[nm]={rel:rl||'가족',c:['m','j','h'].find(x=>!used.includes(x))||'h',phone:ph,role:'family',appless:true};}
+      S.famEdit=false;S.fe=null;S._keep=true;toast('연락처를 저장했어요');break;}
+    case 'slot-done':{const sl=S.slots[v];if(!sl)break;sl.doneDay=dayKey();if(sl.taskIdx!==undefined)S.done[sl.taskIdx]=true;
+      S._keep=true;toast(`고마워요. 엄마 화면에 “${josa(S.viewer)} 다녀갔어요”가 떠요`);break;}
+    case 'claim':{const sl=S.slots[v];sl.mine=true;sl.who=S.viewer;if(sl.taskIdx!==undefined){S.tasks[sl.taskIdx].ask=S.viewer;S.tasks[sl.taskIdx].justTaken=true;}
+      if(S.restReq&&S.restReq.taskIdx!==undefined&&S.restReq.taskIdx===sl.taskIdx&&!S.restReq.by)S.restReq.by=S.viewer;
+      S._keep=true;toast(sl.fromMom?`맡았어요. 엄마 화면에 “${josa(S.viewer)} 맡았어요”가 떠요`:'당번을 맡았어요');break;}
+    case 'ask':{const t=S.tasks[v];t.ask='open';
+      S.slots.push({d:TD,t:'오늘',w:t.l,who:null,fromMom:true,taskIdx:+v});
+      const order=WEEK_FROM_TODAY;S.slots.sort((a,b)=>order.indexOf(a.d)-order.indexOf(b.d));
+      S._keep=true;toast(`${famList()}에게 부탁했어요`);break;}
+    case 'slot-open':S.slotAdding=true;S.sd={w:'',d:'',t:'',who:'me'};S._keep=true;break;
+    case 'slot-cancel':S.slotAdding=false;S._keep=true;break;
+    case 'sd':S.sd[el.dataset.k]=v;S._keep=true;break;
+    case 'slot-save':{const w=(S.sd.w||'').trim();
+      if(!w||!S.sd.d){toast(!w?'할 일을 골라 주세요':'요일을 골라 주세요');S._keep=true;break;}
+      S.slots.push({d:S.sd.d,t:S.sd.t||'시간 미정',w,who:S.sd.who==='me'?S.viewer:null,mine:S.sd.who==='me'});
+      const order=WEEK_FROM_TODAY;S.slots.sort((a,b)=>order.indexOf(a.d)-order.indexOf(b.d));
+      S.slotAdding=false;S._keep=true;toast(S.sd.who==='me'?'당번에 넣었어요':`${famList(S.viewer)}에게 맡을 사람을 물어봤어요`);break;}
+    case 'child-rest':S.screen=null;S.tab='rest';S.from='child';break;
+    case 'child-card':S.screen=null;S.tab='card';S.from='child';break;
+    case 'sheet-demo':S.sheet='demo';S._keep=true;break;
+    case 'sheet-close':S.sheet=null;S._keep=true;break;
+    case 'cal-open':S.sheet='cal';S.calOff=0;S.calSel=isoDay(0);S._calNew=true;S._keep=true;break;
+    case 'cal-mon':{S.calOff=(S.calOff||0)+(+v);const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+S.calOff);S.calSel=S.calOff===0?isoDay(0):isoOf(b);S._keep=true;break;}
+    case 'cal-day':S.calSel=v;S._keep=true;break;
+    case 'cal-add':S.sheet=null;S.adding=true;S.draft='';S.draftTime='';S.draftRep='date';S.draftDays=[];S.draftAlarm=false;S.draftDate=v;if(S.screen==='child')S.kidTasks=true;S._keep=true;S._scrollAdd=true;break;
+    case 'demo-cheer':S.sheet=null;S.tab='home';S.screen=null;receiveCheer('지수','엄마, 오늘 날씨 좋아요. 아빠 센터 가 계신 동안 잠깐 산책 다녀오세요!');toast('지수가 안부를 보냈어요','family');break;
+    case 'reset-ask':S.resetAsk=true;S._keep=true;break;
+    case 'reset-no':S.resetAsk=false;S._keep=true;break;
+    case 'reset-yes':clearProfile();setFam({});S=blank();try{history.replaceState(null,'',location.pathname+'?live');}catch(_){}startSplash();return;
+    case 'demo-reset':clearProfile();setFam(FAM_DEMO);S=example();startSplash();return;
+    case 'ob-next':{const st=S.ob;stopVoice();
+      const miss=st===1&&!S.me.trim()?'이름을 적어 주세요':st===1&&S.mePhone&&digits(S.mePhone).length!==11?'전화번호 8자리를 모두 넣어 주세요':st===2&&!S.pRel?'누구를 돌보시는지 골라 주세요':st===2&&!S.pt.trim()?'돌보시는 분 성함을 적어 주세요':st===3&&!S.grade?'등급을 골라 주세요. 모르시면 ‘잘 몰라요’를 눌러 주세요':st===4&&!S.consent.req?'필수 동의를 눌러 주세요':'';
+      if(miss){toast(miss);S._keep=true;break;}
+      S.ob=Math.min(6,S.ob+1);break;}
+    case 'ob-cons':S.consent[v]=!S.consent[v];S._keep=true;break;
+    case 'voice':startVoice(v);return;
+    case 'relink-open':stopVoice();S.screen='relink';S.rlInput='';break;
+    case 'relink-back':S.screen='onboard';S.ob=0;break;
+    case 'relink-make':S.relink={code:String(Math.floor(100000+Math.random()*900000)),until:Date.now()+600000,show:true};S._keep=true;break;
+    case 'relink-close':if(S.relink)S.relink.show=false;S._keep=true;break;
+    case 'relink-go':{const c=S.rlInput||'';
+      if(c.length!==6){toast('6자리 숫자를 넣어 주세요');S._keep=true;break;}
+      const ok=DEMO||(S.relink&&S.relink.code===c&&Date.now()<S.relink.until);
+      if(!ok){toast('숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');S._keep=true;break;}
+      S.obDone=true;S.role='carer';S.screen=null;S.tab='home';saveProfile();toast('가족방에 다시 연결됐어요');break;}
+    case 'ob-share':if(!shareOr('곁에',inviteMsg('family'),inviteLink('family')))toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S.screen='gathered';setTimeout(()=>{if(S.screen==='gathered'){S.screen='onboard';S.ob=6;render();}},3000);break;
+    case 'ob-invite':copyText(inviteLink('family'));toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S.screen='gathered';setTimeout(()=>{if(S.screen==='gathered'){S.screen='onboard';S.ob=6;render();}},3000);break;
+    case 'ob-prev':S.ob=Math.max(0,S.ob-1);break;
+    case 'ob-done':{const g=S.obGuideOnly;
+      if(!DEMO&&!g&&(!S.me.trim()||!S.pt.trim()||!S.consent.req)){S.ob=!S.me.trim()?1:!S.pt.trim()?2:4;toast('빠진 내용이 있어요');break;}
+      S.obDone=true;S.role='carer';if(!DEMO){rollDay();try{if(S.consent.push&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(_){}}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);break;}
+    case 'ob-rel':if(S.pRel!==v)S._relChanged=true;S.pRel=v;break;
+    case 'ob-need':S.needs=S.needs.includes(v)?S.needs.filter(x=>x!==v):[...S.needs,v];break;
+    case 'ob-grade':S.grade=v;break;
+    case 'ob-inv':S.invite[v]=!S.invite[v];break;
+    case 'guide':S.screen='onboard';S.ob=6;S.obGuideOnly=true;break;
+    case 'demo-onboard':S.sheet=null;startSplash();return;
+  }
+  persist();
+  render();
+});
+function startSplash(){S.screen='splash';S.ob=0;S.obGuideOnly=false;render();setTimeout(()=>{if(S.screen==='splash'){S.screen='onboard';S._obIntro=true;render();}},2900);}
+/* ───────── 저장소 ─────────
+   지금은 이 폰 안(localStorage)에만 저장해요.
+   TODO(Supabase): Store.load / Store.save를 가족방(room_state) 불러오기·저장으로 바꾸고,
+   실시간 구독으로 다른 가족의 변경을 받으면 S를 갱신한 뒤 render()를 불러 주세요. 화면 코드는 바꿀 필요가 없어요. */
+const PKEY='gyeote_profile_v1';
+const KEEP=['alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy'];
+const Store={
+  key:'gyeote_live_v1',
+  load(){try{return JSON.parse(localStorage.getItem(this.key)||'null');}catch(_){return null;}},
+  save(){try{const o={fam:FAM};KEEP.forEach(k=>o[k]=S[k]);localStorage.setItem(this.key,JSON.stringify(o));}catch(_){}},
+  clear(){try{localStorage.removeItem(this.key);}catch(_){}}
+};
+/* ───────── 날이 바뀌면 (실사용 모드) ─────────
+   기분·체크 비우기 · 지난 일회성 할 일과 당번 정리 · 지난 쉬는 날 신청 정리 · 해가 바뀌면 남은 쉼 12일로 */
+function refreshDates(){NOW=new Date();TD=KD[NOW.getDay()];WEEK_FROM_TODAY=[0,1,2,3,4,5,6].map(i=>KD[(NOW.getDay()+i)%7]).join('');
+  TODAY_LABEL=`${NOW.getMonth()+1}월 ${NOW.getDate()}일 ${TD}요일`;DATES=[dayAfter(1),dayAfter(2),dayAfter(3),dayAfter(4)];}
+function rollDay(){
+  if(DEMO)return false;const k=dayKey();if(S.day===k)return false;
+  const first=!S.day;S.day=k;refreshDates();
+  const y=new Date().getFullYear();if(S.restYear&&S.restYear!==y)S.restUsed=0;S.restYear=y;
+  if(first)return true;
+  S.pick=null;S.pickAt=null;S.sos=null;S.sosAck=false;S.sosAckBy=null;S.helpAsk=false;
+  S.tasks.forEach((t,i)=>{if(t.gone)return;if(t.date){if(t.date<isoDay(0)){t.gone=true;t.ended=true;}return;}if(t.r||t.self)return;if(S.done[i]||(t.ask&&t.ask!=='open'))t.gone=true;});
+  S.done={};
+  S.slots.forEach(sl=>{if(sl.taskIdx===undefined||sl.gone)return;const t=S.tasks[sl.taskIdx];if(!t||t.gone)sl.gone=true;else sl.d=TD;});
+  const q=S.restReq;if(q&&q.ts&&startOfToday()>q.ts){if(q.taskIdx!==undefined&&S.tasks[q.taskIdx])S.tasks[q.taskIdx].gone=true;
+    S.slots.forEach(sl=>{if(sl.taskIdx!==undefined&&sl.taskIdx===q.taskIdx)sl.gone=true;});S.restReq=null;S.rest.asked=false;}
+  S.news=S.news.slice(0,30);S.cheers=S.cheers.slice(0,30);
+  return true;}
+/* 시간이 된 할 일 알려 주기 — 앱이 열려 있으면 화면 안내, 알림을 허용했다면 폰 알림도
+   TODO(PWA·서버): 앱이 닫혀 있어도 오도록 서버(또는 서비스 워커)에서 예약 알림을 보내 주세요. */
+const hm=t=>{const [h,m]=String(t).split(':').map(Number);const x=new Date();x.setHours(h,m||0,0,0);return x.getTime();};
+function checkAlarms(){
+  if(S.role!=='carer'||S.screen!==null||S.alarmTask!=null||S.sos||S.helpAsk)return false;
+  const k=dayKey(),now=Date.now();S.alarmSeen=S.alarmSeen||{};
+  const i=S.tasks.findIndex((t,j)=>t.alarm&&!t.gone&&showsToday(t)&&!S.done[j]&&S.alarmSeen[j]!==k&&now>=hm(t.alarm)&&now<hm(t.alarm)+3*3600000&&!(t._snooze&&now<t._snooze));
+  if(i<0)return false;S.alarmTask=i;S.alarmSeen[i]=k;
+  try{if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.controller)
+    navigator.serviceWorker.ready.then(r=>r.showNotification('곁에',{body:`${S.tasks[i].l} 시간이에요`,tag:'gyeote-task-'+i}));}catch(_){}
+  return true;}
+function vAlarm(){const t=S.tasks[S.alarmTask];if(!t)return '';const med=/약/.test(t.l);
+  return `<div class="hask-scrim hin"><div class="hask alarm" role="alertdialog" aria-labelledby="alT">
+    <span class="hask-ic" aria-hidden="true"><span class="hask-ph">${ICON.clock}</span></span>
+    <h2 id="alT">${med?'약 드실 시간이에요':'할 일 시간이에요'}</h2>
+    <p><b style="font-size:19px;color:var(--ink)">${esc(t.l)}</b><br>${esc(t.s)}</p>
+    <button class="hask-yes" data-act="alarm-done">다 했어요</button>
+    <button class="hask-no" data-act="alarm-later">10분 뒤에 다시 알려 주세요</button>
+  </div></div>`;}
+/* 화면 위 시계 — 지금 시각 (안드로이드처럼 4:34) */
+function clockNow(){const d=new Date();return `${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`;}
+setInterval(()=>{const el=document.getElementById('sbClock');if(el)el.textContent=clockNow();},5000);
+function dayTick(){if(!DEMO&&rollDay()){Store.save();render();return;}
+  if(!DEMO&&checkAlarms()){render();return;}
+  /* '12분 전' 같은 시간 표시만 새로 고침 — 무언가 입력 중이거나 창이 떠 있으면 건드리지 않아요 */
+  const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName||'');
+  if(!typing&&!S.sheet&&!S.sos&&!S.famEdit&&((S.screen===null&&S.tab==='home')||S.screen==='child')&&!S.adding&&!S.slotAdding&&!S.compose&&!S.cardEdit&&!S.helpAsk)render();}
+let persistT;
+function persist(){if(DEMO||!S.obDone)return;clearTimeout(persistT);persistT=setTimeout(()=>Store.save(),300);}
+function saveProfile(){if(!DEMO){Store.save();return;}try{localStorage.setItem(PKEY,JSON.stringify({me:S.me,pt:S.pt,pRel:S.pRel,needs:S.needs,grade:S.grade,mePhone:S.mePhone,done:true}));}catch(_){}}
+function clearProfile(){try{localStorage.removeItem(PKEY);}catch(_){}if(!DEMO)Store.clear();}
+function boot(){
+  if(!DEMO){document.body.classList.add('live');document.title='곁에';}
+  if(DEMO){setFam(FAM_DEMO);S=example();}
+  else{setFam({});S=blank();const d=Store.load();if(d){setFam(d.fam);KEEP.forEach(k=>{if(d[k]!==undefined)S[k]=d[k];});}}
+  if(IN_KAKAO)S.inapp=true;
+  /* 실사용 + 브라우저 탭 → 설치 안내. 카톡 안이면 '인터넷 앱으로 열기'가 먼저. 돌봄 카드 링크(?card=)는 설치 없이 봐요 */
+  if(!DEMO&&!STANDALONE&&!CARD_CODE){let skip=false;try{skip=sessionStorage.getItem(INSTALL_SKIP_KEY)==='1';}catch(_){}if(!skip)S.install=true;}
+  if(!DEMO&&S.obDone){rollDay();Store.save();}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayTick();});setInterval(dayTick,60000); /* 시연도 '12분 전' 같은 시간이 실제로 흘러가요 */
+  if(CARD_CODE){S.screen='cardview';render();return;}
+  if(JOIN_CODE&&!(S.obDone&&S.role!=='carer'&&FAM[S.viewer])){S.jn={role:QS.get('as')==='helper'?'helper':'family',name:'',rel:'',phone:'',agree:false};S.screen='join';render();return;}
+  if(DEMO){let saved=null;try{saved=JSON.parse(localStorage.getItem(PKEY)||'null');}catch(_){}
+    if(saved&&saved.done){Object.assign(S,{me:saved.me,pt:saved.pt,pRel:saved.pRel,needs:saved.needs,grade:saved.grade});if(saved.mePhone)S.mePhone=saved.mePhone;S.screen=null;render();return;}}
+  else if(S.obDone){S.screen=S.role==='carer'?null:'child';render();return;}
+  S.screen='splash';render();setTimeout(()=>{if(S.screen==='splash'){S.screen='onboard';S._obIntro=true;render();}},2900);
+}
+boot();
+/* 서비스 워커: 홈 화면 앱 셸 캐시 + 푸시 수신(5단계에서 채워요). 시연 모드는 등록하지 않아요 */
+if(!DEMO&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+/* 브라우저 창 높이에 맞춰 폰 화면 전체를 비율 그대로 축소 */
+function fitPhone(){const ph=document.getElementById('app');const pc=matchMedia('(hover:hover) and (pointer:fine)').matches;if((!DEMO&&!pc)||innerWidth<=440){ph.style.transform='';return;}
+  const k=Math.min(1,(innerHeight-32)/820,(innerWidth-32)/390);ph.style.transform=`scale(${k})`;}
+addEventListener('resize',fitPhone);fitPhone();
+</script>
+</body>
+</html>
