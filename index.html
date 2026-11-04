@@ -1651,10 +1651,7 @@ document.addEventListener('click',e=>{
     case 'relink-go':{const c=S.rlInput||'';
       if(c.length!==6){toast('6자리 숫자를 넣어 주세요');S._keep=true;break;}
       /* 실사용: 서버가 코드를 확인하고 이 폰을 그 가족방의 주 간병인으로 붙인 뒤 기록을 내려받는다 */
-      if(!DEMO){S._keep=true;S._busy='가족방을 찾고 있어요';render();
-        DB.relinkVerify(c).then(r=>{S._busy=null;if(!r.ok){toast(r.error||'숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');render();return;}
-          S.obDone=true;S.role='carer';S.screen=null;S.tab='home';S.rlInput='';saveProfile();render();
-          DB.start().then(st=>{if(st==='member'){rollDay();pushAskMaybe();Store.save();toast('가족방에 다시 연결됐어요');}else toast('연결은 됐지만 기록을 불러오지 못했어요. 앱을 다시 열어 주세요');render();});});return;}
+      if(!DEMO){S._keep=true;relinkConnect(c);return;}
       const ok=S.relink&&S.relink.code===c&&Date.now()<S.relink.until;
       if(!ok){toast('숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');S._keep=true;break;}
       S.obDone=true;S.role='carer';S.screen=null;S.tab='home';saveProfile();toast('가족방에 다시 연결됐어요');break;}
@@ -1666,6 +1663,13 @@ document.addEventListener('click',e=>{
     case 'join-code-open':stopVoice();S.screen='joincode';S.jcInput='';break;
     case 'join-code-back':S.screen='onboard';S.ob=0;break;
     case 'join-code-go':{const c=S.jcInput||'';if(c.length!==6){toast('6자리 숫자를 넣어 주세요');S._keep=true;break;}
+      /* 실사용: 숫자가 초대 코드인지 재연결 숫자인지 서버에 물어 알맞은 쪽으로 보낸다 (두 화면을 헷갈려도 되게) */
+      if(!DEMO){S._keep=true;S._busy='숫자를 확인하고 있어요';render();
+        DB.relinkPeek(c).then(p=>{S._busy=null;
+          if(p.kind==='relink'){toast('예전 가족방을 다시 연결하는 숫자예요');relinkConnect(c);return;}
+          if(p.kind==='invite'){if(p.usable===false){toast('이미 썼거나 기한이 지난 초대 코드예요. 새 초대를 받아 주세요');render();return;}
+            S.joinCode=c;S.jn={role:p.role==='helper'?'helper':'family',name:'',rel:'',phone:'',agree:false,code:c};S.screen='join';render();return;}
+          toast('없는 숫자예요. 다시 확인해 주세요');render();});return;}
       S.joinCode=c;S.jn={role:'family',name:'',rel:'',phone:'',agree:false,code:c};S.screen='join';break;}
     case 'ob-prev':S.ob=Math.max(0,S.ob-1);break;
     case 'ob-done':{const g=S.obGuideOnly;
@@ -1749,6 +1753,13 @@ function sosSend(){
   DB.sosStart().then(id=>{if(!S.sos)return; /* 그사이 닫았으면 그대로 둔다 */
     S.sos.sending=false;if(id){S.sos.id=id;S.sos.failed=false;}else S.sos.failed=true;
     render();});}
+/* 엄마 폰 다시 연결 (실사용): 서버 확인 → 이 폰이 그 가족방의 주 간병인 → 기록 내려받기. 재연결 화면·초대 코드 화면 둘 다 여기로 온다 */
+function relinkConnect(c){
+  S._busy='가족방을 찾고 있어요';render();
+  DB.relinkVerify(c).then(r=>{S._busy=null;
+    if(!r.ok){toast(r.error||'숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');render();return;}
+    S.obDone=true;S.role='carer';S.screen=null;S.tab='home';S.rlInput='';S.jcInput='';S.joinCode=null;saveProfile();render();
+    DB.start().then(st=>{if(st==='member'){rollDay();pushAskMaybe();Store.save();toast('가족방에 다시 연결됐어요');}else toast('연결은 됐지만 기록을 불러오지 못했어요. 앱을 다시 열어 주세요');render();});});}
 /* 온보딩 마무리 (ob-done의 성공 경로). 시연·실사용 공통 */
 function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();DB.subscribe();if(!g)pushAskMaybe();}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}
 function saveProfile(){if(!DEMO){Store.save();return;}try{localStorage.setItem(PKEY,JSON.stringify({me:S.me,pt:S.pt,pRel:S.pRel,needs:S.needs,grade:S.grade,mePhone:S.mePhone,done:true}));}catch(_){}}

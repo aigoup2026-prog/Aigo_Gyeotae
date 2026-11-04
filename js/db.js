@@ -333,6 +333,13 @@ window.DB = (() => {
     if (error) { const m = await fnError(error); warn('relink issue', m); return { error: m }; }
     return data;
   }
+  /* 이 6자리가 초대 코드인지 재연결 숫자인지. { kind:'relink'|'invite'|'none', usable?, role? } */
+  async function relinkPeek(code) {
+    if (!sb()) return { kind: 'none' };
+    const { data, error } = await sb().functions.invoke('relink', { body: { action: 'peek', code } });
+    if (error) { warn('relink peek', await fnError(error)); return { kind: 'none' }; }
+    return data;
+  }
   /* 새 폰에서 코드 확인 → 이 계정이 그 가족방의 주 간병인이 된다. 성공 시 S.room/S.memberId 채움 */
   async function relinkVerify(code) {
     const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
@@ -351,5 +358,5 @@ window.DB = (() => {
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
-    issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify };
+    issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

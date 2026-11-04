@@ -28,17 +28,36 @@ Deno.serve(async (req) => {
     return json({ error: "숫자를 만들지 못했어요. 다시 시도해 주세요" }, 500);
   }
 
+  /* peek: 이 6자리가 무엇인지 (초대 코드인지, 재연결 숫자인지). 두 입력 화면이 서로 헷갈리지 않게 */
+  if (body.action === "peek") {
+    const code = String(body.code ?? "").trim();
+    if (!/^\d{6}$/.test(code)) return json({ kind: "none" });
+    const now = new Date();
+    const { data: rc } = await db.from("relink_codes").select("expires_at, used_at").eq("code", code).maybeSingle();
+    if (rc) return json({ kind: "relink", usable: !rc.used_at && new Date(rc.expires_at) > now });
+    const { data: inv } = await db.from("invites").select("role, expires_at, used_at").eq("code", code).maybeSingle();
+    if (inv) return json({ kind: "invite", role: inv.role, usable: !inv.used_at && new Date(inv.expires_at) > now });
+    return json({ kind: "none" });
+  }
+
   if (body.action === "verify") {
     const code = String(body.code ?? "").trim();
     if (!/^\d{6}$/.test(code)) return json({ error: "6자리 숫자를 넣어 주세요" }, 400);
     const { data: rc } = await db.from("relink_codes").select("*").eq("code", code).is("used_at", null).maybeSingle();
-    if (!rc) return json({ error: "숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요" }, 404);
+    if (!rc) {
+      // 초대 코드를 넣은 경우를 따로 알려 준다 (가장 흔한 실수)
+      const { data: inv } = await db.from("invites").select("id").eq("code", code).maybeSingle();
+      if (inv) return json({ error: "이 숫자는 가족 초대 코드예요. 엄마 폰을 다시 연결하려면 가족 화면의 ‘엄마 폰 다시 연결하기’에서 받은 숫자를 넣어 주세요", kind: "invite" }, 409);
+      return json({ error: "숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요" }, 404);
+    }
     if (new Date(rc.expires_at) < new Date()) return json({ error: "10분이 지났어요. 가족에게 새 숫자를 받아 주세요" }, 410);
 
     const { data: primary } = await db.from("members").select("id").eq("room_id", rc.room_id).eq("role", "primary").maybeSingle();
     if (!primary) return json({ error: "이 가족방에 주 간병인이 없어요" }, 409);
 
-    // 이 계정이 다른 방에 구성원으로 남아 있으면 떼어 낸다 (한 계정 = 한 자리)
+    // 이 계정이 같은 방에 가족·도우미로 잘못 들어가 있었다면(초대 코드로 가입한 실수) 그 행은 지운다
+    await db.from("members").delete().eq("user_id", uid).eq("room_id", rc.room_id).neq("id", primary.id);
+    // 다른 방에 구성원으로 남아 있으면 떼어 낸다 (한 계정 = 한 자리)
     await db.from("members").update({ user_id: null }).eq("user_id", uid).neq("id", primary.id);
     const { error } = await db.from("members").update({ user_id: uid, last_seen_at: new Date().toISOString() }).eq("id", primary.id);
     if (error) return json({ error: error.message }, 500);
