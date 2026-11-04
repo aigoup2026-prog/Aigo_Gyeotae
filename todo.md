@@ -70,7 +70,8 @@
 - [x] Vault에 `push_hook_secret` 입력 (사용자, 대시보드) — `.env`와 일치 확인 (11/3)
 - [x] 트리거→함수 E2E: 부탁·도와주세요·기분·확인 insert/update → pg_net 200 → notification_log 4행(no_subscription). 실제 폰 구독이 있으면 `sent` (11/3)
 - [x] sw.js 푸시 수신·클릭 라우팅 (1-1에서 선반영) (11/3)
-- [ ] 앱 완전 종료 안드로이드 폰에 SOS 알림 도착 — 실기기만 가능
+- [~] 앱 완전 종료 안드로이드 폰에 SOS 알림 도착 — 서버 기록상 사용자 실기기 방에 `sent`(11/3). 폰에 표시됐는지는 사용자 확인 필요
+- [x] 푸시 문구 호칭 규칙을 앱과 통일 (11/4)
 - [ ] 아이폰 결과 기록 → log.md
 - [x] (1-4 보완) 전화 순서·앱 없는 가족 번호 저장 — 사용자 승인 후 RLS 대신 security definer 함수 3개(`set_member_phone`·`set_sos_first`·`add_app_less_member`, 주 간병인만·phone/sos_first/app_less만). 가족 탭 편집 UI로 검증: 번호 수정, 번호만 가족 추가(app_less), 먼저 전화 변경 → 서버 반영·SOS 전화 순서 반영. 비회원 호출은 거부 (11/3)
 

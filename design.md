@@ -143,7 +143,7 @@ create policy primary_insert on sos   for insert with check (my_role(room_id) = 
 ### Edge Functions
 | 함수 | 입력 | 동작 | 호출자 |
 |---|---|---|---|
-| `send-push` | event (`sos.insert`/`sos.ack`/`moods.insert`/`tasks.asked`/`tasks.taken`/`members.insert`), room_id, record | 받는 사람 규칙(즉시 알림 표) + 문구 생성 → push_subscriptions 조회 → web-push → notification_log(dedupe_key = event:record.id:member) → 404/410은 dead_at | **DB 트리거(pg_net)만.** verify_jwt 끔, 대신 `x-push-secret` 헤더가 Vault `push_hook_secret`과 같아야 통과. 트리거 함수 `notify_push()`는 security definer로 Vault를 읽는다. 알림 본문에 건강정보는 담지 않는다 |
+| `send-push` | event (`sos.insert`/`sos.ack`/`moods.insert`/`tasks.asked`/`tasks.taken`/`members.insert`), room_id, record (`preview:true`면 문구만 반환) | 받는 사람 규칙(즉시 알림 표) + 문구 생성(호칭은 앱 화면과 같은 규칙: rooms.patient_rel 남편→'엄마', 아내→'아빠', 그 밖→'이름 님'; 받침 이/가) → push_subscriptions 조회 → web-push → notification_log(dedupe_key = event:record.id:member) → 404/410은 dead_at | **DB 트리거(pg_net)만.** verify_jwt 끔, 대신 `x-push-secret` 헤더가 Vault `push_hook_secret`과 같아야 통과. 트리거 함수 `notify_push()`는 security definer로 Vault를 읽는다. 알림 본문에 건강정보는 담지 않는다 |
 | `invite-issue` | role (`family`/`helper`) | 호출자 JWT로 `members.role` 확인: primary는 둘 다, family·helper는 helper만 → invites insert(6자리, 24시간) → 코드·링크 반환 | 가족 탭 / 가족 화면 |
 | `invite-accept` | code, name, rel, phone, consent | invites 확인(미사용·미만료) → members insert(service_role) → used_at → 주 간병인 푸시 | 가입 화면(홈 앱) |
 | `relink` | action=`issue` / `verify`, code | issue: 6자리 생성(10분). verify: 확인 → 해당 room의 primary member.user_id를 새 uid로 교체 → used_at | 가족 화면 / 엄마 첫 화면 |

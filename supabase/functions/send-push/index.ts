@@ -33,23 +33,36 @@ function recipients(event: string, members: Member[], record: Record<string, unk
   }
 }
 
+/* 호칭 — 앱 화면(index.html render 치환)과 같은 규칙:
+   남편을 돌보면 주 간병인은 '엄마', 아내를 돌보면 '아빠', 부모님·그 밖의 가족을 돌보면 '이름 님' */
+type Room = { patient_rel: string | null; patient_name: string | null };
+function carerTitle(room: Room, primaryName: string) {
+  if (room.patient_rel === "남편") return "엄마";
+  if (room.patient_rel === "아내") return "아빠";
+  return `${primaryName} 님`;
+}
+/* 받침 있으면 '이/을/은', 없으면 '가/를/는'. '님'으로 끝나면 받침 있음 */
+const hasBatchim = (s: string) => { const c = s.charCodeAt(s.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 !== 0 : false; };
+const josa = (s: string, a: string, b: string) => s + (hasBatchim(s) ? a : b);
+
 /* 무슨 문구인가. 알림 본문에는 건강정보를 담지 않는다 (동의서 제3자 제공 문구와 맞춤) */
-function message(event: string, members: Member[], record: Record<string, unknown>) {
-  const primary = members.find((m) => m.role === "primary")?.name ?? "가족";
-  const by = (id: unknown) => members.find((m) => m.id === id)?.name ?? "가족";
+function message(event: string, members: Member[], record: Record<string, unknown>, room: Room) {
+  const primaryName = members.find((m) => m.role === "primary")?.name ?? "가족";
+  const carer = carerTitle(room, primaryName);                      // 가족·도우미가 받는 알림에서 주 간병인을 부르는 말
+  const by = (id: unknown) => members.find((m) => m.id === id)?.name ?? "가족"; // 주 간병인이 받는 알림에서 가족 이름
   switch (event) {
     case "sos.insert":
-      return { title: "도와주세요", body: `${primary} 님이 도움을 요청했어요. 지금 바로 전화해 주세요.`, url: "/", tag: `sos:${record.id}` };
+      return { title: "도와주세요", body: `${josa(carer, "이", "가")} 도움을 요청했어요. 지금 바로 전화해 주세요.`, url: "/", tag: `sos:${record.id}` };
     case "sos.ack":
-      return { title: "확인했어요", body: `${by(record.acked_by)} 님이 확인했어요. 곧 전화가 올 거예요.`, url: "/", tag: `sos:${record.id}` };
+      return { title: "확인했어요", body: `${josa(by(record.acked_by), "이", "가")} 확인했어요. 곧 전화가 올 거예요.`, url: "/", tag: `sos:${record.id}` };
     case "moods.insert":
-      return { title: `${primary} 님 오늘 기분`, body: record.kind === "hard" ? "“조금 힘들어요”를 보냈어요. 안부 한마디 전해 보세요." : "“괜찮아요”를 보냈어요.", url: "/", tag: `mood:${record.id}` };
+      return { title: `${carer} 오늘 기분`, body: record.kind === "hard" ? "“조금 힘들어요”를 보냈어요. 안부 한마디 전해 보세요." : "“괜찮아요”를 보냈어요.", url: "/", tag: `mood:${record.id}` };
     case "tasks.asked":
-      return { title: "부탁이 왔어요", body: `${primary} 님: “${record.label}” 맡아 줄 수 있을까요?`, url: "/", tag: `task:${record.id}` };
+      return { title: `${carer} 부탁`, body: `“${record.label}” 맡아 줄 수 있을까요?`, url: "/", tag: `task:${record.id}` };
     case "tasks.taken":
-      return { title: "맡았어요", body: `${by(record.ask_by)} 님이 “${record.label}”을(를) 맡았어요.`, url: "/", tag: `task:${record.id}` };
+      return { title: "맡았어요", body: `${josa(by(record.ask_by), "이", "가")} “${record.label}”${hasBatchim(String(record.label)) ? "을" : "를"} 맡았어요.`, url: "/", tag: `task:${record.id}` };
     case "members.insert":
-      return { title: "가족이 들어왔어요", body: `${record.name} 님이 가족방에 들어왔어요.`, url: "/", tag: `member:${record.id}` };
+      return { title: "가족이 들어왔어요", body: `${josa(String(record.name), "이", "가")} 가족방에 들어왔어요.`, url: "/", tag: `member:${record.id}` };
     default:
       return null;
   }
@@ -65,12 +78,17 @@ Deno.serve(async (req) => {
   if (!event || !room_id || !record) return json({ error: "event, room_id, record 필요" }, 400);
 
   const db = admin();
-  const { data: members } = await db.from("members").select("id, name, role").eq("room_id", room_id);
+  const [{ data: members }, { data: room }] = await Promise.all([
+    db.from("members").select("id, name, role").eq("room_id", room_id),
+    db.from("rooms").select("patient_rel, patient_name").eq("id", room_id).maybeSingle(),
+  ]);
   if (!members?.length) return json({ sent: 0, reason: "no members" });
 
   const to = recipients(event, members, record);
-  const msg = message(event, members, record);
+  const msg = message(event, members, record, room ?? { patient_rel: null, patient_name: null });
   if (!to.length || !msg) return json({ sent: 0, reason: "no recipients" });
+  // 문구 확인용: 보내지 않고 받는 사람·문구만 돌려준다 (테스트·문서용)
+  if (body.preview) return json({ to: to.map((m) => m.name), msg });
 
   const { data: subs } = await db.from("push_subscriptions").select("id, member_id, endpoint, p256dh, auth")
     .eq("room_id", room_id).in("member_id", to.map((m) => m.id)).is("dead_at", null);
