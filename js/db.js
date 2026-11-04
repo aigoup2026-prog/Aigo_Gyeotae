@@ -325,6 +325,23 @@ window.DB = (() => {
     return { ok: true, role: data.role };
   }
 
+  /* ───────── 엄마 폰 다시 연결 (Edge Function relink) ───────── */
+  /* 가족 화면에서 6자리 발급. 돌려주는 값: { code, expires_at } 또는 { error } */
+  async function relinkIssue() {
+    if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    const { data, error } = await sb().functions.invoke('relink', { body: { action: 'issue' } });
+    if (error) { const m = await fnError(error); warn('relink issue', m); return { error: m }; }
+    return data;
+  }
+  /* 새 폰에서 코드 확인 → 이 계정이 그 가족방의 주 간병인이 된다. 성공 시 S.room/S.memberId 채움 */
+  async function relinkVerify(code) {
+    const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
+    const { data, error } = await sb().functions.invoke('relink', { body: { action: 'verify', code } });
+    if (error) { const m = await fnError(error); warn('relink verify', m); return { ok: false, error: m }; }
+    s.room = data.room_id; s.memberId = data.member_id;
+    return { ok: true };
+  }
+
   /* 설치 전에 받은 초대 코드를 잠깐 보관 (안드로이드는 홈 앱이 같은 저장소라 자동으로 이어진다. 아이폰은 사람이 입력) */
   const PJ = 'gyeotae.pendingJoin';
   function setPendingJoin(code, as) { try { localStorage.setItem(PJ, JSON.stringify({ code, as: as || 'family', at: Date.now() })); } catch (_) {} }
@@ -334,5 +351,5 @@ window.DB = (() => {
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
-    issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin };
+    issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify };
 })();

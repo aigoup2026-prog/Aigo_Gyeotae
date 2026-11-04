@@ -1,0 +1,50 @@
+// relink — 엄마 폰 다시 연결 (design.md §4)
+// issue : 가족·돌봄 도우미(또는 주 간병인)가 자기 가족방의 6자리 코드를 만든다. 10분, 1회용
+// verify: 새 폰(새 익명 계정)이 코드를 넣으면, 그 가족방의 주 간병인 행(members.role='primary')의 user_id 를
+//         이 계정으로 바꾼다. 예전 폰은 자동으로 떨어진다. 기록은 그대로.
+// 입력: { action: 'issue' } | { action: 'verify', code }
+// 상태: 2026-11-03 작성 (Phase 2-8을 앞당김, 사용자 요청)
+import { admin, callerUid, code6, cors, json } from "../_shared/supabase.ts";
+
+const TTL_MIN = 10;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const uid = await callerUid(req);
+  if (!uid) return json({ error: "로그인이 필요해요" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const db = admin();
+
+  if (body.action === "issue") {
+    const { data: me } = await db.from("members").select("id, room_id, role").eq("user_id", uid).maybeSingle();
+    if (!me) return json({ error: "가족방 구성원이 아니에요" }, 403);
+    for (let i = 0; i < 5; i++) {
+      const code = code6();
+      const expires_at = new Date(Date.now() + TTL_MIN * 60 * 1000).toISOString();
+      const { error } = await db.from("relink_codes").insert({ room_id: me.room_id, code, expires_at, created_by: uid });
+      if (!error) return json({ code, expires_at });
+      if (!/duplicate/i.test(error.message)) return json({ error: error.message }, 500);
+    }
+    return json({ error: "숫자를 만들지 못했어요. 다시 시도해 주세요" }, 500);
+  }
+
+  if (body.action === "verify") {
+    const code = String(body.code ?? "").trim();
+    if (!/^\d{6}$/.test(code)) return json({ error: "6자리 숫자를 넣어 주세요" }, 400);
+    const { data: rc } = await db.from("relink_codes").select("*").eq("code", code).is("used_at", null).maybeSingle();
+    if (!rc) return json({ error: "숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요" }, 404);
+    if (new Date(rc.expires_at) < new Date()) return json({ error: "10분이 지났어요. 가족에게 새 숫자를 받아 주세요" }, 410);
+
+    const { data: primary } = await db.from("members").select("id").eq("room_id", rc.room_id).eq("role", "primary").maybeSingle();
+    if (!primary) return json({ error: "이 가족방에 주 간병인이 없어요" }, 409);
+
+    // 이 계정이 다른 방에 구성원으로 남아 있으면 떼어 낸다 (한 계정 = 한 자리)
+    await db.from("members").update({ user_id: null }).eq("user_id", uid).neq("id", primary.id);
+    const { error } = await db.from("members").update({ user_id: uid, last_seen_at: new Date().toISOString() }).eq("id", primary.id);
+    if (error) return json({ error: error.message }, 500);
+    await db.from("relink_codes").update({ used_at: new Date().toISOString() }).eq("id", rc.id);
+    return json({ room_id: rc.room_id, member_id: primary.id });
+  }
+
+  return json({ error: "action은 issue 또는 verify" }, 400);
+});

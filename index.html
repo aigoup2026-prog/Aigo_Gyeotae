@@ -1644,11 +1644,18 @@ document.addEventListener('click',e=>{
     case 'voice':startVoice(v);return;
     case 'relink-open':stopVoice();S.screen='relink';S.rlInput='';break;
     case 'relink-back':S.screen='onboard';S.ob=0;break;
-    case 'relink-make':S.relink={code:String(Math.floor(100000+Math.random()*900000)),until:Date.now()+600000,show:true};S._keep=true;break;
+    case 'relink-make':if(!DEMO){S._keep=true;S._busy='숫자를 만들고 있어요';render();
+        DB.relinkIssue().then(r=>{S._busy=null;if(r.error)toast(r.error);else S.relink={code:r.code,until:Date.parse(r.expires_at),show:true};render();});return;}
+      S.relink={code:String(Math.floor(100000+Math.random()*900000)),until:Date.now()+600000,show:true};S._keep=true;break;
     case 'relink-close':if(S.relink)S.relink.show=false;S._keep=true;break;
     case 'relink-go':{const c=S.rlInput||'';
       if(c.length!==6){toast('6자리 숫자를 넣어 주세요');S._keep=true;break;}
-      const ok=DEMO||(S.relink&&S.relink.code===c&&Date.now()<S.relink.until);
+      /* 실사용: 서버가 코드를 확인하고 이 폰을 그 가족방의 주 간병인으로 붙인 뒤 기록을 내려받는다 */
+      if(!DEMO){S._keep=true;S._busy='가족방을 찾고 있어요';render();
+        DB.relinkVerify(c).then(r=>{S._busy=null;if(!r.ok){toast(r.error||'숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');render();return;}
+          S.obDone=true;S.role='carer';S.screen=null;S.tab='home';S.rlInput='';saveProfile();render();
+          DB.start().then(st=>{if(st==='member'){rollDay();pushAskMaybe();Store.save();toast('가족방에 다시 연결됐어요');}else toast('연결은 됐지만 기록을 불러오지 못했어요. 앱을 다시 열어 주세요');render();});});return;}
+      const ok=S.relink&&S.relink.code===c&&Date.now()<S.relink.until;
       if(!ok){toast('숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');S._keep=true;break;}
       S.obDone=true;S.role='carer';S.screen=null;S.tab='home';saveProfile();toast('가족방에 다시 연결됐어요');break;}
     case 'ob-share':case 'ob-invite':{const gathered=()=>{S.screen='gathered';setTimeout(()=>{if(S.screen==='gathered'){S.screen='onboard';S.ob=6;render();}},3000);};
