@@ -788,7 +788,8 @@ function phoneInput(el){const m=el.id.match(/^(ob|jn)-ph([12])$/);if(!m)return f
   const full=(a||b)?`010-${a}-${b}`:'';if(m[1]==='ob')S.mePhone=full;else S.jn.phone=full;
   if(m[2]==='1'&&v.length===4)document.getElementById(m[1]+'-ph2').focus();
   return true;}
-document.addEventListener('change',e=>{if(e.target.id==='draftDateIn'){S.draftDate=e.target.value;return;}if(e.target.id!=='restDateIn'||!e.target.value)return;
+document.addEventListener('change',e=>{if(e.target.id==='draftDateIn'){S.draftDate=e.target.value;return;}
+  if(e.target.id==='orgInput'){if(!DEMO&&S.restReq&&S.restReq.id)DB.restOrg(S.restReq.id,e.target.value);return;} /* 기관 메모는 입력을 마칠 때 서버에 */if(e.target.id!=='restDateIn'||!e.target.value)return;
   const [y,m,d]=e.target.value.split('-').map(Number);const x=new Date(y,m-1,d);x.setHours(0,0,0,0);
   S.rest.custom={w:KD[x.getDay()],d:`${m}/${d}`,ts:x.getTime(),iso:e.target.value};S.rest.date=4;S.rest.showDateIn=false;S.rest.asked=false;S._keep=true;persist();render();});
 document.addEventListener('keydown',e=>{const m=e.target.id&&e.target.id.match(/^(ob|jn)-ph2$/);
@@ -1517,24 +1518,34 @@ document.addEventListener('click',e=>{
     case 'rest-start':{const kid=S.from==='child';
       if(!S.restReq)S.restReq={dateLabel:restDate().d,ts:restDate().ts,kind:S.rest.kind,by:kid?S.viewer:S.me,steps:[null,null,null,null],org:'',self:!kid};
       else if(!S.restReq.by)S.restReq.by=kid?S.viewer:S.me;
+      /* 실사용: 신청 행을 만들거나(없을 때), 비어 있던 맡은 사람을 나로 (서버에서 먼저 맡은 사람이 있으면 그쪽) */
+      if(!DEMO){const q=S.restReq;if(!q.id)DB.restCreate(q,true).then(ok=>{if(!ok){toast('신청을 저장하지 못했어요. 인터넷을 확인해 주세요');S.restReq=null;S.restStepsOpen=false;DB.reload();}});
+        else if(!q.byId)DB.restAssign(q.id).then(ok=>{if(!ok){toast('다른 가족이 먼저 맡았어요');}DB.reload();});}
       S.restStepsOpen=true;S._top=true;toast('신청을 시작했어요. 단계를 하나씩 마쳐 주세요');break;}
     case 'rest-steps-close':S.restStepsOpen=false;S._top=true;break;
     case 'rest-steps-open':S.restStepsOpen=true;S._top=true;break;
-    case 'rest-cancel':if(S.restReq&&S.restReq.self){S.restReq=null;S.restStepsOpen=false;S._top=true;toast('신청을 그만뒀어요. 언제든 다시 할 수 있어요');}break;
+    case 'rest-cancel':if(S.restReq&&S.restReq.self){const q=S.restReq;S.restReq=null;S.restStepsOpen=false;S._top=true;toast('신청을 그만뒀어요. 언제든 다시 할 수 있어요');if(!DEMO&&q.id)DB.restDelete(q.id).then(ok=>{if(!ok)DB.reload();});}break;
     case 'step-done':{const q=S.restReq;if(!q)break;const i=+v,who=S.from==='child'?S.viewer:S.me;
       q.steps[i]=who;if(!q.by)q.by=who;
-      if(q.taskIdx!==undefined&&S.tasks[q.taskIdx]&&S.tasks[q.taskIdx].ask==='open'&&S.from==='child'){S.tasks[q.taskIdx].ask=who;S.tasks[q.taskIdx].justTaken=true;const sl=S.slots.find(x=>x.taskIdx===q.taskIdx);if(sl){sl.who=who;sl.mine=true;}}
+      if(q.taskIdx!==undefined&&S.tasks[q.taskIdx]&&S.tasks[q.taskIdx].ask==='open'&&S.from==='child'){S.tasks[q.taskIdx].ask=who;S.tasks[q.taskIdx].justTaken=true;const sl=S.slots.find(x=>x.taskIdx===q.taskIdx);if(sl){sl.who=who;sl.mine=true;}
+        if(!DEMO&&S.tasks[q.taskIdx].id)DB.takeTask(S.tasks[q.taskIdx].id);}
+      /* 실사용: 완료자(member_id)·맡은 사람·기관 메모를 한 번에 저장. 가족 모두에게 실시간·푸시로 간다 */
+      if(!DEMO&&q.id){const extra={};if(!q.byId){extra.assignee=S.memberId;q.byId=S.memberId;}if(i===0&&q.org)extra.org_memo=q.org;
+        DB.restStep(q.id,i,S.memberId,extra).then(ok=>{if(!ok){toast('저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});if(i===3)DB.setRestUsed(Math.min(12,S.restUsed+1));}
       if(i===3){S.restUsed=Math.min(12,S.restUsed+1);toast(`${q.dateLabel} 쉬는 날이 잡혔어요. 엄마 화면에도 바로 떠요`);
         if(S.from==='child'){S.screen='child';S.from=null;}else S._top=true;break;} /* 다 마치면 원래 화면으로 */
       toast(`‘${STEPS[i].t}’ 마쳤어요. 가족 모두에게 보여요`);
       S._keep=true;break;}
-    case 'step-undo':{const q=S.restReq;if(!q)break;const i=+v;if(i===3&&q.steps[3])S.restUsed=Math.max(0,S.restUsed-1);q.steps[i]=null;S._keep=true;break;}
+    case 'step-undo':{const q=S.restReq;if(!q)break;const i=+v;if(i===3&&q.steps[3])S.restUsed=Math.max(0,S.restUsed-1);q.steps[i]=null;S._keep=true;
+      if(!DEMO&&q.id){DB.restStep(q.id,i,null).then(ok=>{if(!ok)DB.reload();});if(i===3)DB.setRestUsed(S.restUsed);}break;}
     case 'rest-ask':{if(S.rest.asked)break;const k=['시설에서 하룻밤','집으로 요양보호사'][S.rest.kind];
       S.tasks.push({l:`쉬는 날 신청 (${restDate().d})`,s:k,ask:'open'});const idx=S.tasks.length-1;
       S.slots.push({d:TD,t:'오늘',w:`엄마 쉬는 날 신청 · ${restDate().d} ${k}`,who:null,fromMom:true,taskIdx:idx});
       const order=WEEK_FROM_TODAY;S.slots.sort((a,b)=>order.indexOf(a.d)-order.indexOf(b.d));
       S.rest.asked=true;S.rest.askIdx=idx;S.rest.sent=false;
       S.restReq={dateLabel:restDate().d,ts:restDate().ts,kind:S.rest.kind,by:null,steps:[null,null,null,null],org:'',taskIdx:idx,self:false};
+      /* 실사용: 부탁 할 일(가족에게 푸시) + 신청 행(맡은 사람 없음) */
+      if(!DEMO){const t=S.tasks[idx],q=S.restReq;Promise.all([DB.addTask(t),DB.restCreate(q,false)]).then(rs=>{if(rs.some(ok=>!ok)){toast('부탁을 보내지 못했어요. 인터넷을 확인해 주세요');}DB.reload();});}
       S._keep=true;toast('가족에게 부탁했어요. 가족 할 일에 올라갔어요');break;}
     case 'share':S._keep=true;busy(v==='family'?'가족에게 보내는 중이에요':'링크를 만드는 중이에요',()=>{S.shared=v;S._keep=true;});return;
     case 'card-edit':S.cardEdit=v;S._keep=true;break;

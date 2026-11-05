@@ -6,7 +6,7 @@
    - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
    - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
    - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
-   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) */
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) · 2-6 쉼(rest_requests) */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
@@ -113,6 +113,7 @@ window.DB = (() => {
     setFam(fam);
     s.sosFirst = first; // '도와주세요' 때 먼저 전화할 가족 (members.sos_first)
     if (primary) { s.pt = snap.room.patient_name; s.pRel = snap.room.patient_rel || ''; s.needs = snap.room.needs || []; s.grade = snap.room.grade || ''; s.me = primary.name; if (primary.phone) s.mePhone = primary.phone; }
+    if (typeof snap.room.rest_used === 'number') s.restUsed = snap.room.rest_used;   // 올해 쓴 쉬는 날 (rooms.rest_used)
     if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
 
     // 할 일: 서버 순서(created_at)로 배열 재구성. 화면 전용 플래그는 id로 이어 받는다
@@ -148,6 +149,19 @@ window.DB = (() => {
       doneDay: r.done_day ? dayKeyOf(r.done_day) : undefined }));
     const order = WEEK_FROM_TODAY;
     s.slots = week.concat(asks).sort((a, b) => order.indexOf(a.d) - order.indexOf(b.d));
+    // 쉼(2-6): 오늘 이후 신청 한 건이 S.restReq. 4단계 완료자는 member_id → 이름. 부탁 할 일은 라벨로 이어 준다
+    const rr = snap.rest;
+    if (rr) {
+      const [y, m, d] = rr.date.split('-').map(Number); const x = new Date(y, m - 1, d); x.setHours(0, 0, 0, 0);
+      const ids = Array.isArray(rr.steps_done) ? rr.steps_done.slice(0, 4) : [null, null, null, null]; while (ids.length < 4) ids.push(null);
+      const prev = s.restReq && s.restReq.id === rr.id ? s.restReq : {};
+      const typing = document.activeElement && document.activeElement.id === 'orgInput';
+      const q = Object.assign(prev, { id: rr.id, dateLabel: `${m}/${d}`, ts: x.getTime(), iso: rr.date, kind: rr.kind === 'home' ? 1 : 0,
+        by: nameOf(rr.assignee), byId: rr.assignee || null, steps: ids.map(id => id ? (nameOf(id) || '가족') : null), stepIds: ids,
+        org: typing ? (prev.org || '') : (rr.org_memo || ''), self: !!rr.assignee && !!primary && rr.assignee === primary.id });
+      const ti = s.tasks.findIndex(t => !t.gone && t.l === `쉬는 날 신청 (${q.dateLabel})`); if (ti >= 0) q.taskIdx = ti; else delete q.taskIdx;
+      s.restReq = q; s.rest.kind = q.kind; s.rest.asked = !q.self;
+    } else if (!s.restReq || s.restReq.id) { s.restReq = null; s.rest.asked = false; }   // 서버에 없으면 비움 (아직 저장 안 된 로컬 신청은 둔다)
     // 안부(2-5): 가족이 남긴 글. 주 간병인 화면은 안 읽은 것(read_at null)을 가족 탭 배지로, 새로 온 것은 강조(fresh)
     const known = new Set((s.cheers || []).map(c => c.id));
     s.cheers = (snap.cheers || []).map(r => ({ id: r.id, name: nameOf(r.from_member) || '가족', text: r.body, at: Date.parse(r.created_at), read: !!r.read_at }));
@@ -186,7 +200,7 @@ window.DB = (() => {
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
     const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
-    const [r, m, t, d, mo, so, sl, te, cc, ch] = await Promise.all([
+    const [r, m, t, d, mo, so, sl, te, cc, ch, rr] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().from('members').select('id, user_id, name, rel, phone, role, app_less, sos_first').eq('room_id', room).order('created_at'),
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
@@ -198,11 +212,12 @@ window.DB = (() => {
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', true).not('date', 'is', null).gte('date', sinceCal).order('created_at'),
       sb().from('care_card').select('*').eq('room_id', room).maybeSingle(),
       sb().from('cheers').select('id, from_member, body, read_at, created_at').eq('room_id', room).order('created_at', { ascending: false }).limit(30),
+      sb().from('rest_requests').select('*').eq('room_id', room).gte('date', isoDay(0)).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     ]);
-    const err = [r, m, t, d, mo, so, sl, te, cc, ch].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data, rest: rr.data });
     return true;
   }
 
@@ -221,7 +236,7 @@ window.DB = (() => {
     /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
     try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
     /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
-    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers'].map(table =>
+    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers', 'rest_requests'].map(table =>
       sb().channel('room:' + s.room + ':' + table)
         .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
         .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
@@ -351,6 +366,47 @@ window.DB = (() => {
     return true;
   }
 
+  /* ───────── 쉼 (2-6) ─────────
+     한 번에 신청 한 건. 4단계 완료자는 steps_done 에 member_id 로, 맡은 사람은 assignee. 푸시는 DB 트리거(단계 완료·확정)가 보낸다 */
+  async function restCreate(q, self) {       // 프로토타입 restReq → 행. 성공하면 q.id 채움
+    const s = S(); if (!sb() || !s.room || !q) return false;
+    const date = q.iso || isoOf(new Date(q.ts));
+    const { data, error } = await sb().from('rest_requests').insert({ room_id: s.room, date, kind: q.kind === 1 ? 'home' : 'facility', assignee: self ? s.memberId : null }).select('id').single();
+    if (error) { warn('rest create', error); return false; }
+    q.id = data.id; if (self) q.byId = s.memberId; return true;
+  }
+  async function restAssign(id) {            // 아직 맡은 사람이 없을 때만 내가 맡는다
+    const s = S(); if (!sb() || !id || !s.memberId) return false;
+    const { data, error } = await sb().from('rest_requests').update({ assignee: s.memberId }).eq('id', id).is('assignee', null).select('id');
+    if (error) { warn('rest assign', error); return false; }
+    return (data || []).length > 0;
+  }
+  /* 단계 완료(member)·되돌리기(null): 칸 하나만 원자적으로 (rest_set_step). 배열 전체를 보내면 요청이 겹칠 때 옛 배열이 이긴다 */
+  async function restStep(id, step, member, extra) {
+    if (!sb() || !id) return false;
+    const { error } = await sb().rpc('rest_set_step', { p_id: id, p_step: step, p_member: member || null, p_assignee: (extra && extra.assignee) || null, p_org: (extra && extra.org_memo) || null });
+    if (error) { warn('rest step', error); return false; }
+    return true;
+  }
+  async function restOrg(id, memo) {
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('rest_requests').update({ org_memo: memo || null }).eq('id', id);
+    if (error) { warn('rest org', error); return false; }
+    return true;
+  }
+  async function restDelete(id) {            // 직접 신청을 그만둘 때 (프로토타입 '신청 그만두기')
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('rest_requests').delete().eq('id', id);
+    if (error) { warn('rest delete', error); return false; }
+    return true;
+  }
+  async function setRestUsed(n) {            // 쉬는 날 확정·되돌리기 → 올해 쓴 일수
+    const s = S(); if (!sb() || !s.room) return false;
+    const { error } = await sb().from('rooms').update({ rest_used: Math.max(0, Math.min(12, n | 0)) }).eq('id', s.room);
+    if (error) { warn('rest used', error); return false; }
+    return true;
+  }
+
   /* ───────── 도와주세요 (1-4) ─────────
      화면은 서버와 무관하게 먼저 뜨고(전화 버튼 포함), 서버가 받았다고 답한 뒤에만 '알렸어요'가 된다.
      3분 무응답은 서버 cron(sos-no-response)이 no_response 로 표시 → 실시간으로 내려온다 */
@@ -468,7 +524,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, setRestUsed, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

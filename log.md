@@ -81,6 +81,13 @@
   - 0013: cheers insert → notify_push('cheers.insert') → send-push 주 간병인 "지수 안부 / “글 앞 60자”".
   - 검증(브라우저 2세션): 가족 보내기 → 엄마 폰 실시간 목록·배지 1 → 가족 탭 → read_at 기록·배지 0. notification_log cheers.insert(no_subscription), pg_net 200, preview 문구 확인. 테스트 가족방 삭제.
   - 미확인: 실기기 푸시 수신, 삼성 인터넷·사파리 음성 인식.
+- Phase 2-6 쉼 (사용자 "2-6 진행").
+  - 데이터: rest_requests 그대로. kind는 'facility'|'home'(프로토타입 0|1), steps_done은 완료자 member_id 4칸, assignee=맡은 사람(주 간병인이면 self). 부탁 할 일(tasks '쉬는 날 신청 (m/d)')과는 칸 없이 라벨로 이어 준다(apply에서 taskIdx 복원).
+  - 흐름: rest-ask → addTask(부탁, 가족 푸시) + restCreate(assignee null) / rest-start → restCreate(self) 또는 restAssign(null일 때만) / step-done·undo → rest_set_step / orgInput change → org_memo / 확정·되돌리기 → rooms.rest_used / rest-cancel → 행 삭제(프로토타입 '신청 그만두기').
+  - 버그 발견·수정: 처음엔 steps_done 배열 전체를 update로 보냈더니 빠르게 연달아 누를 때 뒤늦게 처리된 옛 배열이 이겨 서버가 2/4로 남음(화면은 4/4, 푸시는 4건). → 0015 rest_set_step(p_id,p_step,p_member,p_assignee,p_org)로 jsonb_set 칸 하나만 원자 갱신. 재검증 통과.
+  - 푸시(0014): steps_done에 완료자가 새로 들어온 칸마다 notify_push('rest.step', record+{step, actor}). send-push: 주 간병인+가족(도우미 제외, 완료자 제외), "쉬는 날 신청 n/4 / 지수가 ‘기관 찾기’ 단계를 마쳤어요. (11/7 시설에서 하룻밤)", 4단계는 "쉬는 날이 잡혔어요". dedupe는 event:id:step:member(되돌렸다 다시 마치면 재알림 없음). send-push dedupe 접미사를 day→(day ?? step)로 일반화.
+  - 검증(브라우저 2세션): 엄마 부탁 → 가족 카드 0/4·부탁 당번 → 가족 기관 메모+1단계 → 엄마 상태 "지수가 알아보는 중 1/4"·부탁 할 일 맡음 → 2·3·4단계(되돌리기 포함) → 서버 [a,a,a,a]·rest_used 1·엄마 홈 "11/7 쉬는 날이 잡혔어요"·달력 '확정됐어요'·쉼 탭 "쉬는 날이 잡혔어요". 직접 신청 → 1단계 → 그만두기 → 행 삭제·가족 화면도 비움. 테스트 가족방 삭제.
+  - 남김: 신청은 한 번에 한 건(프로토타입 그대로). 지난 날짜 신청은 조회에서 빠진다. 실기기 미확인.
 - 실기기 기록(읽기만): 사용자 테스트 가족방 4개 생성됨. `최지운` 방은 가족 3명·푸시 구독 3개, notification_log에 sos.insert·moods.insert·members.insert 모두 **sent** → 실기기 푸시 전달 경로 동작(폰 화면 표시는 사용자 확인 필요). 한 방에 초대 7건 → 초대 과정에서 헤맨 흔적일 수 있음. 사용자 데이터는 지우지 않음(내 테스트 방만 id로 삭제).
 - 호칭 검토(사용자 요청): 앱 화면은 프로토타입의 렌더 후 치환이 pRel 4가지를 모두 처리(남편→엄마/아빠, 아내→아빠/엄마, 부모님·그 밖→"이름 님"). 빈틈은 send-push가 항상 이름만 쓴 것 → 같은 규칙으로 맞춤(`carerTitle`, 받침 이/가·을/를). `preview:true`로 문구 확인 가능. 남은 선택지: 가족이 주 간병인을 부르는 말을 직접 고르는 칸(며느리→어머님 등)은 UI·칸 추가라 사용자 결정 필요.
 

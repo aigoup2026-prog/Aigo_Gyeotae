@@ -1,7 +1,7 @@
 // send-push — 가족방 구성원에게 웹 푸시 보내기 (design.md §4)
 // 호출자: DB 트리거(pg_net)만. x-push-secret 헤더가 Vault의 push_hook_secret 과 같아야 한다.
 //        (verify_jwt 를 끄고 배포하므로 이 검사가 유일한 문이다)
-// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | cheers.insert
+// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | cheers.insert | rest.step(record.step·actor, 단계마다 1회)
 // 동작: 받는 사람 고르기 → 문구 만들기 → push_subscriptions 마다 전송 → notification_log(dedupe_key) → 죽은 구독 dead_at
 // 상태: 2026-11-03 작성. 실제 수신은 실기기에서만 확인 가능
 import webpush from "npm:web-push@3.6.7";
@@ -31,6 +31,8 @@ function recipients(event: string, members: Member[], record: Record<string, unk
     case "tasks.alarm":
     case "cheers.insert":
       return primary;
+    case "rest.step":   // 주 간병인 + 가족, 단계를 마친 본인은 빼고
+      return members.filter((m) => m.role !== "helper" && m.id !== record.actor);
     default:
       return [];
   }
@@ -72,6 +74,16 @@ function message(event: string, members: Member[], record: Record<string, unknow
       const t = String(record.body ?? ""); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
       return { title: `${by(record.from_member)} 안부`, body: `“${short}”`, url: "/", tag: `cheer:${record.id}` };
     }
+    case "rest.step": {  // 쉼 신청 4단계. 문구는 앱 화면(STEPS·KIND_SHORT)과 같은 말
+      const STEPS = ["기관 찾기", "기관에 전화해 날짜 확인", "이용 계약", "쉬는 날 확정"];
+      const kind = record.kind === "home" ? "집으로 요양보호사" : "시설에서 하룻밤";
+      const [, mm, dd] = String(record.date ?? "").split("-").map(Number);
+      const when = mm ? `${mm}/${dd}` : "";
+      const step = Number(record.step ?? 0);
+      const done = Array.isArray(record.steps_done) ? record.steps_done.filter(Boolean).length : step + 1;
+      if (step >= 3) return { title: "쉬는 날이 잡혔어요", body: `${when} ${kind}. 그날 돌봄은 기관이 맡아요.`, url: "/", tag: `rest:${record.id}` };
+      return { title: `쉬는 날 신청 ${done}/4`, body: `${josa(by(record.actor), "이", "가")} ‘${STEPS[step]}’ 단계를 마쳤어요. (${when} ${kind})`, url: "/", tag: `rest:${record.id}` };
+    }
     case "slots.done":
       return { title: "다녀왔어요", body: `${josa(by(record.assignee), "이", "가")} “${record.label}” 다녀왔어요.`, url: "/", tag: `slot:${record.id}` };
     default:
@@ -107,7 +119,8 @@ Deno.serve(async (req) => {
   const results: Record<string, string> = {};
   for (const m of to) {
     const mine = (subs ?? []).filter((s) => s.member_id === m.id);
-    const dedupe_key = `${event}:${record.id}${record.day ? ":" + record.day : ""}:${m.id}`;  // 반복 알림(cron)은 날짜까지 넣어 하루 1회
+    const suffix = record.day ?? record.step;  // 반복 알림(cron)은 날짜, 쉼은 단계 번호까지 넣어 같은 사건을 한 번만
+    const dedupe_key = `${event}:${record.id}${suffix !== undefined && suffix !== null ? ":" + suffix : ""}:${m.id}`;
     // 같은 사건을 같은 사람에게 두 번 보내지 않는다 (unique → 두 번째 insert는 실패)
     const { error: dup } = await db.from("notification_log").insert({ room_id, to_member: m.id, kind: event, result: mine.length ? "sending" : "no_subscription", dedupe_key });
     if (dup) { results[m.name] = "duplicate"; continue; }
