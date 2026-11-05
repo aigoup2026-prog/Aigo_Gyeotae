@@ -1608,10 +1608,12 @@ document.addEventListener('click',e=>{
         Promise.all(jobs).then(rs=>{if(rs.some(ok=>!ok))toast('일부를 저장하지 못했어요. 주 간병인만 바꿀 수 있어요');DB.reload();});}
       S.famEdit=false;S.fe=null;S._keep=true;toast('연락처를 저장했어요');break;}
     case 'slot-done':{const sl=S.slots[v];if(!sl)break;sl.doneDay=dayKey();if(sl.taskIdx!==undefined){S.done[sl.taskIdx]=true;if(!DEMO&&S.tasks[sl.taskIdx]?.id)DB.setDone(S.tasks[sl.taskIdx].id,true);}
+      else if(!DEMO&&sl.id)DB.doneSlot(sl.id).then(ok=>{if(!ok){toast('저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});
       S._keep=true;toast(`고마워요. 엄마 화면에 “${josa(S.viewer)} 다녀갔어요”가 떠요`);break;}
     case 'claim':{const sl=S.slots[v];sl.mine=true;sl.who=S.viewer;if(sl.taskIdx!==undefined){S.tasks[sl.taskIdx].ask=S.viewer;S.tasks[sl.taskIdx].justTaken=true;
         /* 실사용: 서버에서 '아직 아무도 안 맡았을 때만' 맡아진다. 늦었으면 되돌리고 다시 읽는다 */
         if(!DEMO&&sl.fromMom&&S.tasks[sl.taskIdx].id)DB.takeTask(S.tasks[sl.taskIdx].id).then(ok=>{if(!ok){toast('다른 가족이 먼저 맡았어요');DB.reload();}});}
+      else if(!DEMO&&sl.id)DB.takeSlot(sl.id).then(ok=>{if(!ok){toast('다른 가족이 먼저 맡았어요');DB.reload();}});
       if(S.restReq&&S.restReq.taskIdx!==undefined&&S.restReq.taskIdx===sl.taskIdx&&!S.restReq.by)S.restReq.by=S.viewer;
       S._keep=true;toast(sl.fromMom?`맡았어요. 엄마 화면에 “${josa(S.viewer)} 맡았어요”가 떠요`:'당번을 맡았어요');break;}
     case 'ask':{const t=S.tasks[v];t.ask='open';
@@ -1624,8 +1626,9 @@ document.addEventListener('click',e=>{
     case 'sd':S.sd[el.dataset.k]=v;S._keep=true;break;
     case 'slot-save':{const w=(S.sd.w||'').trim();
       if(!w||!S.sd.d){toast(!w?'할 일을 골라 주세요':'요일을 골라 주세요');S._keep=true;break;}
-      S.slots.push({d:S.sd.d,t:S.sd.t||'시간 미정',w,who:S.sd.who==='me'?S.viewer:null,mine:S.sd.who==='me'});
+      const sl={d:S.sd.d,t:S.sd.t||'시간 미정',w,who:S.sd.who==='me'?S.viewer:null,mine:S.sd.who==='me'};S.slots.push(sl);
       const order=WEEK_FROM_TODAY;S.slots.sort((a,b)=>order.indexOf(a.d)-order.indexOf(b.d));
+      if(!DEMO)DB.addSlot(sl).then(ok=>{if(!ok){toast('당번을 저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});
       S.slotAdding=false;S._keep=true;toast(S.sd.who==='me'?'당번에 넣었어요':`${famList(S.viewer)}에게 맡을 사람을 물어봤어요`);break;}
     case 'child-rest':S.screen=null;S.tab='rest';S.from='child';break;
     case 'child-card':S.screen=null;S.tab='card';S.from='child';break;

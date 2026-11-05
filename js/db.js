@@ -6,7 +6,7 @@
    - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
    - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
    - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
-   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · (1-4 도와주세요, 2-1 당번은 다음에 추가) */
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
@@ -82,6 +82,12 @@ window.DB = (() => {
     : t.r && t.r.startsWith('매주') ? { repeat: 'dow', dow: t.r.slice(3).split('·').map(d => WEEK.indexOf(d)).filter(i => i >= 0) }
     : { repeat: 'none', dow: [] };
 
+  // 당번 날짜: 만든 날(KST)부터 그 요일이 처음 오는 날. dow 0=월 … 6=일, getDay() 0=일 … 6=토
+  const slotDate = r => { const c = new Date(r.created_at); const made = c.toLocaleDateString('sv', { timeZone: 'Asia/Seoul' });
+    const [y, m, d] = made.split('-').map(Number); const x = new Date(y, m - 1, d); const want = (r.dow + 1) % 7;
+    x.setDate(x.getDate() + ((want - x.getDay() + 7) % 7)); return isoOf(x); };
+  const dayKeyOf = iso => { const [y, m, d] = iso.split('-').map(Number); return `${y}-${m}-${d}`; };
+
   function apply(snap) {
     const s = S(); const today = isoDay(0);
     members = snap.members;
@@ -116,12 +122,19 @@ window.DB = (() => {
     // 오늘 한 일
     s.done = {};
     snap.done.forEach(d => { const i = idx.get(d.task_id); if (i !== undefined) s.done[i] = true; });
-    // 부탁 = fromMom 당번 (2-1 전까지 당번은 부탁에서만 생긴다)
-    s.slots = snap.tasks.filter(r => r.ask_status !== 'none').map(r => {
+    // 부탁 = fromMom 당번 (할 일에서 파생, slots 행은 없다)
+    const asks = snap.tasks.filter(r => r.ask_status !== 'none').map(r => {
       const i = idx.get(r.id); const doneToday = s.done[i];
       return { d: TD, t: '오늘', w: r.label, who: r.ask_status === 'taken' ? nameOf(r.ask_by) : null,
         mine: r.ask_status === 'taken' && r.ask_by === s.memberId, fromMom: true, taskIdx: i, doneDay: doneToday ? dayKey() : undefined };
     });
+    // 이번 주 당번(2-1): slots 행. 요일(dow, 0=월)은 만든 날부터 가장 가까운 그 요일 = 당번 날짜. 지난 날짜는 보이지 않는다(조회 규칙)
+    const week = (snap.slots || []).map(r => ({ r, date: slotDate(r) })).filter(x => x.date >= today).map(({ r, date }) => ({
+      id: r.id, d: WEEK[r.dow], t: r.part, w: r.label, date,
+      who: nameOf(r.assignee), mine: !!r.assignee && r.assignee === s.memberId,
+      doneDay: r.done_day ? dayKeyOf(r.done_day) : undefined }));
+    const order = WEEK_FROM_TODAY;
+    s.slots = week.concat(asks).sort((a, b) => order.indexOf(a.d) - order.indexOf(b.d));
     // 오늘 기분 + 보낸 소식 (moods ∪ sos)
     const news = [];
     snap.moods.forEach(m => news.push({ k: KIND_IN[m.kind] || 'ok', at: Date.parse(m.sent_at), text: `“${MSG[KIND_IN[m.kind] || 'ok'].label}”를 보냈어요` }));
@@ -147,18 +160,20 @@ window.DB = (() => {
     const s = S(); if (!sb() || !s.room) return false;
     const room = s.room; const u = await uid();
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
-    const [r, m, t, d, mo, so] = await Promise.all([
+    const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
+    const [r, m, t, d, mo, so, sl] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().from('members').select('id, user_id, name, rel, phone, role, app_less, sos_first').eq('room_id', room).order('created_at'),
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
       sb().from('task_done').select('task_id').eq('room_id', room).eq('done_date', isoDay(0)),
       sb().from('moods').select('id, kind, sent_at, member_id').eq('room_id', room).gte('sent_at', since).order('sent_at', { ascending: false }).limit(30),
       sb().from('sos').select('id, started_at, acked_by, acked_at, no_response, ended_at').eq('room_id', room).gte('started_at', since).order('started_at', { ascending: false }).limit(10),
+      sb().from('slots').select('id, dow, part, label, assignee, done_day, task_id, created_at').eq('room_id', room).gte('created_at', sinceSlots).order('created_at'),
     ]);
-    const err = [r, m, t, d, mo, so].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data, done: d.data, moods: mo.data, sos: so.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data, done: d.data, moods: mo.data, sos: so.data, slots: sl.data });
     return true;
   }
 
@@ -177,7 +192,7 @@ window.DB = (() => {
     /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
     try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
     /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
-    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms'].map(table =>
+    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots'].map(table =>
       sb().channel('room:' + s.room + ':' + table)
         .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
         .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
@@ -244,6 +259,29 @@ window.DB = (() => {
     const { data, error } = await sb().from('tasks').update({ ask_status: 'taken', ask_by: s.memberId }).eq('id', id).eq('ask_status', 'asked').select('id');
     if (error) { warn('take', error); return false; }
     return (data || []).length > 0;
+  }
+
+  /* ───────── 이번 주 당번 (2-1) ───────── */
+  async function addSlot(sl) {              // 프로토타입 slot 객체 → 서버 행. 성공하면 sl.id 채움
+    const s = S(); if (!sb() || !s.room) return false;
+    const dow = WEEK.indexOf(sl.d); if (dow < 0) return false;
+    const { data, error } = await sb().from('slots').insert({ room_id: s.room, dow, part: sl.t || '시간 미정', label: sl.w,
+      assignee: sl.mine ? s.memberId : null }).select('id').single();
+    if (error) { warn('slot add', error); return false; }
+    sl.id = data.id; return true;
+  }
+  /* 맡기: 담당자가 비어 있을 때만 (claim_slot — 두 사람이 동시에 눌러도 한 명만) */
+  async function takeSlot(id) {
+    const s = S(); if (!sb() || !id || !s.memberId) return false;
+    const { data, error } = await sb().rpc('claim_slot', { p_slot: id, p_member: s.memberId });
+    if (error) { warn('slot take', error); return false; }
+    return data === true;
+  }
+  async function doneSlot(id) {             // 다녀왔어요 → done_day = 오늘(KST). 주 간병인 푸시는 DB 트리거가 보낸다
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('slots').update({ done_day: isoDay(0) }).eq('id', id);
+    if (error) { warn('slot done', error); return false; }
+    return true;
   }
 
   /* ───────── 도와주세요 (1-4) ─────────
@@ -363,7 +401,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();
