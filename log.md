@@ -48,7 +48,9 @@
 ## 2026-11-05
 - 사용자 승인 → 0009 `members_delete_self`(본인 행, primary 제외). `detachThisPhone()`: 가족·도우미는 delete, FK로 실패하면 user_id null로 폴백; 주 간병인은 user_id null.
 - 검증 중 **숨은 버그 발견**: 주 간병인의 연결 끊기(update user_id=null)가 "new row violates row-level security policy"로 실패 — `members_update_self`에 with check가 없어 using이 그대로 적용돼 null이 거부됨. 즉 지금까지 '처음부터 다시 시작'은 로컬만 지워지고 서버 행은 그대로였음. 0010으로 `with check (user_id = auth.uid() or user_id is null)`. 재검증: 가족 self-delete OK, 가족이 primary 삭제 0행, primary가 자기 행 삭제 0행, primary 연결 끊기 OK.
-- 교훈: update 정책은 with check를 명시한다. 로컬 상태를 먼저 바꾸고 서버 결과를 무시하는 핸들러(reset-yes)는 실패를 숨긴다 → 실패 시 토스트 추가 검토.
+- 교훈: update 정책은 with check를 명시한다. 로컬 상태를 먼저 바꾸고 서버 결과를 무시하는 핸들러(reset-yes)는 실패를 숨긴다 → 실패 시 토스트 추가.
+- 사용자 테스트 데이터(가족방 4개) 사용자 요청으로 삭제. 앱 테이블 전부 0.
+- 아이폰 화면 보고(사용자): 하단에 막대(가짜 홈 인디케이터 `nav::after`)가 보이고, 스크롤 중 하단 탭이 흔들림. 원인: 폰 폭에서 `body{overflow:auto}`+`.phone{height:100dvh}` → iOS 고무줄 스크롤·dvh 변화로 틀 전체가 움직임. 수정(실사용 터치 기기 전용 `body.live`): html/body 고정(position:fixed, overflow:hidden, overscroll-behavior:none), `.phone{height:100%}`, 안쪽 `.scroll/.ob-body`만 스크롤(overscroll contain), `nav::after` 제거, nav 아래 여백은 safe-area만큼. 모바일 에뮬레이션으로 확인(탭 바닥 812 고정, 막대 없음), ?demo 불변. 실기기 재확인 필요.
 - 실기기 기록(읽기만): 사용자 테스트 가족방 4개 생성됨. `최지운` 방은 가족 3명·푸시 구독 3개, notification_log에 sos.insert·moods.insert·members.insert 모두 **sent** → 실기기 푸시 전달 경로 동작(폰 화면 표시는 사용자 확인 필요). 한 방에 초대 7건 → 초대 과정에서 헤맨 흔적일 수 있음. 사용자 데이터는 지우지 않음(내 테스트 방만 id로 삭제).
 - 호칭 검토(사용자 요청): 앱 화면은 프로토타입의 렌더 후 치환이 pRel 4가지를 모두 처리(남편→엄마/아빠, 아내→아빠/엄마, 부모님·그 밖→"이름 님"). 빈틈은 send-push가 항상 이름만 쓴 것 → 같은 규칙으로 맞춤(`carerTitle`, 받침 이/가·을/를). `preview:true`로 문구 확인 가능. 남은 선택지: 가족이 주 간병인을 부르는 말을 직접 고르는 칸(며느리→어머님 등)은 UI·칸 추가라 사용자 결정 필요.
 
