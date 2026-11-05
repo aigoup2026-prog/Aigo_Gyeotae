@@ -74,6 +74,13 @@
   - index.html: card-save → saveCard(실패 토스트+reload), card-share-make → 서버 코드(?demo는 프로토타입 가짜 코드 그대로), ?card= 부팅 → cardview에 서버 카드. 없는/지난 링크는 같은 화면 안에 안내 한 줄(새 화면 아님).
   - 검증: 저장→행(when_anxious, updated_by), SQL로 행 수정→실시간 반영(약·메모·일과·연락처 모양 변환 OK), 링크 발급 "11월 7일까지", 127.0.0.1 탭(다른 익명 계정)에서 읽기 전용 표시·수정 버튼 0·전화 버튼, 만료 후 410 안내, 없는 코드 404 안내, 직접 조회 0행. 테스트 가족방 삭제.
   - 남김: 공유 링크 발급 시 클립보드 복사는 서버 응답 뒤라 브라우저에 따라 막힐 수 있음 → "링크 다시 복사" 버튼이 있어 괜찮다고 봄. 실기기에서 확인.
+- Phase 2-5 안부 (사용자 "2-5 진행").
+  - 프로토타입에서 실사용 쪽 '말로 남기기'는 이미 글 상자에 음성 인식으로 받아 적는 방식(목소리 녹음은 ?demo 전용). 그래서 서버는 글(cheers.body)만 받는다 — 설계 표 그대로.
+  - db.js: 스냅샷 cheers 30개, realtime 채널, sendCheer(insert), markCheersRead(read_at null → now). apply: 주 간병인이면 unread = 안 읽은 개수, 처음 보는 안 읽은 글은 freshCheer(강조).
+  - index.html: cheer-text-send 실사용 분기(서버 응답 뒤 '보냈어요', 실패 토스트), 가족 탭 열 때 markCheersRead. 'cheer-send'(문구 버튼) 핸들러는 화면에 버튼이 없는 프로토타입 잔재라 같은 분기만 넣어 둠.
+  - 0013: cheers insert → notify_push('cheers.insert') → send-push 주 간병인 "지수 안부 / “글 앞 60자”".
+  - 검증(브라우저 2세션): 가족 보내기 → 엄마 폰 실시간 목록·배지 1 → 가족 탭 → read_at 기록·배지 0. notification_log cheers.insert(no_subscription), pg_net 200, preview 문구 확인. 테스트 가족방 삭제.
+  - 미확인: 실기기 푸시 수신, 삼성 인터넷·사파리 음성 인식.
 - 실기기 기록(읽기만): 사용자 테스트 가족방 4개 생성됨. `최지운` 방은 가족 3명·푸시 구독 3개, notification_log에 sos.insert·moods.insert·members.insert 모두 **sent** → 실기기 푸시 전달 경로 동작(폰 화면 표시는 사용자 확인 필요). 한 방에 초대 7건 → 초대 과정에서 헤맨 흔적일 수 있음. 사용자 데이터는 지우지 않음(내 테스트 방만 id로 삭제).
 - 호칭 검토(사용자 요청): 앱 화면은 프로토타입의 렌더 후 치환이 pRel 4가지를 모두 처리(남편→엄마/아빠, 아내→아빠/엄마, 부모님·그 밖→"이름 님"). 빈틈은 send-push가 항상 이름만 쓴 것 → 같은 규칙으로 맞춤(`carerTitle`, 받침 이/가·을/를). `preview:true`로 문구 확인 가능. 남은 선택지: 가족이 주 간병인을 부르는 말을 직접 고르는 칸(며느리→어머님 등)은 UI·칸 추가라 사용자 결정 필요.
 

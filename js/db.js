@@ -6,7 +6,7 @@
    - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
    - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
    - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
-   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 */
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
@@ -148,6 +148,15 @@ window.DB = (() => {
       doneDay: r.done_day ? dayKeyOf(r.done_day) : undefined }));
     const order = WEEK_FROM_TODAY;
     s.slots = week.concat(asks).sort((a, b) => order.indexOf(a.d) - order.indexOf(b.d));
+    // 안부(2-5): 가족이 남긴 글. 주 간병인 화면은 안 읽은 것(read_at null)을 가족 탭 배지로, 새로 온 것은 강조(fresh)
+    const known = new Set((s.cheers || []).map(c => c.id));
+    s.cheers = (snap.cheers || []).map(r => ({ id: r.id, name: nameOf(r.from_member) || '가족', text: r.body, at: Date.parse(r.created_at), read: !!r.read_at }));
+    if (s.role === 'carer') {
+      s.unread = s.cheers.filter(c => !c.read).length;
+      const fresh = s.cheers.find(c => !c.read && !known.has(c.id));
+      if (fresh) { fresh.anim = true; s.freshCheer = fresh; }
+      else if (s.freshCheer && !s.cheers.some(c => c.id === s.freshCheer.id)) s.freshCheer = null;
+    }
     // 돌봄 카드: 서버 행이 있으면 그걸로. 고치는 중(cardEdit)에는 덮어쓰지 않는다 (입력 중인 내용이 날아가지 않게)
     if (snap.card && !s.cardEdit) s.card = cardIn(snap.card, nameOf(snap.card.updated_by));
     // 오늘 기분 + 보낸 소식 (moods ∪ sos)
@@ -177,7 +186,7 @@ window.DB = (() => {
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
     const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
-    const [r, m, t, d, mo, so, sl, te, cc] = await Promise.all([
+    const [r, m, t, d, mo, so, sl, te, cc, ch] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().from('members').select('id, user_id, name, rel, phone, role, app_less, sos_first').eq('room_id', room).order('created_at'),
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
@@ -188,11 +197,12 @@ window.DB = (() => {
       // 날짜 있는 할 일은 cron(2-3)이 ended 로 표시한 뒤에도 달력에 남아야 한다 → 끝난 것도 날짜 기준으로 따로 읽는다
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', true).not('date', 'is', null).gte('date', sinceCal).order('created_at'),
       sb().from('care_card').select('*').eq('room_id', room).maybeSingle(),
+      sb().from('cheers').select('id, from_member, body, read_at, created_at').eq('room_id', room).order('created_at', { ascending: false }).limit(30),
     ]);
-    const err = [r, m, t, d, mo, so, sl, te, cc].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl, te, cc, ch].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data });
     return true;
   }
 
@@ -211,7 +221,7 @@ window.DB = (() => {
     /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
     try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
     /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
-    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card'].map(table =>
+    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers'].map(table =>
       sb().channel('room:' + s.room + ':' + table)
         .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
         .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
@@ -324,6 +334,21 @@ window.DB = (() => {
     const { data, error } = await sb().functions.invoke('card-share', { body: { action: 'read', code } });
     if (error) { const m = await fnError(error); warn('card read', m); return { error: m }; }
     return Object.assign(data, { card: cardIn(data.card || {}, data.editor) });
+  }
+
+  /* ───────── 안부 (2-5) ───────── */
+  async function sendCheer(text) {          // 가족 → 주 간병인. 푸시는 DB 트리거(cheers.insert)가 보낸다
+    const s = S(); if (!sb() || !s.room || !s.memberId) return false;
+    const body = String(text || '').trim().slice(0, 500); if (!body) return false;
+    const { error } = await sb().from('cheers').insert({ room_id: s.room, from_member: s.memberId, body });
+    if (error) { warn('cheer send', error); return false; }
+    return true;
+  }
+  async function markCheersRead() {         // 주 간병인이 가족 탭을 열면 안 읽은 안부를 읽음으로
+    const s = S(); if (!sb() || !s.room) return false;
+    const { error } = await sb().from('cheers').update({ read_at: new Date().toISOString() }).eq('room_id', s.room).is('read_at', null);
+    if (error) { warn('cheer read', error); return false; }
+    return true;
   }
 
   /* ───────── 도와주세요 (1-4) ─────────
@@ -443,7 +468,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

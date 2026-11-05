@@ -1458,7 +1458,8 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el)return;
   const a=el.dataset.act, v=el.dataset.v;
   switch(a){
-    case 'tab':if(S.tab!==v)S._tabChanged=true;S.tab=v;S.screen=null;S.from=null;if(v==='family'){S._readNow=S.unread;S.unread=0;S._toast=null;}break;
+    case 'tab':if(S.tab!==v)S._tabChanged=true;S.tab=v;S.screen=null;S.from=null;if(v==='family'){S._readNow=S.unread;S.unread=0;S._toast=null;
+        if(!DEMO&&S.role==='carer'&&S.cheers.some(c=>!c.read)){S.cheers.forEach(c=>c.read=true);DB.markCheersRead();}}break;
     case 'help-no':S.helpAsk=false;S._keep=true;toast('보내지 않았어요');break;
     case 'help-yes':S.helpAsk=false;S._keep=true;S.pick='help';S._justPicked=true;S.sosAckBy=null;
       S.pickAt=Date.now();S.news.unshift({k:'help',text:`“${MSG.help.label}”를 보냈어요`,when:'방금',at:Date.now()});S.sos={step:0,at:Date.now()};S.sosAck=false;S.sosHidden=null;
@@ -1599,8 +1600,13 @@ document.addEventListener('click',e=>{
     case 'close-child':S.screen=null;S.tab='home';break;
     case 'compose':S.compose=v;S.cheerDraft='';S._keep=true;break;
     case 'compose-close':stopVoice();S.compose=false;S._keep=true;break;
-    case 'cheer-text-send':{const t=(document.getElementById('cheerText')?.value||'').trim();if(!t){toast('보낼 말을 적어 주세요');S._keep=true;break;}S._keep=true;busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,t);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;}
-    case 'cheer-send':S._keep=true;busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,v);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;
+    case 'cheer-text-send':{const t=(document.getElementById('cheerText')?.value||'').trim();if(!t){toast('보낼 말을 적어 주세요');S._keep=true;break;}S._keep=true;
+      /* 실사용: 서버(cheers)에 남기고 응답을 받은 뒤에만 '보냈어요'. 엄마 폰에는 실시간·푸시로 간다 */
+      if(!DEMO){stopVoice();busy('엄마에게 안부를 보내는 중이에요',async()=>{const ok=await DB.sendCheer(t);if(ok){S.compose=false;S.cheerDraft='';toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');}else toast('안부를 보내지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();});return;}
+      busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,t);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;}
+    case 'cheer-send':S._keep=true;
+      if(!DEMO){busy('엄마에게 안부를 보내는 중이에요',async()=>{const ok=await DB.sendCheer(v);if(ok){S.compose=false;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');}else toast('안부를 보내지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();});return;}
+      busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,v);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;
     case 'cheer-voice':S._keep=true;busy('목소리 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,null,7);S.compose=false;S._keep=true;toast('목소리 안부를 보냈어요 (시연)');});return;
     case 'fam-edit':S.famEdit=true;S._keep=true;break;
     case 'fam-edit-close':S.famEdit=false;S.fe=null;S._keep=true;break;
