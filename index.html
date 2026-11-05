@@ -1082,6 +1082,7 @@ function vCardShare(){const cs=S.cardShare;
       <div style="display:flex;gap:8px"><button class="btn line" data-act="card-share-close">취소</button><button class="btn primary" data-act="card-share-make">링크 만들기</button></div>`}</div>`;}
 /* 링크를 받은 분이 보는 읽기 전용 돌봄 카드 */
 function vCardView(){const C=S.card,cs=S.cardShare;
+  if(S.cardErr)return `<div class="scroll"><div class="head"><div><h1 style="font-size:24px">돌봄 카드</h1><span class="small">읽기 전용</span></div></div><div class="white"><div class="empty-note">${esc(S.cardErr)}</div></div></div>`;
   const ro=(t,v)=>`<div class="white"><div class="sec-h"><h2 style="font-size:17px">${t}</h2></div>${v}</div>`;
   const EN='<div class="empty-note">적힌 내용이 없어요</div>';
   const contacts=C.contacts.length?C.contacts.map(([a,b])=>{const t=digits(b);return `<div class="li"><span>${esc(a)}</span>${!DEMO&&t.length>=7?`<a href="tel:${t}" style="color:var(--accent);font-weight:700">${esc(b)}</a>`:`<span>${esc(b)}</span>`}</div>`;}).join(''):EN;
@@ -1540,7 +1541,8 @@ document.addEventListener('click',e=>{
     case 'card-row':{saveDraft(v);S.card[v].push(['','']);S._keep=true;break;}
     case 'card-save':{saveDraft(v);const C=S.card;
       if(Array.isArray(C[v]))C[v]=C[v].filter(([a,b])=>a.trim()||b.trim());
-      S.cardEdit=null;C.edited=(S.from==='child'?S.viewer:S.me)+' 님이 방금 수정했어요';S._keep=true;toast('저장했어요. 가족에게도 바로 보여요');break;}
+      S.cardEdit=null;C.edited=(S.from==='child'?S.viewer:S.me)+' 님이 방금 수정했어요';S._keep=true;toast('저장했어요. 가족에게도 바로 보여요');
+      if(!DEMO)DB.saveCard().then(ok=>{if(!ok){toast('카드를 저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});break;}
     case 'invite':if(!DEMO){S._keep=true;liveInvite('family',true);return;}
       if(!shareOr('곁에',inviteMsg('family'),inviteLink('family')))toast('초대 링크를 복사했어요. 가족 카톡방에 붙여 넣어 주세요');S._keep=true;break;
     case 'help-invite':S.helpAsk=false;S.pick=null;S.tab='family';S.screen=null;S._top=true;break;
@@ -1548,7 +1550,12 @@ document.addEventListener('click',e=>{
       copyText(inviteLink('helper'));toast('돌봄 도우미 초대 링크를 복사했어요');S._keep=true;break;
     case 'card-share-open':S.cardShare={days:'3'};S._keep=true;break;
     case 'card-share-days':S.cardShare.days=v;S._keep=true;break;
-    case 'card-share-make':{const cs=S.cardShare;cs.until=untilLabel(cs.days);cs.link=`${baseUrl()}?card=${rid()}${modeQ()}`;copyText(cs.link);S._keep=true;toast(`${cs.until}까지 볼 수 있는 링크를 복사했어요`);break;}
+    case 'card-share-make':{const cs=S.cardShare;cs.until=untilLabel(cs.days);
+      /* 실사용: 코드·기한은 서버(Edge card-share)가 만든다. ?card=코드 로 열면 그 가족 카드만 읽기 전용 */
+      if(!DEMO){S._keep=true;busy('링크를 만드는 중이에요',async()=>{const r=await DB.cardShareIssue(cs.days);
+        if(r.error||!r.link){toast('링크를 만들지 못했어요. 인터넷을 확인해 주세요');}else{cs.link=r.link;copyText(cs.link);toast(`${cs.until}까지 볼 수 있는 링크를 복사했어요`);}
+        S._keep=true;render();});return;}
+      cs.link=`${baseUrl()}?card=${rid()}${modeQ()}`;copyText(cs.link);S._keep=true;toast(`${cs.until}까지 볼 수 있는 링크를 복사했어요`);break;}
     case 'card-share-copy':copyText(S.cardShare.link);S._keep=true;toast('링크를 다시 복사했어요');break;
     case 'card-share-send':shareOr('곁에 돌봄 카드',`${S.pt} 님 돌봄 카드예요. ${S.cardShare.until}까지 볼 수 있어요.`,S.cardShare.link);S._keep=true;break;
     case 'card-share-close':S.cardShare=null;S._keep=true;break;
@@ -1783,7 +1790,11 @@ function boot(){
   if(!DEMO&&!STANDALONE&&!CARD_CODE){let skip=false;try{skip=sessionStorage.getItem(INSTALL_SKIP_KEY)==='1';}catch(_){}if(!skip)S.install=true;}
   if(!DEMO&&S.obDone){rollDay();Store.save();}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayTick();});setInterval(dayTick,60000); /* 시연도 '12분 전' 같은 시간이 실제로 흘러가요 */
-  if(CARD_CODE){S.screen='cardview';render();return;}
+  if(CARD_CODE){S.screen='cardview';
+    /* 실사용: 서버에서 그 가족 카드만 받아 온다. 기한이 지났거나 없는 링크는 안내만 */
+    if(!DEMO){S.card=blank().card;S.pt='';S.me='';S.mePhone='';S._busy='돌봄 카드를 불러오는 중이에요';render();
+      DB.cardRead(CARD_CODE).then(r=>{S._busy=null;if(r.error){S.cardErr=r.error;}else{S.card=r.card;S.pt=r.pt||'';S.me=r.me||'';S.mePhone=r.mePhone||'';const d=new Date(r.expires_at);S.cardShare={until:`${d.getMonth()+1}월 ${d.getDate()}일`};}render();});return;}
+    render();return;}
   /* 초대 코드: 링크(?join=)로 왔거나, 설치 전에 받아 둔 코드가 홈 앱에 남아 있으면(안드로이드) 가입 화면으로 */
   let joinCode=JOIN_CODE,joinAs=QS.get('as');
   if(!DEMO&&joinCode)DB.setPendingJoin(joinCode,joinAs);

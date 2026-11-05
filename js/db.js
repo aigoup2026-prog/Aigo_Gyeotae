@@ -6,7 +6,7 @@
    - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
    - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
    - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
-   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) */
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
@@ -88,6 +88,19 @@ window.DB = (() => {
     x.setDate(x.getDate() + ((want - x.getDay() + 7) % 7)); return isoOf(x); };
   const dayKeyOf = iso => { const [y, m, d] = iso.split('-').map(Number); return `${y}-${m}-${d}`; };
 
+  /* 돌봄 카드(2-4): 서버 행 ↔ 프로토타입 S.card
+     칸은 설계 그대로 두고 모양만 맞춘다: meds jsonb = { items:[[약,시간]], note:'보관 위치' }, routine text = [[시간,할 일]] JSON 문자열,
+     when_anxious=calm, likes=like, avoid, contacts jsonb=[[이름,번호]]. 수정자·시각은 updated_by·updated_at */
+  const pairs = v => { try { const a = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(a) ? a.map(x => [String(x[0] ?? ''), String(x[1] ?? '')]) : []; } catch (_) { return []; } };
+  function cardIn(row, who) {
+    const meds = row.meds && !Array.isArray(row.meds) ? row.meds : { items: row.meds || [], note: '' };
+    return { meds: pairs(meds.items), medNote: meds.note || '', routine: pairs(row.routine), calm: row.when_anxious || '',
+      like: row.likes || '', avoid: row.avoid || '', contacts: pairs(row.contacts),
+      edited: row.updated_at ? `${who || '가족'} 님이 ${ago(Date.parse(row.updated_at))} 수정했어요` : null };
+  }
+  const cardOut = c => ({ meds: { items: c.meds || [], note: c.medNote || '' }, routine: JSON.stringify(c.routine || []), when_anxious: c.calm || null,
+    likes: c.like || null, avoid: c.avoid || null, contacts: c.contacts || [] });
+
   function apply(snap) {
     const s = S(); const today = isoDay(0);
     members = snap.members;
@@ -135,6 +148,8 @@ window.DB = (() => {
       doneDay: r.done_day ? dayKeyOf(r.done_day) : undefined }));
     const order = WEEK_FROM_TODAY;
     s.slots = week.concat(asks).sort((a, b) => order.indexOf(a.d) - order.indexOf(b.d));
+    // 돌봄 카드: 서버 행이 있으면 그걸로. 고치는 중(cardEdit)에는 덮어쓰지 않는다 (입력 중인 내용이 날아가지 않게)
+    if (snap.card && !s.cardEdit) s.card = cardIn(snap.card, nameOf(snap.card.updated_by));
     // 오늘 기분 + 보낸 소식 (moods ∪ sos)
     const news = [];
     snap.moods.forEach(m => news.push({ k: KIND_IN[m.kind] || 'ok', at: Date.parse(m.sent_at), text: `“${MSG[KIND_IN[m.kind] || 'ok'].label}”를 보냈어요` }));
@@ -162,7 +177,7 @@ window.DB = (() => {
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
     const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
-    const [r, m, t, d, mo, so, sl, te] = await Promise.all([
+    const [r, m, t, d, mo, so, sl, te, cc] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().from('members').select('id, user_id, name, rel, phone, role, app_less, sos_first').eq('room_id', room).order('created_at'),
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
@@ -172,11 +187,12 @@ window.DB = (() => {
       sb().from('slots').select('id, dow, part, label, assignee, done_day, task_id, created_at').eq('room_id', room).gte('created_at', sinceSlots).order('created_at'),
       // 날짜 있는 할 일은 cron(2-3)이 ended 로 표시한 뒤에도 달력에 남아야 한다 → 끝난 것도 날짜 기준으로 따로 읽는다
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', true).not('date', 'is', null).gte('date', sinceCal).order('created_at'),
+      sb().from('care_card').select('*').eq('room_id', room).maybeSingle(),
     ]);
-    const err = [r, m, t, d, mo, so, sl, te].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl, te, cc].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data });
     return true;
   }
 
@@ -195,7 +211,7 @@ window.DB = (() => {
     /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
     try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
     /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
-    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots'].map(table =>
+    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card'].map(table =>
       sb().channel('room:' + s.room + ':' + table)
         .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
         .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
@@ -285,6 +301,29 @@ window.DB = (() => {
     const { error } = await sb().from('slots').update({ done_day: isoDay(0) }).eq('id', id);
     if (error) { warn('slot done', error); return false; }
     return true;
+  }
+
+  /* ───────── 돌봄 카드 (2-4) ───────── */
+  async function saveCard() {                // S.card 전체를 가족방 한 행으로 (room당 1행, upsert)
+    const s = S(); if (!sb() || !s.room) return false;
+    const row = Object.assign({ room_id: s.room, updated_by: s.memberId || null, updated_at: new Date().toISOString() }, cardOut(s.card));
+    const { error } = await sb().from('care_card').upsert(row, { onConflict: 'room_id' });
+    if (error) { warn('card save', error); return false; }
+    return true;
+  }
+  /* 공유 링크 발급(Edge card-share). days: '1'|'3'|'7'. 돌려주는 값: { code, expires_at, link } 또는 { error } */
+  async function cardShareIssue(days) {
+    if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    const { data, error } = await sb().functions.invoke('card-share', { body: { action: 'issue', days: +days || 3 } });
+    if (error) { const m = await fnError(error); warn('card share', m); return { error: m }; }
+    return data;
+  }
+  /* 링크를 받은 사람이 ?card=코드 로 열 때. 로그인·가족방 없이 그 카드만 읽는다. { card, pt, me, mePhone, expires_at } 또는 { error } */
+  async function cardRead(code) {
+    if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    const { data, error } = await sb().functions.invoke('card-share', { body: { action: 'read', code } });
+    if (error) { const m = await fnError(error); warn('card read', m); return { error: m }; }
+    return Object.assign(data, { card: cardIn(data.card || {}, data.editor) });
   }
 
   /* ───────── 도와주세요 (1-4) ─────────
@@ -404,7 +443,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

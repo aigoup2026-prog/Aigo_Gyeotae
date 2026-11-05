@@ -49,7 +49,7 @@
 | `tasks` | label, time_desc, repeat (`none`/`daily`/`weekday`/`dow`), dow int[], **date date**, alarm_at time, self bool, ask_status (`none`/`asked`/`taken`), ask_by, **ended bool**, created_by | tasks(l,s,r,date,alarm,self,ask) | taskIdx 대신 uuid. date·ended로 달력 |
 | `task_done` | task_id, done_date, done_at, by | done | |
 | `slots` | dow int, part (`am`/`pm`/…), label, assignee (nullable), done_day date, task_id (nullable) | slots(d,t,w,who,doneDay,taskIdx) | 맡기는 assignee IS NULL일 때만 update |
-| `care_card` | meds jsonb, routine, when_anxious, likes, avoid, contacts jsonb, updated_by, updated_at | card | room당 1행 |
+| `care_card` | meds jsonb, routine, when_anxious, likes, avoid, contacts jsonb, updated_by, updated_at | card | room당 1행. 모양(2-4): meds = `{items:[[약,시간]], note:'보관 위치'}`, routine = `[[시간,할 일]]` JSON 문자열, contacts = `[[이름,번호]]` |
 | `care_card_links` | code, expires_at, created_by | cardShare | 읽기 전용 공유. RLS 예외 |
 | `cheers` | body, from_member, read_at | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
 | `rest_requests` | date, kind, steps_done jsonb (4단계·완료자), org_memo, assignee | rest, restReq | |
