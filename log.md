@@ -51,7 +51,7 @@
 - 교훈: update 정책은 with check를 명시한다. 로컬 상태를 먼저 바꾸고 서버 결과를 무시하는 핸들러(reset-yes)는 실패를 숨긴다 → 실패 시 토스트 추가.
 - 사용자 테스트 데이터(가족방 4개) 사용자 요청으로 삭제. 앱 테이블 전부 0.
 - 아이폰 화면 보고(사용자): 하단에 막대(가짜 홈 인디케이터 `nav::after`)가 보이고, 스크롤 중 하단 탭이 흔들림. 원인: 폰 폭에서 `body{overflow:auto}`+`.phone{height:100dvh}` → iOS 고무줄 스크롤·dvh 변화로 틀 전체가 움직임. 수정(실사용 터치 기기 전용 `body.live`): html/body 고정(position:fixed, overflow:hidden, overscroll-behavior:none), `.phone{height:100%}`, 안쪽 `.scroll/.ob-body`만 스크롤(overscroll contain), `nav::after` 제거, nav 아래 여백은 safe-area만큼. 모바일 에뮬레이션으로 확인(탭 바닥 812 고정, 막대 없음), ?demo 불변. 실기기 재확인 필요.
-- 아이폰 2차 보고: 위 수정 뒤 하단 탭이 반쯤 잘림. 원인: iOS 사파리에서 position:fixed 요소의 100%는 주소창이 접힌(큰) 높이 기준이라 틀이 보이는 영역보다 커짐. 수정: fixed 제거, html/body/.phone을 height:100%(= 보이는 높이)로 두고 바깥 overflow:hidden+overscroll-behavior:none, 안쪽만 스크롤. nav 아래 여백은 사용자 요청대로 프로토타입 26px 그대로(막대만 숨김). 에뮬레이션으로 틀 바닥=화면 바닥 확인, ?demo 불변. 실기기 재확인 필요.
+- 아이폰 2차 보고: 위 수정 뒤 하단 탭이 반쯤 잘림. 원인: iOS 사파리에서 position:fixed 요소의 100%는 주소창이 접힌(큰) 높이 기준이라 틀이 보이는 영역보다 커짐. 수정: fixed 제거, html/body/.phone을 height:100%(= 보이는 높이)로 두고 바깥 overflow:hidden+overscroll-behavior:none, 안쪽만 스크롤. nav 아래 여백은 사용자 요청대로 프로토타입 26px 그대로(막대만 숨김). 에뮬레이션으로 틀 바닥=화면 바닥 확인, ?demo 불변.  사용자 아이폰 실기기 확인: 잘 보임(11/5).
 - 실기기 기록(읽기만): 사용자 테스트 가족방 4개 생성됨. `최지운` 방은 가족 3명·푸시 구독 3개, notification_log에 sos.insert·moods.insert·members.insert 모두 **sent** → 실기기 푸시 전달 경로 동작(폰 화면 표시는 사용자 확인 필요). 한 방에 초대 7건 → 초대 과정에서 헤맨 흔적일 수 있음. 사용자 데이터는 지우지 않음(내 테스트 방만 id로 삭제).
 - 호칭 검토(사용자 요청): 앱 화면은 프로토타입의 렌더 후 치환이 pRel 4가지를 모두 처리(남편→엄마/아빠, 아내→아빠/엄마, 부모님·그 밖→"이름 님"). 빈틈은 send-push가 항상 이름만 쓴 것 → 같은 규칙으로 맞춤(`carerTitle`, 받침 이/가·을/를). `preview:true`로 문구 확인 가능. 남은 선택지: 가족이 주 간병인을 부르는 말을 직접 고르는 칸(며느리→어머님 등)은 UI·칸 추가라 사용자 결정 필요.
 
