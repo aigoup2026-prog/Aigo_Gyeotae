@@ -110,7 +110,7 @@
 - [x] 초대 코드/재연결 숫자 혼동 대응 (11/4): `peek`으로 종류 판별, 어느 화면에 넣어도 처리·안내. 재연결 시 같은 방의 잘못 가입 행 삭제
 - [x] 가족·도우미가 '처음부터 다시 시작' → 자기 행 삭제(0009, 사용자 승인). 기록이 참조해 못 지우면 user_id만 비움. 주 간병인·남의 행은 삭제 불가 확인 (11/5)
 - [x] 버그 수정(0010): 주 간병인의 '처음부터 다시 시작'이 서버에서 "new row violates RLS"로 실패하고 있었음 — update 정책에 `with check (user_id = auth.uid() or user_id is null)` 추가. 검증 통과 (11/5)
-- [ ] 2-9 정리 cron 12/13
+- [x] 2-9 정리 cron — 11/5 앞당김(0017). KST 04:00 `cleanup_old()`: 90일 지난 notification_log, 죽은 지 7일 지난 push_subscriptions, 기한 하루 지난 invites·relink_codes·care_card_links. 가족방·기록은 안 지움. 임시 행으로 검증(각 1건 삭제, 최근 행 유지)
 - 배포마다: test.md 0장 + 해당 장 + 4장 회귀 → 가족 안내 → 배포
 
 ## Phase 3 운영·발표 [OPS]

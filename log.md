@@ -94,6 +94,8 @@
   - 앱: 가족 탭 '연락처 관리' 상자에 "소식이 없을 때 가족에게 알리는 시각" 줄(오전 8시~오후 1시 버튼, 실사용만, ?demo 없음). 저장 버튼으로 set_no_news_at. S.noNewsAt은 스냅샷(rooms)에서.
   - 검증: SQL 임시 가족방(시각=지금-3분, 현우 sos_first) → 1단계 현우 1명(no_subscription), 재실행 duplicate, 기분 넣으면 0건, 2단계 지수·현우. 브라우저: 버튼 6개, 오전 9시 저장 → rooms 09:00 반영. 테스트 가족방 삭제.
   - 주의: notification_log는 pg_net이 비동기라 같은 SQL 세션에서 바로 조회하면 비어 보인다. net._http_response로 확인.
+- Phase 2-9 정리 cron (0017). cleanup_old(): notification_log 90일, push_subscriptions dead_at 7일, invites·relink_codes·care_card_links expires_at 1일 지난 행만 삭제. cron 'cleanup' 0 19 * * *(KST 04:00). 가족방·기록 테이블은 손대지 않음(CLAUDE.md 절대 금지). 검증: 임시 가족방에 오래된 행 5종 + 최근 행을 넣고 실행 → 오래된 것만 각 1건 삭제, 최근 행·가족방 유지. 임시 가족방 삭제.
+- Phase 2(파일럿 중 추가) 2-1~2-9 전부 서버 연결 완료(2-8은 11/3). 남은 것: 실기기 테스트(device-test.md), 파일럿 시작 절차(M4), 동의서 빈칸.
 - 실기기 기록(읽기만): 사용자 테스트 가족방 4개 생성됨. `최지운` 방은 가족 3명·푸시 구독 3개, notification_log에 sos.insert·moods.insert·members.insert 모두 **sent** → 실기기 푸시 전달 경로 동작(폰 화면 표시는 사용자 확인 필요). 한 방에 초대 7건 → 초대 과정에서 헤맨 흔적일 수 있음. 사용자 데이터는 지우지 않음(내 테스트 방만 id로 삭제).
 - 호칭 검토(사용자 요청): 앱 화면은 프로토타입의 렌더 후 치환이 pRel 4가지를 모두 처리(남편→엄마/아빠, 아내→아빠/엄마, 부모님·그 밖→"이름 님"). 빈틈은 send-push가 항상 이름만 쓴 것 → 같은 규칙으로 맞춤(`carerTitle`, 받침 이/가·을/를). `preview:true`로 문구 확인 가능. 남은 선택지: 가족이 주 간병인을 부르는 말을 직접 고르는 칸(며느리→어머님 등)은 UI·칸 추가라 사용자 결정 필요.
 
