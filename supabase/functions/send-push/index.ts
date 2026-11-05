@@ -1,7 +1,7 @@
 // send-push — 가족방 구성원에게 웹 푸시 보내기 (design.md §4)
 // 호출자: DB 트리거(pg_net)만. x-push-secret 헤더가 Vault의 push_hook_secret 과 같아야 한다.
 //        (verify_jwt 를 끄고 배포하므로 이 검사가 유일한 문이다)
-// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done
+// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회)
 // 동작: 받는 사람 고르기 → 문구 만들기 → push_subscriptions 마다 전송 → notification_log(dedupe_key) → 죽은 구독 dead_at
 // 상태: 2026-11-03 작성. 실제 수신은 실기기에서만 확인 가능
 import webpush from "npm:web-push@3.6.7";
@@ -28,6 +28,7 @@ function recipients(event: string, members: Member[], record: Record<string, unk
     case "tasks.taken":
     case "members.insert":
     case "slots.done":
+    case "tasks.alarm":
       return primary;
     default:
       return [];
@@ -64,6 +65,8 @@ function message(event: string, members: Member[], record: Record<string, unknow
       return { title: "맡았어요", body: `${josa(by(record.ask_by), "이", "가")} “${record.label}”${hasBatchim(String(record.label)) ? "을" : "를"} 맡았어요.`, url: "/", tag: `task:${record.id}` };
     case "members.insert":
       return { title: "가족이 들어왔어요", body: `${josa(String(record.name), "이", "가")} 가족방에 들어왔어요.`, url: "/", tag: `member:${record.id}` };
+    case "tasks.alarm":  // 약·할 일 알림(cron). 문구는 앱 안 알림 창과 같은 말투
+      return { title: /약/.test(String(record.label)) ? "약 드실 시간이에요" : "할 일 시간이에요", body: `“${record.label}” · ${record.alarm_at}`, url: "/", tag: `alarm:${record.id}` };
     case "slots.done":
       return { title: "다녀왔어요", body: `${josa(by(record.assignee), "이", "가")} “${record.label}” 다녀왔어요.`, url: "/", tag: `slot:${record.id}` };
     default:
@@ -99,7 +102,7 @@ Deno.serve(async (req) => {
   const results: Record<string, string> = {};
   for (const m of to) {
     const mine = (subs ?? []).filter((s) => s.member_id === m.id);
-    const dedupe_key = `${event}:${record.id}:${m.id}`;
+    const dedupe_key = `${event}:${record.id}${record.day ? ":" + record.day : ""}:${m.id}`;  // 반복 알림(cron)은 날짜까지 넣어 하루 1회
     // 같은 사건을 같은 사람에게 두 번 보내지 않는다 (unique → 두 번째 insert는 실패)
     const { error: dup } = await db.from("notification_log").insert({ room_id, to_member: m.id, kind: event, result: mine.length ? "sending" : "no_subscription", dedupe_key });
     if (dup) { results[m.name] = "duplicate"; continue; }

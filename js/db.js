@@ -123,7 +123,7 @@ window.DB = (() => {
     s.done = {};
     snap.done.forEach(d => { const i = idx.get(d.task_id); if (i !== undefined) s.done[i] = true; });
     // 부탁 = fromMom 당번 (할 일에서 파생, slots 행은 없다)
-    const asks = snap.tasks.filter(r => r.ask_status !== 'none').map(r => {
+    const asks = snap.tasks.filter(r => r.ask_status !== 'none' && !s.tasks[idx.get(r.id)].gone).map(r => {  // 끝난 할 일의 부탁은 당번에 안 올린다
       const i = idx.get(r.id); const doneToday = s.done[i];
       return { d: TD, t: '오늘', w: r.label, who: r.ask_status === 'taken' ? nameOf(r.ask_by) : null,
         mine: r.ask_status === 'taken' && r.ask_by === s.memberId, fromMom: true, taskIdx: i, doneDay: doneToday ? dayKey() : undefined };
