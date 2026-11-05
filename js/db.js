@@ -6,7 +6,7 @@
    - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
    - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
    - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
-   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) · 2-6 쉼(rest_requests) · 2-7 무소식 시각(rooms.no_news_at) */
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) · 2-6 쉼(rest_requests) · 2-7 무소식 시각(rooms.no_news_at) · 역할 5개·방 관리(0018) */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
@@ -19,7 +19,7 @@ window.DB = (() => {
 
   async function myMember() {
     const u = await uid(); if (!u || !sb()) return null;
-    const { data, error } = await sb().from('members').select('id, room_id, role, name').eq('user_id', u).maybeSingle();
+    const { data, error } = await sb().from('members').select('id, room_id, role, name, expires_at').eq('user_id', u).maybeSingle();
     if (error) { warn('myMember', error); return null; }
     return data;
   }
@@ -109,13 +109,20 @@ window.DB = (() => {
     if (me) { s.memberId = me.id; }
     // 가족 목록(FAM): primary 제외. 화면은 이름을 키로 써요
     const fam = {}; let first = null;
-    members.filter(m => m.role !== 'primary').forEach(m => { fam[m.name] = { rel: m.rel || '', phone: m.phone || '', role: m.role, appLess: !!m.app_less }; if (m.sos_first) first = m.name; });
+    members.filter(m => m.role !== 'primary').forEach(m => { fam[m.name] = { rel: m.rel || '', phone: m.phone || '', role: m.role, appLess: !!m.app_less, until: m.expires_at || null, expired: !!m.expires_at && Date.parse(m.expires_at) < Date.now() }; if (m.sos_first) first = m.name; });
     setFam(fam);
+    s.members = members.map(m => ({ id: m.id, name: m.name, role: m.role, hasApp: !!m.user_id && !m.app_less, until: m.expires_at || null }));
     s.sosFirst = first; // '도와주세요' 때 먼저 전화할 가족 (members.sos_first)
     if (primary) { s.pt = snap.room.patient_name; s.pRel = snap.room.patient_rel || ''; s.needs = snap.room.needs || []; s.grade = snap.room.grade || ''; s.me = primary.name; if (primary.phone) s.mePhone = primary.phone; }
     if (typeof snap.room.rest_used === 'number') s.restUsed = snap.room.rest_used;   // 올해 쓴 쉬는 날 (rooms.rest_used)
     s.noNewsAt = String(snap.room.no_news_at || '11:00').slice(0, 5);                // 무소식 1단계 시각 (KST, 2-7)
+    // 내 역할: primary → 'carer'(프로토타입 이름), 그 밖은 admin·family·helper·daily 그대로. 관리자가 역할을 바꾸면 화면도 따라 바뀐다
+    const prevRole = s.role;
     if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
+    if (me && s.obDone && prevRole && prevRole !== s.role && (prevRole === 'carer') !== (s.role === 'carer')) {
+      s.screen = s.role === 'carer' ? null : 'child'; s.tab = 'home'; s.from = null; s.famEdit = false; s.fe = null;
+      setTimeout(() => { const L = ROLE_LABEL[s.role] || '가족', j = (L.charCodeAt(L.length - 1) - 0xAC00) % 28; toast(s.role === 'carer' ? '이제 주 간병인이에요. 오늘 기분과 도와주세요를 보낼 수 있어요' : `이제 ${L}${j === 0 || j === 8 ? '로' : '으로'} 함께해요`); }, 0);
+    }
 
     // 할 일: 서버 순서(created_at)로 배열 재구성. 화면 전용 플래그는 id로 이어 받는다
     const old = new Map((s.tasks || []).filter(t => t.id).map(t => [t.id, t]));
@@ -203,7 +210,7 @@ window.DB = (() => {
     const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
     const [r, m, t, d, mo, so, sl, te, cc, ch, rr] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
-      sb().from('members').select('id, user_id, name, rel, phone, role, app_less, sos_first').eq('room_id', room).order('created_at'),
+      sb().rpc('room_members'),   // 역할에 따라 전화번호를 가린 구성원 목록 (0018)
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
       sb().from('task_done').select('task_id').eq('room_id', room).eq('done_date', isoDay(0)),
       sb().from('moods').select('id, kind, sent_at, member_id').eq('room_id', room).gte('sent_at', since).order('sent_at', { ascending: false }).limit(30),
@@ -250,6 +257,7 @@ window.DB = (() => {
     const u = await uid(); if (!u) return 'offline';
     const m = await myMember();
     if (!m) return 'none';
+    if (m.expires_at && new Date(m.expires_at) < new Date()) return 'expired';   // 일일 도우미 기간 끝
     s.room = m.room_id; s.memberId = m.id;
     if (!(await loadSnapshot())) return 'offline';
     subscribe();
@@ -462,6 +470,26 @@ window.DB = (() => {
     return true;
   }
 
+  /* ───────── 방 관리 (역할 5개, 0018 — 관리자: 주 간병인·주 관리자) ───────── */
+  async function setMemberRole(name, role, until) {   // admin | family | helper | daily(until 필요)
+    const id = memberIdByName(name); if (!sb() || !id) return { error: '구성원을 찾지 못했어요' };
+    const { error } = await sb().rpc('set_member_role', { p_member: id, p_role: role, p_until: until || null });
+    if (error) { warn('set role', error); return { error: error.message }; }
+    return { ok: true };
+  }
+  async function transferPrimary(name) {            // 대상이 주 간병인이 되고 이전 주 간병인은 가족이 된다
+    const id = memberIdByName(name); if (!sb() || !id) return { error: '구성원을 찾지 못했어요' };
+    const { error } = await sb().rpc('transfer_primary', { p_member: id });
+    if (error) { warn('transfer primary', error); return { error: error.message }; }
+    return { ok: true };
+  }
+  async function removeMember(name) {
+    const id = memberIdByName(name); if (!sb() || !id) return { error: '구성원을 찾지 못했어요' };
+    const { error } = await sb().rpc('remove_member', { p_member: id });
+    if (error) { warn('remove member', error); return { error: error.message }; }
+    return { ok: true };
+  }
+
   /* ───────── 푸시 구독 (1-5) ───────── */
   /* 브라우저 PushSubscription → push_subscriptions (endpoint 로 upsert). 같은 폰이 다시 구독하면 갱신 */
   async function savePushSubscription(sub) {
@@ -483,9 +511,9 @@ window.DB = (() => {
   }
 
   /* 초대 코드 발급. role: 'family' | 'helper'. 돌려주는 값: { code, link, expires_at } 또는 { error } */
-  async function issueInvite(role) {
+  async function issueInvite(role, days) {        // role: family | helper | daily(days 1·3·7)
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
-    const { data, error } = await sb().functions.invoke('invite-issue', { body: { role } });
+    const { data, error } = await sb().functions.invoke('invite-issue', { body: { role, days } });
     if (error) { const m = await fnError(error); warn('invite-issue', m); return { error: m }; }
     return data;
   }
@@ -532,6 +560,6 @@ window.DB = (() => {
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, setRestUsed, members: () => members,
-    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember,
+    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

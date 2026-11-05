@@ -41,7 +41,7 @@
 | 테이블 | 주요 칸 | 프로토타입 대응 | 비고 |
 |---|---|---|---|
 | `rooms` | patient_name, patient_rel, needs text[], grade (`1~2등급`/`3~5등급`/`인지지원등급`/`아직 없어요`/`잘 몰라요` — 프로토타입 5값 그대로, `elig()`가 씀), rest_used int, **no_news_at time (KST, 기본 11:00)**, created_by | pt, pRel, needs, grade, restUsed, noNewsAt | 가족방. no_news_at은 2-7 무소식 1단계 시각: 주 간병인은 가족 탭 연락처 관리에서(06:00~13:00), 운영팀은 대시보드에서 바꾼다 (ADR-012) |
-| `members` | user_id (auth.uid), name, rel, phone, role (`primary`/`family`/`helper`), app_less bool, sos_first bool, consent_at, last_seen_at | me, FAM, sosFirst, consent | 역할 칸을 처음부터 (2차 권한용). app_less는 번호만 등록한 가족 |
+| `members` | user_id (auth.uid), name, rel, phone, role (`primary` 주 간병인 / `admin` 주 관리자 / `family` 가족 / `helper` 간병인 / `daily` 일일 도우미), **expires_at** (daily 만료), app_less bool, sos_first bool, consent_at, last_seen_at | me, FAM, sosFirst, consent, S.role | 역할 5개(0018, 2026-11-05). 주 간병인은 방에 한 명(부분 유니크). 역할별 권한은 `permissions.md` |
 | `invites` | code, role (`family`/`helper`), expires_at, used_at, created_by | ?join= | 1회용·기한제 |
 | `relink_codes` | code char(6), expires_at (10분), used_at, created_by | relink | 1회용 |
 | `moods` | kind (`ok`/`hard`), sent_at, member_id | pick, pickAt, news | 주 간병인만 insert. "보낸 소식" 목록 = moods ∪ sos (프로토타입은 도와주세요도 news에 넣음) |
@@ -62,7 +62,8 @@
 - 초대·재연결·카드 링크: 코드 **발급과 확인 모두** Edge Function(service_role)에서. `invites`·`relink_codes`·`care_card_links`는 RLS만 켜고 anon 정책 없음 → 클라이언트는 읽기·쓰기 불가. 초대 발급 권한(주 간병인=가족·도우미, 가족·도우미=도우미만)은 `invite-issue`가 호출자의 `members.role`로 검사한다.
 - **"오늘"은 저장이 아니라 조회로 정한다.** `date`·`alarm_at`·`done_date`는 KST 벽시계 값이고, 오늘 기분·오늘 할 일·오늘 한 일은 `(now() at time zone 'Asia/Seoul')::date`와 비교해 읽는다. 그래서 날짜 바뀜 cron이 없어도 자정이 지나면 기분이 비고 "오늘만" 할 일이 사라진다. cron(2-3)은 `ended` 표시·지난 당번 정리·1/1 `rest_used=0`만 맡는다. 클라이언트 rollDay는 쓰지 않는다.
 - "처음부터 다시 시작" = 이 폰의 세션 삭제 + 로컬 상태 초기화. `members` 행은 남고 `user_id`만 끊긴다. **rooms/기록 삭제 없음.** 주 간병인은 재연결(2-8)로, 2-8 전에는 팀이 SQL로 복구(§5). 가족·도우미는 새 초대 링크로 다시 들어온다(초대는 1회용). 확인 창에 "기록은 남고 이 폰만 빠져요"를 적는다.
-- `members` 정책은 `members`를 다시 조회하면 재귀 오류가 나므로, 멤버십은 `security definer` 함수 `my_room_ids()`로 읽는다(아래).
+- `members` 정책은 `members`를 다시 조회하면 재귀 오류가 나므로, 멤버십은 `security definer` 함수 `my_room_ids()`로 읽는다(아래). 만료된 일일 도우미(`expires_at` 지남)는 구성원이 아니다.
+- **역할별 권한(0018)**: 편집(만들기·고치기·지우기)은 `can_edit(room_id)` = 주 간병인·주 관리자·가족. 간병인·일일 도우미는 보기 + 했어요·맡기·다녀왔어요·확인했어요·안부만. 관리(초대·연락처·알림 시각·역할·넘기기·내보내기)는 `my_primary_room()` = 주 간병인·주 관리자. 구성원 목록은 `room_members()`로 읽어 간병인·일일 도우미에게는 주 간병인 번호만 보인다. 표는 `permissions.md`.
 
 ### RLS (1차)
 ```sql

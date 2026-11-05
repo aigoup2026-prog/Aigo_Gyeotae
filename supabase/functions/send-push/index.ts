@@ -7,7 +7,9 @@
 import webpush from "npm:web-push@3.6.7";
 import { admin, cors, json } from "../_shared/supabase.ts";
 
-type Member = { id: string; name: string; role: string; sos_first?: boolean; app_less?: boolean; created_at?: string };
+type Member = { id: string; name: string; role: string; sos_first?: boolean; app_less?: boolean; created_at?: string; expires_at?: string | null };
+// 역할 5개(2026-11-05): primary 주 간병인 · admin 주 관리자 · family 가족 · helper 간병인 · daily 일일 도우미(기간 만료 뒤엔 받지 않는다)
+const alive = (m: Member) => !m.expires_at || new Date(m.expires_at) > new Date();
 
 webpush.setVapidDetails(
   Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@example.com",
@@ -17,7 +19,7 @@ webpush.setVapidDetails(
 
 /* 누가 받는가 (brd 즉시 알림 표) */
 function recipients(event: string, members: Member[], record: Record<string, unknown>): Member[] {
-  const others = members.filter((m) => m.role !== "primary");
+  const others = members.filter((m) => m.role !== "primary" && alive(m));
   const primary = members.filter((m) => m.role === "primary");
   switch (event) {
     case "sos.insert":
@@ -31,11 +33,11 @@ function recipients(event: string, members: Member[], record: Record<string, unk
     case "tasks.alarm":
     case "cheers.insert":
       return primary;
-    case "rest.step":   // 주 간병인 + 가족, 단계를 마친 본인은 빼고
-      return members.filter((m) => m.role !== "helper" && m.id !== record.actor);
-    case "nonews.first": {  // 무소식 1단계: '먼저 전화' 가족 한 명 (없으면 앱 쓰는 가족 중 먼저 들어온 사람)
-      const withApp = others.filter((m) => !m.app_less);
-      const first = withApp.find((m) => m.sos_first) ?? withApp.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0];
+    case "rest.step":   // 주 간병인 + 주 관리자 + 가족, 단계를 마친 본인은 빼고
+      return members.filter((m) => ["primary", "admin", "family"].includes(m.role) && alive(m) && m.id !== record.actor);
+    case "nonews.first": {  // 무소식 1단계: '먼저 전화' 가족 → 없으면 주 관리자 → 없으면 앱 쓰는 가족 중 먼저 들어온 사람
+      const withApp = others.filter((m) => !m.app_less).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      const first = withApp.find((m) => m.sos_first) ?? withApp.find((m) => m.role === "admin") ?? withApp.find((m) => m.role === "family") ?? withApp[0];
       return first ? [first] : [];
     }
     case "nonews.second":   // 무소식 2단계(14:00): 가족·도우미 모두
@@ -113,7 +115,7 @@ Deno.serve(async (req) => {
 
   const db = admin();
   const [{ data: members }, { data: room }] = await Promise.all([
-    db.from("members").select("id, name, role, sos_first, app_less, created_at").eq("room_id", room_id),
+    db.from("members").select("id, name, role, sos_first, app_less, created_at, expires_at").eq("room_id", room_id),
     db.from("rooms").select("patient_rel, patient_name").eq("id", room_id).maybeSingle(),
   ]);
   if (!members?.length) return json({ sent: 0, reason: "no members" });

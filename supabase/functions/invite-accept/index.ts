@@ -32,9 +32,10 @@ Deno.serve(async (req) => {
   const { data: m, error } = await db.from("members").insert({
     room_id: inv.room_id, user_id: uid, name: body.name, rel: body.rel ?? null,
     phone: body.phone ?? null, role: inv.role, consent_at: new Date().toISOString(),
+    expires_at: inv.role === "daily" ? inv.member_until : null,   // 일일 도우미: 초대 때 정한 기간까지만
   }).select("id").single();
   if (error) return json({ error: error.message }, 500);
 
   await db.from("invites").update({ used_at: new Date().toISOString() }).eq("id", inv.id);
-  return json({ room_id: inv.room_id, member_id: m.id, role: inv.role });
+  return json({ room_id: inv.room_id, member_id: m.id, role: inv.role, expires_at: inv.role === "daily" ? inv.member_until : null });
 });
