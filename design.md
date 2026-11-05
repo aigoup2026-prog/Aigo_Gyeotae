@@ -84,7 +84,10 @@ create policy members_insert_self on members for insert with check (user_id = au
 create policy room_member_select on <table> for select using (room_id = any(select my_room_ids()));
 create policy room_member_update on <table> for update using (room_id = any(select my_room_ids()));
 create policy room_member_delete on <table> for delete using (room_id = any(select my_room_ids()));
--- rooms는 room_id 대신 id. members는 update/delete도 본인 행(user_id = auth.uid())만.
+-- rooms는 room_id 대신 id (select 는 created_by = auth.uid() 도 허용 — 첫 가족방 생성 직후).
+-- members: select 는 본인 행(user_id = auth.uid()) 도 허용. update 는 본인 행만,
+--   단 with check (user_id = auth.uid() or user_id is null) — 연결 끊기(user_id 비우기)를 허용해야 한다 (0010).
+--   delete 는 본인 행이고 role <> 'primary' 일 때만 (0009) — 주 간병인 행은 연결만 끊고 재연결로 복구.
 
 -- 3) insert: moods·sos 제외한 앱 테이블은 구성원이면 가능
 create policy room_member_insert on <table> for insert with check (room_id = any(select my_room_ids()));

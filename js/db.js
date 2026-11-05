@@ -56,10 +56,17 @@ window.DB = (() => {
     return !a.error && !b.error;
   }
 
-  /* 이 폰의 연결만 끊기 (ADR-008): members.user_id 비우고 로그아웃. 가족방·기록은 그대로 */
+  /* 이 폰 빼기 (ADR-008): 가족방·기록은 그대로.
+     - 주 간병인: members.user_id 만 비운다 (재연결로 복구)
+     - 가족·도우미: 자기 행을 지운다 (다시 들어오려면 새 초대). 기록이 그 행을 참조해 못 지우면 user_id 만 비운다 */
   async function detachThisPhone() {
     const s = S(); if (!sb() || !s.memberId) return false;
     stop();
+    if (s.role !== 'carer') {
+      const { error: delErr } = await sb().from('members').delete().eq('id', s.memberId);
+      if (!delErr) { try { await sb().auth.signOut(); } catch (_) {} return true; }
+      warn('detach(delete → fallback)', delErr);
+    }
     const { error } = await sb().from('members').update({ user_id: null }).eq('id', s.memberId);
     if (error) { warn('detach', error); return false; }
     try { await sb().auth.signOut(); } catch (_) {}
