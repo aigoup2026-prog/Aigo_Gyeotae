@@ -1186,7 +1186,7 @@ function vFamily(){
   return `<div class="scroll">
     <h1 style="font-size:26px">가족</h1>
     <div class="white"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 돌봄 팀</h2>
-      <div class="small">링크를 받은 자녀는 앱을 설치하지 않아도 엄마 소식을 보고 안부를 전할 수 있어요.</div>
+      <div class="small">${DEMO?'링크를 받은 자녀는 앱을 설치하지 않아도 엄마 소식을 보고 안부를 전할 수 있어요.':'링크를 받은 가족은 홈 화면에 앱을 놓고 초대 코드를 넣으면 엄마 소식을 보고 안부를 전할 수 있어요.'}</div>
       <div class="members">${Object.keys(FAM).length?Object.keys(FAM).map(n=>`<span class="member">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</span>`).join(''):'<span class="empty-note">아직 들어온 가족이 없어요</span>'}</div>
       ${S.famEdit?vFamEdit():`<button class="link-btn" data-act="fam-edit">가족 연락처 관리 · ‘도와주세요’ 때 전화할 사람</button>`}
       <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
@@ -1500,7 +1500,9 @@ document.addEventListener('click',e=>{
       break;}
     case 'sos-call':{S._keep=true;if(S.sos)S.sos.calling=v;const callee=sosCallee()||'가족';
       toast(v==='119'?'(시연) 119에 전화를 걸어요':v==='nhis'?'(시연) 국민건강보험공단에 전화를 걸어요':v==='carer-call'?`(시연) ${S.me} 님께 전화를 걸어요`:`(시연) ${callee}에게 전화를 걸어요`);break;}
-    case 'grade-ask':{if(S.gradeAsked)break;S.tasks.push({l:'장기요양 등급 신청 돕기',s:`${S.pt} 님 · 공단 신청`,ask:'open'});const idx=S.tasks.length-1;S.slots.push({d:TD,t:'오늘',w:`${S.pt} 님 장기요양 등급 신청 돕기`,who:null,fromMom:true,taskIdx:idx});S.gradeAsked=true;S._keep=true;toast('가족에게 부탁했어요. 가족 할 일에 올라갔어요');break;}
+    case 'grade-ask':{if(S.gradeAsked)break;S.tasks.push({l:'장기요양 등급 신청 돕기',s:`${S.pt} 님 · 공단 신청`,ask:'open'});const idx=S.tasks.length-1;S.slots.push({d:TD,t:'오늘',w:`${S.pt} 님 장기요양 등급 신청 돕기`,who:null,fromMom:true,taskIdx:idx});S.gradeAsked=true;S._keep=true;toast('가족에게 부탁했어요. 가족 할 일에 올라갔어요');
+      if(!DEMO)DB.addTask(S.tasks[idx]).then(ok=>{if(!ok){toast('부탁을 보내지 못했어요. 인터넷을 확인해 주세요');S.gradeAsked=false;}DB.reload();}); /* 실사용: 부탁 할 일로 서버에 (가족 푸시) */
+      break;}
     case 'slots-all':S.slotsAll=!S.slotsAll;S._keep=true;break;
     case 'sos-ack':S.sosAck=true;S.sosAckBy=S.viewer;S._keep=true;toast(`엄마 화면에 “${josa(S.viewer)} 확인했어요”가 떠요`);
       /* 실사용: 먼저 누른 한 명만 기록된다. 늦었으면 서버 상태로 되돌린다 */
