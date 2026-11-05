@@ -40,7 +40,7 @@
 
 | 테이블 | 주요 칸 | 프로토타입 대응 | 비고 |
 |---|---|---|---|
-| `rooms` | patient_name, patient_rel, needs text[], grade (`1~2등급`/`3~5등급`/`인지지원등급`/`아직 없어요`/`잘 몰라요` — 프로토타입 5값 그대로, `elig()`가 씀), rest_used int, created_by | pt, pRel, needs, grade, restUsed | 가족방 |
+| `rooms` | patient_name, patient_rel, needs text[], grade (`1~2등급`/`3~5등급`/`인지지원등급`/`아직 없어요`/`잘 몰라요` — 프로토타입 5값 그대로, `elig()`가 씀), rest_used int, **no_news_at time (KST, 기본 11:00)**, created_by | pt, pRel, needs, grade, restUsed, noNewsAt | 가족방. no_news_at은 2-7 무소식 1단계 시각: 주 간병인은 가족 탭 연락처 관리에서(06:00~13:00), 운영팀은 대시보드에서 바꾼다 (ADR-012) |
 | `members` | user_id (auth.uid), name, rel, phone, role (`primary`/`family`/`helper`), app_less bool, sos_first bool, consent_at, last_seen_at | me, FAM, sosFirst, consent | 역할 칸을 처음부터 (2차 권한용). app_less는 번호만 등록한 가족 |
 | `invites` | code, role (`family`/`helper`), expires_at, used_at, created_by | ?join= | 1회용·기한제 |
 | `relink_codes` | code char(6), expires_at (10분), used_at, created_by | relink | 1회용 |
@@ -168,8 +168,8 @@ create policy primary_insert on sos   for insert with check (my_role(room_id) = 
 |---|---|---|---|
 | 도와주세요 무응답 | 누른 뒤 3분 | `* * * * *` (1분) | 시작 전 |
 | 약·할 일 알림 | 5분마다 | `*/5 * * * *` | 파일럿 중 |
-| 무소식 1단계 | 미정 | 미정 | 파일럿 중 |
-| 무소식 2단계 | 매일 14:00 | `0 5 * * *` | 파일럿 중 |
+| 무소식 1단계 (오늘 moods·sos 없으면 '먼저 전화' 가족 1명) | 가족방 시각 `rooms.no_news_at`, 기본 11:00 | `*/5 * * * *` (15분 창, 하루 1회 dedupe) | 파일럿 중 |
+| 무소식 2단계 (가족·도우미 모두. 1단계 시각이 14:00 이후면 건너뜀) | 매일 14:00 | `0 5 * * *` | 파일럿 중 |
 | 날짜 바뀜 (지난 할 일 `ended`, 지난 당번·쉼 정리, 1/1 rest_used=0. 기분 비우기·오늘만 할 일은 조회 규칙으로 이미 해결) | 매일 00:00 | `0 15 * * *` | 파일럿 중 |
 
 cron SQL의 날짜 비교는 전부 `(now() at time zone 'Asia/Seoul')::date` / `::time` 기준. 저장된 `date`·`alarm_at`은 KST 벽시계 값.

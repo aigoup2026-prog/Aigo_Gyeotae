@@ -1158,6 +1158,9 @@ function vFamEdit(){const ns=Object.keys(FAM).sort((a,b)=>(b===S.sosFirst)-(a===
       <input class="add-input" id="fe-name" value="${esc((S.fe||{}).name||'')}" placeholder="이름 (예: 김현우)" aria-label="이름">
       <input class="add-input" id="fe-rel" value="${esc((S.fe||{}).rel||'')}" placeholder="관계 (예: 아들)" aria-label="관계">
       <input class="add-input fe-new" id="fe-phone" type="tel" inputmode="numeric" value="${esc((S.fe||{}).phone||'')}" placeholder="010-0000-0000" aria-label="전화번호"></div>
+    ${DEMO?'':`<div class="fe-row"><div class="fe-n">소식이 없을 때 가족에게 알리는 시각</div>
+      <span class="small">이 시각까지 오늘 기분을 안 누르면 ‘먼저 전화’ 가족에게 알려요. 오후 2시까지도 없으면 가족 모두에게 알려요.</span>
+      <div class="sugs">${['08:00','09:00','10:00','11:00','12:00','13:00'].map(t=>`<button class="sug ${(S.feTime||S.noNewsAt||'11:00')===t?'on':''}" data-act="fam-time" data-v="${t}">${+t.slice(0,2)<12?'오전 '+(+t.slice(0,2)):'오후 '+((+t.slice(0,2)-12)||12)}시</button>`).join('')}</div></div>`}
     <div style="display:flex;gap:8px"><button class="btn line" data-act="fam-edit-close">닫기</button><button class="btn primary" data-act="fam-save">저장</button></div></div>`;}
 /* 연락처 칸에 적던 내용을 화면을 다시 그리기 전에 붙잡아 둬요 */
 function captureFamEdit(){document.querySelectorAll('.fe-ph').forEach(el=>{const n=el.dataset.name;if(FAM[n])FAM[n].phone=el.value.trim();});
@@ -1620,7 +1623,8 @@ document.addEventListener('click',e=>{
       busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,v);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;
     case 'cheer-voice':S._keep=true;busy('목소리 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,null,7);S.compose=false;S._keep=true;toast('목소리 안부를 보냈어요 (시연)');});return;
     case 'fam-edit':S.famEdit=true;S._keep=true;break;
-    case 'fam-edit-close':S.famEdit=false;S.fe=null;S._keep=true;break;
+    case 'fam-edit-close':S.famEdit=false;S.fe=null;S.feTime=null;S._keep=true;break;
+    case 'fam-time':captureFamEdit();S.feTime=v;S._keep=true;break; /* 무소식 알리는 시각(2-7). 저장을 눌러야 서버에 간다 */
     case 'fam-first':captureFamEdit();S.sosFirst=v;S._keep=true;toast(`‘도와주세요’ 때 ${v}에게 먼저 전화해요`);
       if(!DEMO)DB.setSosFirst(v).then(ok=>{if(!ok){toast('저장하지 못했어요. 주 간병인만 바꿀 수 있어요');DB.reload();}});break;
     case 'fam-save':{const before=Object.fromEntries(Object.keys(FAM).map(n=>[n,FAM[n].phone||'']));captureFamEdit();const nm=S.fe.name,rl=S.fe.rel,ph=S.fe.phone;
@@ -1629,6 +1633,7 @@ document.addEventListener('click',e=>{
       /* 실사용: 바뀐 번호와 새로 더한 가족을 서버 함수(주 간병인만)로 저장하고 다시 읽는다 */
       if(!DEMO){const jobs=Object.keys(before).filter(n=>FAM[n]&&(FAM[n].phone||'')!==before[n]).map(n=>DB.setMemberPhone(n,FAM[n].phone));
         if(nm)jobs.push(DB.addAppLessMember(nm,rl||'가족',ph));
+        if(S.feTime&&S.feTime!==S.noNewsAt)jobs.push(DB.setNoNewsAt(S.feTime));S.feTime=null;
         Promise.all(jobs).then(rs=>{if(rs.some(ok=>!ok))toast('일부를 저장하지 못했어요. 주 간병인만 바꿀 수 있어요');DB.reload();});}
       S.famEdit=false;S.fe=null;S._keep=true;toast('연락처를 저장했어요');break;}
     case 'slot-done':{const sl=S.slots[v];if(!sl)break;sl.doneDay=dayKey();if(sl.taskIdx!==undefined){S.done[sl.taskIdx]=true;if(!DEMO&&S.tasks[sl.taskIdx]?.id)DB.setDone(S.tasks[sl.taskIdx].id,true);}

@@ -6,7 +6,7 @@
    - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
    - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
    - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
-   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) · 2-6 쉼(rest_requests) */
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) · 2-6 쉼(rest_requests) · 2-7 무소식 시각(rooms.no_news_at) */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
@@ -114,6 +114,7 @@ window.DB = (() => {
     s.sosFirst = first; // '도와주세요' 때 먼저 전화할 가족 (members.sos_first)
     if (primary) { s.pt = snap.room.patient_name; s.pRel = snap.room.patient_rel || ''; s.needs = snap.room.needs || []; s.grade = snap.room.grade || ''; s.me = primary.name; if (primary.phone) s.mePhone = primary.phone; }
     if (typeof snap.room.rest_used === 'number') s.restUsed = snap.room.rest_used;   // 올해 쓴 쉬는 날 (rooms.rest_used)
+    s.noNewsAt = String(snap.room.no_news_at || '11:00').slice(0, 5);                // 무소식 1단계 시각 (KST, 2-7)
     if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
 
     // 할 일: 서버 순서(created_at)로 배열 재구성. 화면 전용 플래그는 id로 이어 받는다
@@ -448,6 +449,12 @@ window.DB = (() => {
     if (error) { warn('sos first', error); return false; }
     return true;
   }
+  async function setNoNewsAt(hhmm) {        // 무소식 1단계 시각 (주 간병인만, 서버 함수가 06:00~13:00 검사)
+    if (!sb() || !hhmm) return false;
+    const { error } = await sb().rpc('set_no_news_at', { p_time: hhmm });
+    if (error) { warn('no news at', error); return false; }
+    return true;
+  }
   async function addAppLessMember(name, rel, phone) {
     if (!sb()) return false;
     const { error } = await sb().rpc('add_app_less_member', { p_name: name, p_rel: rel || '', p_phone: phone || '' });
@@ -525,6 +532,6 @@ window.DB = (() => {
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, setRestUsed, members: () => members,
-    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, addAppLessMember,
+    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

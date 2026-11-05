@@ -1,13 +1,13 @@
 // send-push — 가족방 구성원에게 웹 푸시 보내기 (design.md §4)
 // 호출자: DB 트리거(pg_net)만. x-push-secret 헤더가 Vault의 push_hook_secret 과 같아야 한다.
 //        (verify_jwt 를 끄고 배포하므로 이 검사가 유일한 문이다)
-// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | cheers.insert | rest.step(record.step·actor, 단계마다 1회)
+// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | cheers.insert | rest.step(record.step·actor, 단계마다 1회) | nonews.first / nonews.second(cron, record.day 로 하루 1회)
 // 동작: 받는 사람 고르기 → 문구 만들기 → push_subscriptions 마다 전송 → notification_log(dedupe_key) → 죽은 구독 dead_at
 // 상태: 2026-11-03 작성. 실제 수신은 실기기에서만 확인 가능
 import webpush from "npm:web-push@3.6.7";
 import { admin, cors, json } from "../_shared/supabase.ts";
 
-type Member = { id: string; name: string; role: string };
+type Member = { id: string; name: string; role: string; sos_first?: boolean; app_less?: boolean; created_at?: string };
 
 webpush.setVapidDetails(
   Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@example.com",
@@ -33,6 +33,13 @@ function recipients(event: string, members: Member[], record: Record<string, unk
       return primary;
     case "rest.step":   // 주 간병인 + 가족, 단계를 마친 본인은 빼고
       return members.filter((m) => m.role !== "helper" && m.id !== record.actor);
+    case "nonews.first": {  // 무소식 1단계: '먼저 전화' 가족 한 명 (없으면 앱 쓰는 가족 중 먼저 들어온 사람)
+      const withApp = others.filter((m) => !m.app_less);
+      const first = withApp.find((m) => m.sos_first) ?? withApp.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0];
+      return first ? [first] : [];
+    }
+    case "nonews.second":   // 무소식 2단계(14:00): 가족·도우미 모두
+      return others;
     default:
       return [];
   }
@@ -84,6 +91,10 @@ function message(event: string, members: Member[], record: Record<string, unknow
       if (step >= 3) return { title: "쉬는 날이 잡혔어요", body: `${when} ${kind}. 그날 돌봄은 기관이 맡아요.`, url: "/", tag: `rest:${record.id}` };
       return { title: `쉬는 날 신청 ${done}/4`, body: `${josa(by(record.actor), "이", "가")} ‘${STEPS[step]}’ 단계를 마쳤어요. (${when} ${kind})`, url: "/", tag: `rest:${record.id}` };
     }
+    case "nonews.first":   // 문구는 프로토타입 가족 화면 안내와 같은 말
+      return { title: `오늘 아직 ${carer} 소식이 없어요`, body: "먼저 안부 전화를 드려 보세요. 오후 2시까지 소식이 없으면 다른 가족에게도 알려요.", url: "/", tag: `nonews:${record.day}` };
+    case "nonews.second":
+      return { title: `오늘 아직 ${carer} 소식이 없어요`, body: "오후 2시가 지났어요. 가족이 돌아가며 안부 전화를 드려 주세요.", url: "/", tag: `nonews:${record.day}` };
     case "slots.done":
       return { title: "다녀왔어요", body: `${josa(by(record.assignee), "이", "가")} “${record.label}” 다녀왔어요.`, url: "/", tag: `slot:${record.id}` };
     default:
@@ -102,7 +113,7 @@ Deno.serve(async (req) => {
 
   const db = admin();
   const [{ data: members }, { data: room }] = await Promise.all([
-    db.from("members").select("id, name, role").eq("room_id", room_id),
+    db.from("members").select("id, name, role, sos_first, app_less, created_at").eq("room_id", room_id),
     db.from("rooms").select("patient_rel, patient_name").eq("id", room_id).maybeSingle(),
   ]);
   if (!members?.length) return json({ sent: 0, reason: "no members" });

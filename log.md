@@ -88,6 +88,12 @@
   - 푸시(0014): steps_done에 완료자가 새로 들어온 칸마다 notify_push('rest.step', record+{step, actor}). send-push: 주 간병인+가족(도우미 제외, 완료자 제외), "쉬는 날 신청 n/4 / 지수가 ‘기관 찾기’ 단계를 마쳤어요. (11/7 시설에서 하룻밤)", 4단계는 "쉬는 날이 잡혔어요". dedupe는 event:id:step:member(되돌렸다 다시 마치면 재알림 없음). send-push dedupe 접미사를 day→(day ?? step)로 일반화.
   - 검증(브라우저 2세션): 엄마 부탁 → 가족 카드 0/4·부탁 당번 → 가족 기관 메모+1단계 → 엄마 상태 "지수가 알아보는 중 1/4"·부탁 할 일 맡음 → 2·3·4단계(되돌리기 포함) → 서버 [a,a,a,a]·rest_used 1·엄마 홈 "11/7 쉬는 날이 잡혔어요"·달력 '확정됐어요'·쉼 탭 "쉬는 날이 잡혔어요". 직접 신청 → 1단계 → 그만두기 → 행 삭제·가족 화면도 비움. 테스트 가족방 삭제.
   - 남김: 신청은 한 번에 한 건(프로토타입 그대로). 지난 날짜 신청은 조회에서 빠진다. 실기기 미확인.
+- Phase 2-7 무소식 cron. 사용자에게 제안(11시, 먼저 전화 가족 1명, 2단계 14시 전원)을 설명 → "제안 시각으로 하되 주 관리자·주 간병인이 바꿀 수 있게" → ADR-012.
+  - 0016: rooms.no_news_at time(KST, 기본 11:00) 칸 추가(사용자 요청에 따른 모델 변경). set_no_news_at(06:00~13:00, 주 간병인만). push_no_news(stage): 오늘 moods·sos 없는 가족방에 notify_push('nonews.first'|'nonews.second', {id:room, day, at}). cron no-news-first */5(15분 창), no-news-second 0 5(KST 14:00, no_news_at < 14:00인 방만).
+  - send-push: members 조회에 sos_first·app_less·created_at 추가. nonews.first → sos_first 가족(앱 없는 가족 제외), 없으면 앱 쓰는 가족 중 먼저 들어온 사람. nonews.second → 가족·도우미 모두. 문구 "오늘 아직 엄마 소식이 없어요 / 먼저 안부 전화를 드려 보세요. 오후 2시까지 소식이 없으면 다른 가족에게도 알려요." 2단계 "오후 2시가 지났어요. 가족이 돌아가며 안부 전화를 드려 주세요." dedupe는 day.
+  - 앱: 가족 탭 '연락처 관리' 상자에 "소식이 없을 때 가족에게 알리는 시각" 줄(오전 8시~오후 1시 버튼, 실사용만, ?demo 없음). 저장 버튼으로 set_no_news_at. S.noNewsAt은 스냅샷(rooms)에서.
+  - 검증: SQL 임시 가족방(시각=지금-3분, 현우 sos_first) → 1단계 현우 1명(no_subscription), 재실행 duplicate, 기분 넣으면 0건, 2단계 지수·현우. 브라우저: 버튼 6개, 오전 9시 저장 → rooms 09:00 반영. 테스트 가족방 삭제.
+  - 주의: notification_log는 pg_net이 비동기라 같은 SQL 세션에서 바로 조회하면 비어 보인다. net._http_response로 확인.
 - 실기기 기록(읽기만): 사용자 테스트 가족방 4개 생성됨. `최지운` 방은 가족 3명·푸시 구독 3개, notification_log에 sos.insert·moods.insert·members.insert 모두 **sent** → 실기기 푸시 전달 경로 동작(폰 화면 표시는 사용자 확인 필요). 한 방에 초대 7건 → 초대 과정에서 헤맨 흔적일 수 있음. 사용자 데이터는 지우지 않음(내 테스트 방만 id로 삭제).
 - 호칭 검토(사용자 요청): 앱 화면은 프로토타입의 렌더 후 치환이 pRel 4가지를 모두 처리(남편→엄마/아빠, 아내→아빠/엄마, 부모님·그 밖→"이름 님"). 빈틈은 send-push가 항상 이름만 쓴 것 → 같은 규칙으로 맞춤(`carerTitle`, 받침 이/가·을/를). `preview:true`로 문구 확인 가능. 남은 선택지: 가족이 주 간병인을 부르는 말을 직접 고르는 칸(며느리→어머님 등)은 UI·칸 추가라 사용자 결정 필요.
 
