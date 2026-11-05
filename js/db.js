@@ -161,7 +161,8 @@ window.DB = (() => {
     const room = s.room; const u = await uid();
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
-    const [r, m, t, d, mo, so, sl] = await Promise.all([
+    const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
+    const [r, m, t, d, mo, so, sl, te] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().from('members').select('id, user_id, name, rel, phone, role, app_less, sos_first').eq('room_id', room).order('created_at'),
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
@@ -169,11 +170,13 @@ window.DB = (() => {
       sb().from('moods').select('id, kind, sent_at, member_id').eq('room_id', room).gte('sent_at', since).order('sent_at', { ascending: false }).limit(30),
       sb().from('sos').select('id, started_at, acked_by, acked_at, no_response, ended_at').eq('room_id', room).gte('started_at', since).order('started_at', { ascending: false }).limit(10),
       sb().from('slots').select('id, dow, part, label, assignee, done_day, task_id, created_at').eq('room_id', room).gte('created_at', sinceSlots).order('created_at'),
+      // 날짜 있는 할 일은 cron(2-3)이 ended 로 표시한 뒤에도 달력에 남아야 한다 → 끝난 것도 날짜 기준으로 따로 읽는다
+      sb().from('tasks').select('*').eq('room_id', room).eq('ended', true).not('date', 'is', null).gte('date', sinceCal).order('created_at'),
     ]);
-    const err = [r, m, t, d, mo, so, sl].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl, te].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data, done: d.data, moods: mo.data, sos: so.data, slots: sl.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data });
     return true;
   }
 
