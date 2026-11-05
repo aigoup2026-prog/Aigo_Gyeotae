@@ -1631,7 +1631,7 @@ document.addEventListener('click',e=>{
     case 'demo-cheer':S.sheet=null;S.tab='home';S.screen=null;receiveCheer('지수','엄마, 오늘 날씨 좋아요. 아빠 센터 가 계신 동안 잠깐 산책 다녀오세요!');toast('지수가 안부를 보냈어요','family');break;
     case 'reset-ask':S.resetAsk=true;S._keep=true;break;
     case 'reset-no':S.resetAsk=false;S._keep=true;break;
-    case 'reset-yes':if(!DEMO)DB.detachThisPhone();clearProfile();setFam({});S=blank();try{history.replaceState(null,'',location.pathname+'?live');}catch(_){}startSplash();return;
+    case 'reset-yes':if(!DEMO)DB.detachThisPhone().then(ok=>{if(!ok)toast('서버에서 이 폰을 빼지 못했어요. 인터넷을 확인하고 가족 화면에서 다시 시도해 주세요');});clearProfile();setFam({});S=blank();try{history.replaceState(null,'',location.pathname+'?live');}catch(_){}startSplash();return;
     case 'demo-reset':clearProfile();setFam(FAM_DEMO);S=example();startSplash();return;
     case 'ob-next':{const st=S.ob;stopVoice();
       const miss=st===1&&!S.me.trim()?'이름을 적어 주세요':st===1&&S.mePhone&&digits(S.mePhone).length!==11?'전화번호 8자리를 모두 넣어 주세요':st===2&&!S.pRel?'누구를 돌보시는지 골라 주세요':st===2&&!S.pt.trim()?'돌보시는 분 성함을 적어 주세요':st===3&&!S.grade?'등급을 골라 주세요. 모르시면 ‘잘 몰라요’를 눌러 주세요':st===4&&!S.consent.req?'필수 동의를 눌러 주세요':'';
