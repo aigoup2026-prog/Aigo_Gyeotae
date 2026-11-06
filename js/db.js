@@ -15,7 +15,18 @@ window.DB = (() => {
   let channel = null, reloadT = null, loading = false;
 
   /* ───────── 기본 ───────── */
-  async function uid() { const r = await window.sbReady; return r?.user?.id ?? null; }
+  /* 내 계정 id. "처음부터 다시 시작"으로 로그아웃한 뒤에는 처음 로그인 결과(sbReady)가 낡은 값이라,
+     지금 세션을 다시 확인하고 없으면 익명으로 새로 로그인한다 (2026-11-06: 로그아웃 뒤 가족방 만들기가 RLS로 실패하던 버그) */
+  async function uid() {
+    await window.sbReady;
+    try {
+      const { data: { session } } = await sb().auth.getSession();
+      if (session) return session.user.id;
+      const { data, error } = await sb().auth.signInAnonymously();
+      if (error) { warn('anon sign-in', error); return null; }
+      return data.user?.id ?? null;
+    } catch (e) { warn('uid', e); return null; }
+  }
 
   async function myMember() {
     const u = await uid(); if (!u || !sb()) return null;
