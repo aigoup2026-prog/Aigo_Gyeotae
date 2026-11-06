@@ -1,8 +1,8 @@
 // calendar-feed — 캘린더 연동(밀어내기): 가족방 구독 주소(iCal) (calendar-feed-design.md, 결정 2026-11-06)
 // POST { action: 'status' | 'issue' | 'revoke' }  — 구성원(주 간병인·주 관리자·가족)만. 간병인·일일 도우미 불가 (결정 3)
 // GET  /calendar-feed/<code>.ics                   — 코드를 아는 누구나(로그인 없음). verify_jwt 를 끄고 배포한다
-// 내보내는 것: 날짜 있는 할 일 / 이번 주 당번 / 확정된 쉬는 날(결정 2). 제목은 "[곁에] 할 일·당번·쉬는 날"로 일반화(결정 5) —
-//              이름·약·내용은 나가지 않는다. 반복 할 일·본인 약은 제외. 지난 일정은 PAST_DAYS 일(결정 8: 60일, 2026-11-06).
+// 내보내는 것: 날짜 있는 할 일 / 이번 주 당번 / 확정된 쉬는 날(결정 2). 제목에 할 일 이름, 설명에 시간·맡은 사람·쉬는 날 종류(결정 5 변경, 2026-11-06 사용자) —
+//              가족이 쓴 글이 그대로 나가므로 안내 문구·개인정보처리방침에 적는다. 반복 할 일·본인 약은 제외. 지난 일정은 PAST_DAYS 일(결정 8: 60일).
 // 가족방당 유효한 주소 하나(결정 7). 캘린더 이름 "곁에 캘린더"(결정 4).
 import { admin, callerUid, cors, json } from "../_shared/supabase.ts";
 
@@ -40,28 +40,35 @@ Deno.serve(async (req) => {
 
     const today = kstDate(new Date().toISOString()); const since = addDays(today, -PAST_DAYS);
     const [{ data: tasks }, { data: slots }, { data: rests }] = await Promise.all([
-      db.from("tasks").select("id, date, created_at").eq("room_id", feed.room_id).not("date", "is", null).gte("date", since),
-      db.from("slots").select("id, dow, created_at").eq("room_id", feed.room_id).gte("created_at", new Date(Date.now() - (PAST_DAYS + 7) * 864e5).toISOString()),
-      db.from("rest_requests").select("id, date, steps_done, created_at").eq("room_id", feed.room_id).gte("date", since),
+      db.from("tasks").select("id, date, created_at, label, time_desc, ask_status, ask_by").eq("room_id", feed.room_id).not("date", "is", null).gte("date", since),
+      db.from("slots").select("id, dow, created_at, label, part, assignee, done_day").eq("room_id", feed.room_id).gte("created_at", new Date(Date.now() - (PAST_DAYS + 7) * 864e5).toISOString()),
+      db.from("rest_requests").select("id, date, steps_done, created_at, kind").eq("room_id", feed.room_id).gte("date", since),
     ]);
+    const { data: members } = await db.from("members").select("id, name").eq("room_id", feed.room_id);
+    const nameOf = (id: unknown) => members?.find((m) => m.id === id)?.name ?? null;
     const now = stamp(new Date().toISOString());
-    const ev = (uid: string, date: string, title: string, created: string) => [
+    const ev = (uid: string, date: string, title: string, created: string, desc: string[]) => [
       "BEGIN:VEVENT", `UID:${uid}@gyeotae`, `DTSTAMP:${now}`, `DTSTART;VALUE=DATE:${ymd(date)}`, `DTEND;VALUE=DATE:${ymd(addDays(date, 1))}`,
-      `SUMMARY:${esc(title)}`, "DESCRIPTION:자세한 내용은 곁에 앱에서 봐요", `CREATED:${stamp(created)}`, "TRANSP:TRANSPARENT", "END:VEVENT",
+      `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(desc.filter(Boolean).concat("곁에 앱에서 보기").join("\n"))}`, `CREATED:${stamp(created)}`, "TRANSP:TRANSPARENT", "END:VEVENT",
     ];
     const lines: string[] = [
       "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//곁에//calendar-feed//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
       `X-WR-CALNAME:${CAL_NAME}`, "X-WR-TIMEZONE:Asia/Seoul", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
     ];
-    for (const t of tasks ?? []) lines.push(...ev(`task-${t.id}`, t.date, "[곁에] 할 일", t.created_at));
+    for (const t of tasks ?? []) {
+      const who = t.ask_status === "taken" ? nameOf(t.ask_by) : t.ask_status === "asked" ? "맡을 가족 찾는 중" : null;
+      lines.push(...ev(`task-${t.id}`, t.date, `[곁에] ${t.label}`, t.created_at, [t.time_desc ? `시간: ${t.time_desc}` : "", who ? `맡은 사람: ${who}` : ""]));
+    }
     for (const s of slots ?? []) {   // 당번 날짜 = 만든 날(KST)부터 가장 가까운 그 요일 (dow 0=월 … 6=일, js/db.js 와 같은 규칙)
       const made = kstDate(s.created_at); const madeDow = (new Date(made + "T00:00:00Z").getUTCDay() + 6) % 7; // 0=월
       const date = addDays(made, (s.dow - madeDow + 7) % 7);
-      if (date >= since) lines.push(...ev(`slot-${s.id}`, date, "[곁에] 당번", s.created_at));
+      const who = s.assignee ? nameOf(s.assignee) : null;
+      if (date >= since) lines.push(...ev(`slot-${s.id}`, date, `[곁에] 당번 · ${s.label}`, s.created_at, [`시간대: ${s.part}`, who ? `맡은 사람: ${who}${s.done_day ? " (다녀왔어요)" : ""}` : "맡을 사람 찾는 중"]));
     }
     for (const r of rests ?? []) {
       const done = Array.isArray(r.steps_done) && r.steps_done.length === 4 && r.steps_done.every((x: unknown) => x);
-      if (done) lines.push(...ev(`rest-${r.id}`, r.date, "[곁에] 쉬는 날", r.created_at));
+      const kind = r.kind === "home" ? "집으로 요양보호사" : "시설에서 하룻밤";
+      if (done) lines.push(...ev(`rest-${r.id}`, r.date, `[곁에] 쉬는 날 · ${kind}`, r.created_at, [`${kind} · 그날 돌봄은 기관이 맡아요`]));
     }
     lines.push("END:VCALENDAR");
     await db.from("calendar_feeds").update({ last_fetched_at: new Date().toISOString(), fetch_count: (feed.fetch_count ?? 0) + 1 }).eq("id", feed.id);
