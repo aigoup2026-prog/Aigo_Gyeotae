@@ -120,3 +120,4 @@
 
 ## 2026-11-06
 - 글꼴 동봉(사용자 승인): Google Fonts CSS(Chrome UA)로 받은 Noto Sans KR 가변 글꼴 서브셋 124개(.woff2, 총 3.8MB, 브라우저는 쓰는 조각만 받음)와 OFL.txt를 fonts/에, CSS의 주소를 /fonts/로 바꿔 noto-sans-kr.css로. index.html은 구글 링크 2줄 → 로컬 CSS 1줄. sw.js v3: CSS는 셸에, .woff2는 처음 받을 때 캐시(cache-first). 가변 글꼴이라 400·500·700·800 모두 한 파일 묶음으로 해결. 브라우저 확인: 구글 요청 0, 로컬 글꼴 로드.
+- 사용자 요청으로 운영자 페이지 설계 문서 `admin-design.md` 작성(코드 없음): 이메일 로그인 운영자 + ops_users·ops_access_log, 앱 RLS는 그대로 두고 is_ops() 검사 운영 함수(읽기 6·쓰기 5)로만 접근, admin.html 한 장(점검판·가족방·알림·cron·지표·접근 기록), 결정할 것 9개 빈칸. 검토 단계 제안: 푸시 본문에서 할 일 이름 빼기(미결정), VAPID 키는 교체 대상 아님(Supabase 키만).

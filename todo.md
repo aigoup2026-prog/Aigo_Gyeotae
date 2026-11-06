@@ -125,6 +125,7 @@
 - [x] 약 알림 "10분 뒤에 다시" 서버 처리 → 결정(11/5): 폰 안에서만(프로토타입 그대로), 서버는 알림 시각에 한 번만. 파일럿 인터뷰에서 필요하면 2차에 칸 추가
 - [ ] 파일럿 종료 후 삭제 기한
 - [ ] 발표 구성
+- [ ] 운영자(앱 관리자) 페이지 — 설계만 `admin-design.md`(11/6). 결정할 것 9개(계정 수·실명/가명·쓰기 기능·시기 등) 채워지면 착수. 그 전 코드 변경 없음
 - [x] 구성원 역할 5개 + 방 관리 — 11/5 사용자 결정으로 1차에 포함(ADR-013, permissions.md 기준). 0018: role 5값·expires_at·주 간병인 1명 인덱스, my_room_ids/my_role 만료 제외, my_primary_room=관리자, can_edit RLS(tasks·slots·care_card·rest_requests), rooms_update 관리자, set_member_role·transfer_primary·remove_member·room_members(번호 가림), rest_set_step이 쉬는 날 수 처리. Edge: invite-issue(역할·일일 기간)·invite-accept·relink·card-share 역할 검사, send-push 만료 제외·무소식 1단계 주 관리자 우선. 화면: 역할 표시, 관리자 '연락처·역할 관리'(역할 버튼·넘기기·내보내기 확인), 초대 종류 선택, 간병인·일일 도우미는 편집 버튼 숨김, 만료·내보내짐은 첫 화면. 브라우저 5세션(4출처) 검증 완료. 실기기 미확인
 
 ---
