@@ -51,6 +51,7 @@
 | `slots` | dow int, part (`am`/`pm`/…), label, assignee (nullable), done_day date, task_id (nullable) | slots(d,t,w,who,doneDay,taskIdx) | 맡기는 assignee IS NULL일 때만 update |
 | `care_card` | meds jsonb, routine, when_anxious, likes, avoid, contacts jsonb, updated_by, updated_at | card | room당 1행. 모양(2-4): meds = `{items:[[약,시간]], note:'보관 위치'}`, routine = `[[시간,할 일]]` JSON 문자열, contacts = `[[이름,번호]]` |
 | `care_card_links` | code, expires_at, created_by | cardShare | 읽기 전용 공유. RLS 예외 |
+| `calendar_feeds` | code(24자), created_by, revoked_at, last_fetched_at, fetch_count | S.calFeed | 캘린더 구독 주소(밀어내기, 2026-11-06). 가족방당 유효 1개. 코드 테이블 취급(정책 없음, Edge만) |
 | `cheers` | body, from_member, read_at | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
 | `rest_requests` | date, kind, steps_done jsonb (4단계·완료자), org_memo, assignee | rest, restReq | |
 | `push_subscriptions` | member_id, endpoint, p256dh, auth, user_agent, dead_at | (새로) | |
@@ -152,6 +153,7 @@ create policy primary_insert on sos   for insert with check (my_role(room_id) = 
 | `invite-accept` | code, name, rel, phone, consent | invites 확인(미사용·미만료) → members insert(service_role) → used_at → 주 간병인 푸시 | 가입 화면(홈 앱) |
 | `relink` | action=`issue` / `verify`, code | issue: 6자리 생성(10분). verify: 확인 → 해당 room의 primary member.user_id를 새 uid로 교체 → used_at | 가족 화면 / 엄마 첫 화면 |
 | `card-share` | action=`issue` / `read`, code | issue: 링크 코드+기한. read: care_card 읽기 전용 반환 | 돌봄 카드 탭 / `?card=` (파일럿 중) |
+| `calendar-feed` | POST action=`status`/`issue`/`revoke` (구성원·편집 역할) / GET `/<code>.ics` (코드만, verify_jwt 끔) | 가족방 구독 주소. .ics는 날짜 있는 할 일·이번 주 당번·확정 쉬는 날을 "[곁에] 할 일/당번/쉬는 날" 하루 종일 일정으로(지난 60일부터). 반복 할 일·본인 약 제외 | 달력 시트 "다른 캘린더에서 보기" |
 
 ### 즉시 알림 (DB insert/update → pg_net → send-push)
 | 일 | 받는 사람 | 시기 |

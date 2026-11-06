@@ -6,7 +6,7 @@
    - "오늘"은 서버 날짜 규칙(KST)과 같게 isoDay(0) 기준. 날짜가 바뀌면 다시 로드한다.
    - 모든 함수는 throw 하지 않고 false/null을 돌려줘요. 화면 쪽이 토스트로 알려요.
    - 시연(?demo)에서는 window.sb 가 null 이라 전부 no-op.
-   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) · 2-6 쉼(rest_requests) · 2-7 무소식 시각(rooms.no_news_at) · 역할 5개·방 관리(0018) */
+   단계: 1-2 가족방 · 1-3 오늘 기분·할 일·부탁 · 1-4 도와주세요 · 2-1 이번 주 당번(slots) · 2-4 돌봄 카드(care_card)+공유 링크 · 2-5 안부(cheers) · 2-6 쉼(rest_requests) · 2-7 무소식 시각(rooms.no_news_at) · 역할 5개·방 관리(0018) · 캘린더 구독 주소(calendar-feed) */
 window.DB = (() => {
   const sb = () => window.sb;
   const S = () => window.S;
@@ -490,6 +490,15 @@ window.DB = (() => {
     return { ok: true };
   }
 
+  /* ───────── 캘린더 구독 주소 (밀어내기, Edge calendar-feed) ─────────
+     status: { url, webcal, created_at, last_fetched_at, fetch_count } 또는 { url: null } / issue: 새 주소(있던 주소는 끊김) / revoke: 끄기 */
+  async function calFeed(action) {
+    if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    const { data, error } = await sb().functions.invoke('calendar-feed', { body: { action } });
+    if (error) { const m = await fnError(error); warn('calendar-feed ' + action, m); return { error: m }; }
+    return data;
+  }
+
   /* ───────── 푸시 구독 (1-5) ───────── */
   /* 브라우저 PushSubscription → push_subscriptions (endpoint 로 upsert). 같은 폰이 다시 구독하면 갱신 */
   async function savePushSubscription(sub) {
@@ -560,6 +569,6 @@ window.DB = (() => {
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, setRestUsed, members: () => members,
-    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember,
+    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();
