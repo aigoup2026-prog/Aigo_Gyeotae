@@ -1886,7 +1886,8 @@ function liveStart(){
   DB.start().then(st=>{
     if(st==='expired'){S=blank();setFam({});Store.save();S.screen='onboard';S._obIntro=true;render();toast('함께하는 기간이 끝났어요. 다시 함께하려면 가족에게 새 초대를 받아 주세요');return;}
     /* 서버에 내 구성원 행이 없으면(내보내짐·행 삭제) 로컬 캐시 화면을 보여 주지 않고 첫 화면으로 */
-    if(st==='none'&&S.obDone&&S.role!=='carer'){S=blank();setFam({});Store.save();S.screen='onboard';S._obIntro=true;render();toast('이 폰은 이제 가족방 구성원이 아니에요. 다시 함께하려면 가족에게 새 초대를 받아 주세요');return;}
+    if(st==='none'&&S.obDone){const carer=S.role==='carer';S=blank();setFam({});Store.save();S.screen='onboard';S._obIntro=true;render();
+      toast(carer?'이 폰이 가족방과 연결되어 있지 않아요. 예전 가족방이면 ‘예전에 쓰던 가족방이 있어요’에서 재연결 숫자를 넣어 주세요':'이 폰은 이제 가족방 구성원이 아니에요. 다시 함께하려면 가족에게 새 초대를 받아 주세요');return;}
     if(st!=='member')return;
     if(!S.obDone){S.obDone=true;S.tab='home';S.screen=S.role==='carer'?null:'child';S.from=null;}
     rollDay();pushAskMaybe();Store.save();render();
