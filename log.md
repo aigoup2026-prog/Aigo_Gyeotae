@@ -117,3 +117,6 @@
 | | 앱 종료 상태 푸시 수신 | | |
 | | 말로 남기기(음성 인식) | | |
 - 아이콘 교체(사용자 제공 아트워크: 지붕·하트·세 사람): icon-192/512, 512 maskable(여백 버전), apple-touch 180, favicon-32, icon.svg. manifest에 svg 추가, head에 svg·32px 파비콘, sw.js 캐시 v2(새 파일 포함). 알림 아이콘(192)도 같이 바뀜.
+
+## 2026-11-06
+- 글꼴 동봉(사용자 승인): Google Fonts CSS(Chrome UA)로 받은 Noto Sans KR 가변 글꼴 서브셋 124개(.woff2, 총 3.8MB, 브라우저는 쓰는 조각만 받음)와 OFL.txt를 fonts/에, CSS의 주소를 /fonts/로 바꿔 noto-sans-kr.css로. index.html은 구글 링크 2줄 → 로컬 CSS 1줄. sw.js v3: CSS는 셸에, .woff2는 처음 받을 때 캐시(cache-first). 가변 글꼴이라 400·500·700·800 모두 한 파일 묶음으로 해결. 브라우저 확인: 구글 요청 0, 로컬 글꼴 로드.

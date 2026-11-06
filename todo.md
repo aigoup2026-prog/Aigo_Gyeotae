@@ -16,7 +16,7 @@
 - [x] Vercel 연결(사용자), https://gyeotae-lake.vercel.app — 배포본에서 설치 화면·SW·manifest·Supabase 세션 확인 (11/3)
 - [x] `DEFAULT_MODE='live'`, DEMO는 `?demo`만 (11/3)
 - [x] manifest.webmanifest, sw.js(셸 캐시+푸시 핸들러), 아이콘 4종 (11/3)
-- [ ] 글꼴 파일 동봉 (지금은 Google Fonts 링크)
+- [x] 글꼴 파일 동봉 — Noto Sans KR 가변(굵기 100~900) Google Fonts v40 서브셋 124개 + OFL을 fonts/에 (11/6, 사용자 승인). 서비스 워커 v3: CSS는 셸 캐시, 조각은 처음 받을 때 캐시
 - [x] 설치 안내 화면(안드로이드·삼성·아이폰, 설치 버튼) (11/3)
 - [x] Supabase 프로젝트(iopooykizpovoofzejbn, 서울) 연결, `js/supabase.js` (11/3)
 - [x] 익명 로그인 ON (사용자가 대시보드에서 켬, 11/3)

@@ -1,10 +1,10 @@
 /* 곁에 서비스 워커
    1단계: 앱 셸 캐시 (인터넷이 약해도 화면이 뜨게)
    5단계: 푸시 수신·알림 클릭 (send-push가 보내는 payload 형식에 맞춰 채워요) */
-const CACHE = 'gyeotae-shell-v2';
+const CACHE = 'gyeotae-shell-v3';   // v3: 글꼴 동봉
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png',
-  '/icons/favicon-32.png', '/icons/icon.svg'];
+  '/icons/favicon-32.png', '/icons/icon.svg', '/fonts/noto-sans-kr.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -26,6 +26,11 @@ self.addEventListener('fetch', e => {
   }
   if (SHELL.includes(url.pathname)) {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    return;
+  }
+  /* 글꼴 조각(.woff2)은 처음 받을 때 캐시에 넣고, 다음부터는 캐시 먼저 (글꼴은 바뀌지 않아요) */
+  if (url.pathname.startsWith('/fonts/')) {
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) caches.open(CACHE).then(c => c.put(e.request, res.clone())); return res; })));
   }
 });
 
