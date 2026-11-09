@@ -126,6 +126,7 @@
 - [ ] 파일럿 종료 후 삭제 기한
 - [ ] 발표 구성
 - [x] 캘린더 연동(밀어내기) — 11/6 결정·적용. 0019 calendar_feeds(가족방당 1개, 코드 테이블), Edge calendar-feed(status/issue/revoke + GET .ics, 제목 일반화 "[곁에] 할 일/당번/쉬는 날", 지난 60일), 달력 시트 "다른 캘린더에서 보기"(주소 만들기·복사·공유·다시 만들기·끄기·앱별 안내), privacy.html 6절 문구. 검증: .ics 3건·틀린 코드 404·재발급 시 예전 404·끄기 404·간병인 403. 남은 일: 동의서 원본(Docs)에 같은 문장, 네이버·구글·아이폰 실제 구독 확인. 지난 일정 범위는 60일 확정(11/6)
+- [x] 같은 방 이름 중복 금지(방법 A, 0020) + 정리 cron에 cron 실행 기록 7일 보관 (11/9)
 - [ ] 운영자(앱 관리자) 페이지 — 설계만 `admin-design.md`(11/6). 결정할 것 9개(계정 수·실명/가명·쓰기 기능·시기 등) 채워지면 착수. 그 전 코드 변경 없음
 - [x] 구성원 역할 5개 + 방 관리 — 11/5 사용자 결정으로 1차에 포함(ADR-013, permissions.md 기준). 0018: role 5값·expires_at·주 간병인 1명 인덱스, my_room_ids/my_role 만료 제외, my_primary_room=관리자, can_edit RLS(tasks·slots·care_card·rest_requests), rooms_update 관리자, set_member_role·transfer_primary·remove_member·room_members(번호 가림), rest_set_step이 쉬는 날 수 처리. Edge: invite-issue(역할·일일 기간)·invite-accept·relink·card-share 역할 검사, send-push 만료 제외·무소식 1단계 주 관리자 우선. 화면: 역할 표시, 관리자 '연락처·역할 관리'(역할 버튼·넘기기·내보내기 확인), 초대 종류 선택, 간병인·일일 도우미는 편집 버튼 숨김, 만료·내보내짐은 첫 화면. 브라우저 5세션(4출처) 검증 완료. 실기기 미확인
 

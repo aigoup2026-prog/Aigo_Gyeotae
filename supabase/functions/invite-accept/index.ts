@@ -29,12 +29,17 @@ Deno.serve(async (req) => {
     return json({ room_id: inv.room_id, member_id: existing.id, role: existing.role });
   }
 
+  // 같은 가족방 안에서 이름은 하나뿐이어야 한다(화면이 이름으로 사람을 찾는다). 2026-11-09
+  const name = String(body.name).trim();
+  const { data: same } = await db.from("members").select("id").eq("room_id", inv.room_id).ilike("name", name).limit(1);
+  if (same?.length) return json({ error: `같은 이름의 가족이 이미 있어요. ‘${name}(딸)’처럼 구분을 붙여 주세요` }, 409);
+
   const { data: m, error } = await db.from("members").insert({
-    room_id: inv.room_id, user_id: uid, name: body.name, rel: body.rel ?? null,
+    room_id: inv.room_id, user_id: uid, name, rel: body.rel ?? null,
     phone: body.phone ?? null, role: inv.role, consent_at: new Date().toISOString(),
     expires_at: inv.role === "daily" ? inv.member_until : null,   // 일일 도우미: 초대 때 정한 기간까지만
   }).select("id").single();
-  if (error) return json({ error: error.message }, 500);
+  if (error) return json({ error: /duplicate|unique/i.test(error.message) ? `같은 이름의 가족이 이미 있어요. ‘${name}(딸)’처럼 구분을 붙여 주세요` : error.message }, /duplicate|unique/i.test(error.message) ? 409 : 500);
 
   await db.from("invites").update({ used_at: new Date().toISOString() }).eq("id", inv.id);
   return json({ room_id: inv.room_id, member_id: m.id, role: inv.role, expires_at: inv.role === "daily" ? inv.member_until : null });
