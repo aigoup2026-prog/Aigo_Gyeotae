@@ -60,7 +60,7 @@ function carerTitle(room: Room, primaryName: string) {
 const hasBatchim = (s: string) => { const c = s.charCodeAt(s.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 !== 0 : false; };
 const josa = (s: string, a: string, b: string) => s + (hasBatchim(s) ? a : b);
 
-/* 무슨 문구인가. 알림 본문에는 건강정보를 담지 않는다 (동의서 제3자 제공 문구와 맞춤) */
+/* 무슨 문구인가. 본문에 가족이 적은 할 일 이름·안부 글 앞부분이 들어간다 (2026-11-09 사용자 결정 '지금처럼 유지', privacy.html 6절에 명시) */
 function message(event: string, members: Member[], record: Record<string, unknown>, room: Room) {
   const primaryName = members.find((m) => m.role === "primary")?.name ?? "가족";
   const carer = carerTitle(room, primaryName);                      // 가족·도우미가 받는 알림에서 주 간병인을 부르는 말
