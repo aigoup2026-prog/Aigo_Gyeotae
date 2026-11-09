@@ -37,7 +37,8 @@ function recipients(event: string, members: Member[], record: Record<string, unk
       return members.filter((m) => ["primary", "admin", "family"].includes(m.role) && alive(m) && m.id !== record.actor);
     case "nonews.first": {  // 무소식 1단계: '먼저 전화' 가족 → 없으면 주 관리자 → 없으면 앱 쓰는 가족 중 먼저 들어온 사람
       const withApp = others.filter((m) => !m.app_less).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
-      const first = withApp.find((m) => m.sos_first) ?? withApp.find((m) => m.role === "admin") ?? withApp.find((m) => m.role === "family") ?? withApp[0];
+      const fam = withApp.filter((m) => m.role === "admin" || m.role === "family");   // 간병인·일일 도우미는 1단계 대상이 아니다 (2단계에서 모두에게)
+      const first = fam.find((m) => m.sos_first) ?? fam.find((m) => m.role === "admin") ?? fam[0];
       return first ? [first] : [];
     }
     case "nonews.second":   // 무소식 2단계(14:00): 가족·도우미 모두

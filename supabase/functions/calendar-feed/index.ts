@@ -20,6 +20,12 @@ const ymd = (d: string) => d.replace(/-/g, "");
 const addDays = (d: string, n: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+/* RFC 5545 3.1: 한 줄은 75옥텟을 넘기지 않는다 → 넘으면 CRLF + 공백으로 접는다 (한글은 글자당 3바이트) */
+function fold(line: string) {
+  const enc = new TextEncoder(); const out: string[] = []; let cur = "";
+  for (const ch of line) { if (enc.encode(cur + ch).length > 75) { out.push(cur); cur = " " + ch; } else cur += ch; }
+  out.push(cur); return out.join("\r\n");
+}
 
 function feedUrls(code: string) {
   const base = Deno.env.get("SUPABASE_URL") ?? "";
@@ -39,12 +45,12 @@ Deno.serve(async (req) => {
     if (!feed) return new Response("", { status: 404, headers: cors });
 
     const today = kstDate(new Date().toISOString()); const since = addDays(today, -PAST_DAYS);
-    const [{ data: tasks }, { data: slots }, { data: rests }] = await Promise.all([
+    const [{ data: tasks }, { data: slots }, { data: rests }, { data: members }] = await Promise.all([
       db.from("tasks").select("id, date, created_at, label, time_desc, ask_status, ask_by").eq("room_id", feed.room_id).not("date", "is", null).gte("date", since),
       db.from("slots").select("id, dow, created_at, label, part, assignee, done_day").eq("room_id", feed.room_id).gte("created_at", new Date(Date.now() - (PAST_DAYS + 7) * 864e5).toISOString()),
       db.from("rest_requests").select("id, date, steps_done, created_at, kind").eq("room_id", feed.room_id).gte("date", since),
+      db.from("members").select("id, name").eq("room_id", feed.room_id),
     ]);
-    const { data: members } = await db.from("members").select("id, name").eq("room_id", feed.room_id);
     const nameOf = (id: unknown) => members?.find((m) => m.id === id)?.name ?? null;
     const now = stamp(new Date().toISOString());
     const ev = (uid: string, date: string, title: string, created: string, desc: string[]) => [
@@ -72,7 +78,7 @@ Deno.serve(async (req) => {
     }
     lines.push("END:VCALENDAR");
     await db.from("calendar_feeds").update({ last_fetched_at: new Date().toISOString(), fetch_count: (feed.fetch_count ?? 0) + 1 }).eq("id", feed.id);
-    return new Response(lines.join("\r\n") + "\r\n", {
+    return new Response(lines.map(fold).join("\r\n") + "\r\n", {
       headers: { ...cors, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=900", "Content-Disposition": "inline; filename=gyeotae.ics" },
     });
   }
@@ -81,7 +87,8 @@ Deno.serve(async (req) => {
   const uid = await callerUid(req);
   if (!uid) return json({ error: "로그인이 필요해요" }, 401);
   const body = await req.json().catch(() => ({}));
-  const { data: me } = await db.from("members").select("id, room_id, role, expires_at").eq("user_id", uid).maybeSingle();
+  // 한 계정에 구성원 행이 둘이어도(드묾) 오류 대신 최근 행을 쓴다
+  const { data: me } = await db.from("members").select("id, room_id, role, expires_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!me || !alive(me)) return json({ error: "가족방 구성원이 아니에요" }, 403);
   const current = async () => (await db.from("calendar_feeds").select("code, created_at, last_fetched_at, fetch_count").eq("room_id", me.room_id).is("revoked_at", null).maybeSingle()).data;
 

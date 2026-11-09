@@ -17,12 +17,15 @@ window.DB = (() => {
   /* ───────── 기본 ───────── */
   /* 내 계정 id. "처음부터 다시 시작"으로 로그아웃한 뒤에는 처음 로그인 결과(sbReady)가 낡은 값이라,
      지금 세션을 다시 확인하고 없으면 익명으로 새로 로그인한다 (2026-11-06: 로그아웃 뒤 가족방 만들기가 RLS로 실패하던 버그) */
+  let signedOut = false;   // detachThisPhone 이 로그아웃했을 때만 true → 그때만 새 익명 로그인 (일시적 세션 누락으로 계정이 바뀌지 않게)
   async function uid() {
-    await window.sbReady;
+    const r = await window.sbReady;
     try {
       const { data: { session } } = await sb().auth.getSession();
       if (session) return session.user.id;
+      if (!signedOut && r?.user?.id) return r.user.id;
       const { data, error } = await sb().auth.signInAnonymously();
+      signedOut = false;
       if (error) { warn('anon sign-in', error); return null; }
       return data.user?.id ?? null;
     } catch (e) { warn('uid', e); return null; }
@@ -30,7 +33,7 @@ window.DB = (() => {
 
   async function myMember() {
     const u = await uid(); if (!u || !sb()) return null;
-    const { data, error } = await sb().from('members').select('id, room_id, role, name, expires_at').eq('user_id', u).maybeSingle();
+    const { data, error } = await sb().from('members').select('id, room_id, role, name, expires_at').eq('user_id', u).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (error) { warn('myMember', error); return null; }
     return data;
   }
@@ -75,12 +78,12 @@ window.DB = (() => {
     stop();
     if (s.role !== 'carer') {
       const { error: delErr } = await sb().from('members').delete().eq('id', s.memberId);
-      if (!delErr) { try { await sb().auth.signOut(); } catch (_) {} return true; }
+      if (!delErr) { try { await sb().auth.signOut(); signedOut = true; } catch (_) {} return true; }
       warn('detach(delete → fallback)', delErr);
     }
     const { error } = await sb().from('members').update({ user_id: null }).eq('id', s.memberId);
     if (error) { warn('detach', error); return false; }
-    try { await sb().auth.signOut(); } catch (_) {}
+    try { await sb().auth.signOut(); signedOut = true; } catch (_) {}
     return true;
   }
 
@@ -420,12 +423,6 @@ window.DB = (() => {
     if (error) { warn('rest delete', error); return false; }
     return true;
   }
-  async function setRestUsed(n) {            // 쉬는 날 확정·되돌리기 → 올해 쓴 일수
-    const s = S(); if (!sb() || !s.room) return false;
-    const { error } = await sb().from('rooms').update({ rest_used: Math.max(0, Math.min(12, n | 0)) }).eq('id', s.room);
-    if (error) { warn('rest used', error); return false; }
-    return true;
-  }
 
   /* ───────── 도와주세요 (1-4) ─────────
      화면은 서버와 무관하게 먼저 뜨고(전화 버튼 포함), 서버가 받았다고 답한 뒤에만 '알렸어요'가 된다.
@@ -579,7 +576,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, setRestUsed, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

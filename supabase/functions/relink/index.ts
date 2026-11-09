@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   const db = admin();
 
   if (body.action === "issue") {
-    const { data: me } = await db.from("members").select("id, room_id, role, expires_at").eq("user_id", uid).maybeSingle();
+    const { data: me } = await db.from("members").select("id, room_id, role, expires_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (!me || (me.expires_at && new Date(me.expires_at) < new Date())) return json({ error: "가족방 구성원이 아니에요" }, 403);
     if (!["primary", "admin", "family"].includes(me.role)) return json({ error: "재연결 숫자는 주 간병인·주 관리자·가족만 만들 수 있어요" }, 403);
     for (let i = 0; i < 5; i++) {

@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
   if (!["family", "helper", "daily"].includes(role)) return json({ error: "role은 family · helper · daily 중 하나" }, 400);
 
   const db = admin();
-  const { data: me } = await db.from("members").select("id, room_id, role, expires_at").eq("user_id", uid).maybeSingle();
+  const { data: me } = await db.from("members").select("id, room_id, role, expires_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!me || !alive(me)) return json({ error: "가족방 구성원이 아니에요" }, 403);
   if (!EDITOR.includes(me.role)) return json({ error: "초대는 주 간병인·주 관리자·가족만 할 수 있어요" }, 403);
   if (role === "family" && !MANAGER.includes(me.role)) return json({ error: "가족 초대는 주 간병인·주 관리자만 할 수 있어요" }, 403);
