@@ -1643,9 +1643,9 @@ document.addEventListener('click',e=>{
       if(!DEMO){S._busy='가족방에 들어가고 있어요';render();
         DB.acceptInvite({code:J.code||S.joinCode,name,rel:J.rel,phone:J.phone.trim(),consent:J.agree}).then(r=>{S._busy=null;
           if(!r.ok){toast(r.error||'들어가지 못했어요. 인터넷을 확인해 주세요');render();return;}
-          S.viewer=name;S.role=r.role;S.obDone=true;S.screen='child';S.from=null;S.joinCode=null;
+          const fin=r.name||name;S.viewer=fin;S.role=r.role;S.obDone=true;S.screen='child';S.from=null;S.joinCode=null;
           try{history.replaceState(null,'',location.pathname);}catch(_){}
-          Store.save();toast(`${name} 님, 반가워요. 함께 돌봐요`);render();
+          Store.save();toast(r.renamed?`같은 이름의 가족이 있어 ‘${fin}’으로 들어왔어요. 반가워요`:`${fin} 님, 반가워요. 함께 돌봐요`);render();
           DB.start().then(()=>{pushAskMaybe();Store.save();render();});});return;}
       const used=Object.values(FAM).map(x=>x.c),c=['m','j','h'].find(x=>!used.includes(x))||['m','j','h'][Object.keys(FAM).length%3];
       FAM[name]={rel:J.rel,c:FAM[name]?.c||c,phone:J.phone.trim(),role:J.role};

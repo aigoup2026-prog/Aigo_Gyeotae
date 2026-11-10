@@ -542,7 +542,7 @@ window.DB = (() => {
     if (error) { const m = await fnError(error); warn('invite-accept', m); return { ok: false, error: m }; }
     s.room = data.room_id; s.memberId = data.member_id;
     clearPendingJoin();
-    return { ok: true, role: data.role };
+    return { ok: true, role: data.role, name: data.name || name, renamed: !!data.renamed };
   }
 
   /* ───────── 엄마 폰 다시 연결 (Edge Function relink) ───────── */
