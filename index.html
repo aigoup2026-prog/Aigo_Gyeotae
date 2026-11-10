@@ -1161,7 +1161,7 @@ function vInstall(){
 /* 가족 연락처 관리 — '도와주세요'를 누르면 맨 위 사람에게 먼저 전화해요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요 */
 function vFamEdit(){const ns=Object.keys(FAM).sort((a,b)=>(b===S.sosFirst)-(a===S.sosFirst));
   return `<div class="white" style="border:2px solid var(--accent);gap:6px"><h2 style="font-size:18px">‘도와주세요’ 때 전화할 가족</h2>
-    <span class="small">‘먼저 전화’ 표시된 가족에게 먼저 전화가 걸려요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요.</span>
+    <span class="small">‘먼저 전화’ 표시된 가족에게 먼저 전화가 걸려요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요.${DEMO?'':' 이름 아래 버튼으로 주 관리자·가족·간병인 역할을 바꾸거나 주 간병인을 넘길 수 있어요.'}</span>
     ${ns.map(n=>{const first=(S.sosFirst||ns[0])===n;const r=FAM[n].role||'family';return `<div class="fe-row"><div class="fe-n">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}${first?'<span class="fe-first">먼저 전화</span>':''}${DEMO?'':`<span class="fe-role">${ROLE_LABEL[r]||'가족'}${r==='daily'?(FAM[n].expired?' · 기간 끝남':' · '+untilLabelOf(FAM[n].until)):''}</span>`}</div>
       ${DEMO?'':(S.confirm&&S.confirm.name===n?`<div class="small" style="color:#8E2F1F">${S.confirm.act==='role-primary'?`${esc(n)} 님에게 주 간병인을 넘길까요? 지금 주 간병인은 가족이 돼요.`:`${esc(n)} 님을 가족방에서 내보낼까요? 기록은 남아요.`}</div><div class="sugs"><button class="sug on" data-act="confirm-yes">네</button><button class="sug" data-act="confirm-no">아니요</button></div>`
       :FAM[n].appLess?'':`<div class="sugs">${[['admin','주 관리자'],['family','가족'],['helper','간병인']].map(([k,l])=>`<button class="sug ${r===k?'on':''}" data-act="role-set" data-v="${esc(n)}|${k}">${l}</button>`).join('')}<button class="sug" data-act="role-primary" data-v="${esc(n)}">주 간병인 넘기기</button><button class="sug" data-act="member-remove" data-v="${esc(n)}">내보내기</button></div>`)}
@@ -1187,7 +1187,7 @@ function vFamily(){
     <div class="white"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 돌봄 팀</h2>
       <div class="small">${DEMO?'링크를 받은 자녀는 앱을 설치하지 않아도 엄마 소식을 보고 안부를 전할 수 있어요.':'링크를 받은 가족은 홈 화면에 앱을 놓고 초대 코드를 넣으면 엄마 소식을 보고 안부를 전할 수 있어요.'}</div>
       <div class="members">${Object.keys(FAM).length?Object.keys(FAM).map(n=>`<span class="member">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</span>`).join(''):'<span class="empty-note">아직 들어온 가족이 없어요</span>'}</div>
-      ${S.famEdit?vFamEdit():`<button class="link-btn" data-act="fam-edit">가족 연락처 관리 · ‘도와주세요’ 때 전화할 사람</button>`}
+      ${S.famEdit?vFamEdit():`<button class="link-btn" data-act="fam-edit">가족 연락처·역할 관리 · ‘도와주세요’ 때 전화할 사람</button>`}
       <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
       <button class="btn line" data-act="invite-helper">돌봄을 돕는 분 초대하기</button>
       ${!DEMO&&S.inviteKind?vInviteKind():''}
