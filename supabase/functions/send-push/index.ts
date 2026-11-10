@@ -1,7 +1,7 @@
 // send-push — 가족방 구성원에게 웹 푸시 보내기 (design.md §4)
 // 호출자: DB 트리거(pg_net)만. x-push-secret 헤더가 Vault의 push_hook_secret 과 같아야 한다.
 //        (verify_jwt 를 끄고 배포하므로 이 검사가 유일한 문이다)
-// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | cheers.insert | rest.step(record.step·actor, 단계마다 1회) | nonews.first / nonews.second(cron, record.day 로 하루 1회)
+// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | daily.expiry(cron, record.step d1|h1) | cheers.insert | rest.step(record.step·actor, 단계마다 1회) | nonews.first / nonews.second(cron, record.day 로 하루 1회)
 // 동작: 받는 사람 고르기 → 문구 만들기 → push_subscriptions 마다 전송 → notification_log(dedupe_key) → 죽은 구독 dead_at
 // 상태: 2026-11-03 작성. 실제 수신은 실기기에서만 확인 가능
 import webpush from "npm:web-push@3.6.7";
@@ -43,6 +43,8 @@ function recipients(event: string, members: Member[], record: Record<string, unk
     }
     case "nonews.second":   // 무소식 2단계(14:00): 가족·도우미 모두
       return others;
+    case "daily.expiry":    // 일일 도우미 기간 알림(cron, 2026-11-10): 본인 + 주 간병인·주 관리자
+      return members.filter((m) => alive(m) && (m.id === record.id || m.role === "primary" || m.role === "admin"));
     default:
       return [];
   }
@@ -100,6 +102,10 @@ function message(event: string, members: Member[], record: Record<string, unknow
       return { title: `오늘 아직 ${carer} 소식이 없어요`, body: "오후 2시가 지났어요. 가족이 돌아가며 안부 전화를 드려 주세요.", url: "/", tag: `nonews:${record.day}` };
     case "slots.done":
       return { title: "다녀왔어요", body: `${josa(by(record.assignee), "이", "가")} “${record.label}” 다녀왔어요.`, url: "/", tag: `slot:${record.id}` };
+    case "daily.expiry": {  // 일일 도우미 기간: 하루 전(전날 18:00)·1시간 전. 본인과 관리자가 같은 문구를 받는다
+      const soon = record.step === "h1" ? "1시간 뒤에 끝나요" : "내일 끝나요";
+      return { title: `함께하는 기간이 ${soon}`, body: `${record.name} 님은 ${record.until}까지 함께해요. 계속 함께하려면 주 간병인·주 관리자가 새 초대를 보내 주세요.`, url: "/", tag: `daily:${record.id}:${record.step}` };
+    }
     default:
       return null;
   }
