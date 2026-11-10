@@ -129,6 +129,10 @@
 - [x] 같은 방 이름 중복 금지(방법 A, 0020) + 정리 cron에 cron 실행 기록 7일 보관 (11/9)
 - [ ] 운영자(앱 관리자) 페이지 — 설계만 `admin-design.md`(11/6). 결정할 것 9개(계정 수·실명/가명·쓰기 기능·시기 등) 채워지면 착수. 그 전 코드 변경 없음
 - [x] 구성원 역할 5개 + 방 관리 — 11/5 사용자 결정으로 1차에 포함(ADR-013, permissions.md 기준). 0018: role 5값·expires_at·주 간병인 1명 인덱스, my_room_ids/my_role 만료 제외, my_primary_room=관리자, can_edit RLS(tasks·slots·care_card·rest_requests), rooms_update 관리자, set_member_role·transfer_primary·remove_member·room_members(번호 가림), rest_set_step이 쉬는 날 수 처리. Edge: invite-issue(역할·일일 기간)·invite-accept·relink·card-share 역할 검사, send-push 만료 제외·무소식 1단계 주 관리자 우선. 화면: 역할 표시, 관리자 '연락처·역할 관리'(역할 버튼·넘기기·내보내기 확인), 초대 종류 선택, 간병인·일일 도우미는 편집 버튼 숨김, 만료·내보내짐은 첫 화면. 브라우저 5세션(4출처) 검증 완료. 실기기 미확인
+- [ ] 당겨서 새로고침(화면 맨 위에서 끌면 DB.reload + Push.resync, 전체 재로딩 아님) — 11/10 사용자 "나중에". 넣을 때 brd 1차 변경에 한 줄.
+- [ ] 같은 방·같은 번호로 다시 들어오면 기존 구성원 행에 붙이기(가족 재설치·폰 교체 때 유령 행·"(2)" 방지, 주 간병인 행 제외) — 11/10 제안, 미결.
+- [ ] 주 관리자 화면: 관리 카드를 맨 위에 펼치기(방안 1) / 4탭(방안 2) / 표시만 강화(방안 3) — 11/10 제안, 미결.
+- [ ] 주인 없는 익명 계정 30일 뒤 정리 cron — 11/10 제안, 미결.
 
 ---
 
