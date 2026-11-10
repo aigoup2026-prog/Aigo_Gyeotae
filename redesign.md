@@ -62,3 +62,37 @@
 - ?demo 처리(위). 
 - 도와주세요를 완전히 빼면 응급 흐름(전원 알림·3분 무응답·119 안내)이 사라진다 — 사용자 확인 필요.
 - 가족도 일기를 쓸 수 있게 할지(현재 안: 주 간병인·주 관리자·가족 가능, 간병인·일일 도우미는 읽기만).
+
+## 8. permissions.md에 추가할 줄 (적용 직전에 표로 옮긴다)
+| 기능 | 동작 | 주/관/가/간/일 | 지키는 곳 | 비고 |
+|---|---|---|---|---|
+| 하루 돌봄일기 | 보기 | O/O/O/O/O | RLS diaries_select | 지난 일기 포함 |
+| 하루 돌봄일기 | 쓰기 | O/O/O/X/X | RLS diaries_insert (can_edit + 자기 member_id) | 간병인·일일 도우미는 읽기만 |
+| 하루 돌봄일기 | 고치기·지우기 | 쓴 사람 본인, 당일만 | RLS + 트리거 diaries_same_day_only | |
+| 일기 읽음 표시 | 쓰기 | O/O/O/O/O | RLS diary_reads_insert (자기 행) | |
+| 루틴 설정(종류·시간대·끄기) | 고치기 | O/O/O/X/X | RLS tasks_update(can_edit) 그대로 | 새 칸 kind/slot/paused |
+
+## 9. 구현 체크리스트 (구현 시작 신호 뒤 순서대로)
+1. [ ] permissions.md에 §8 줄 추가 → `supabase/drafts/0022_redesign_r1.sql`을 `migrations/20261111000022_redesign_r1.sql`로 옮겨 적용(dbtool apply) → 0016 `push_no_news` 조건 교체 → `cron.unschedule('sos-no-response')` → realtime publication에 diaries 추가
+2. [ ] send-push: `diary.insert` 받는 사람 = members.filter(alive && id !== record.member_id), 제목 `엄마 오늘 상태 · {SCORE_LABEL[score]}`, 본문 `{쓴이} 님의 돌봄일기 — “{body 60자}”` + carer_mood 가 있으면 ` · {쓴이} 님은 오늘 좋아요/안 좋아요`, tag `diary:{id}`. 주석의 event 목록 갱신
+3. [ ] db.js: 스냅샷에 `diaries`(최근 14일)·`diary_reads`, tasks 에 kind/slot/paused 매핑(`t.kind,t.slot,t.paused`), 쓰기 `addDiary({score, body, carer_mood})`, `markDiaryRead(id)`, `setTaskKind/Slot/Paused`, 실시간 채널에 diaries 추가
+4. [ ] index.html 오늘(live): `vToday` — 지금 할 일 = 오늘 항목 중 미완료·paused 아님·시각 오름차순 첫 항목(시각 없으면 slot 순), 카드 버튼 `task-done`/`alarm-later`(기존 10분 뒤 재사용). 목록 `vTodayList`, 주간 `vWeekStrip`(날짜 아래 점 = 그날 항목 kind 집합), 당기면 `vMonth`(기존 달력 그리기 재사용, 범례·다가오는 일)
+5. [ ] index.html 쉼(live): 상단 `vDiaryWrite`(구간 채움형 5칸 `diary-score`, 글 `diary-body`, 말로 남기기는 기존 음성 함수 재사용, `diary-send` → `S.diaryAsk=true` 가운데 카드 → `diary-mood`(good/bad) → `diary-send-go` → addDiary → 토스트), `vDiaryList`(지난 일기, 읽음 아바타). 문구는 §1 확정 문구
+6. [ ] index.html 가족(live child): 상단 `vDiaryCard`(오늘 최신 일기: 점수 글자·점수·시각·쓴이·본문·carer_mood 줄·읽음·안부 남기기 → 기존 cheers compose), 열면 `markDiaryRead`. 기분 카드·"가족에게 전했어요" 제거
+7. [ ] 루틴 설정 `vRoutine` + 추가 시트 `vRoutineAdd`(이름·종류 6·시간대·시각·반복·알림) → 기존 addTask 에 kind/slot 추가. 스위치 → setTaskPaused
+8. [ ] 제거(live): 기분 3버튼·sos 버튼·sos 시트·sos 상태 띠·vPushAsk 기분 문구 → 일기 문구. DEMO 는 기존 그대로(분기 유지)
+9. [ ] 글꼴: Noto Emoji 서브셋(💊🍚🚶🏥🌙📌☀🌤🙂🙁) `fonts/noto-emoji-subset.woff2`, `@font-face`, sw.js 셸 + CACHE v5
+10. [ ] 문서: brd 1차 변경 표, design(§데이터·§알림·§cron), test(§10 항목), permissions, adr(ADR-016 개편 R1), log. ?demo 결정 기록
+
+## 10. test.md에 넣을 항목 초안
+- [ ] 오늘: 지금 할 일이 시각 순 첫 미완료 항목이고, 했어요를 누르면 다음 항목으로 넘어간다. 모두 끝나면 "오늘 할 일을 다 했어요".
+- [ ] 오늘: 끝난 항목은 옅게, 지금 항목은 청록 글자. paused 항목은 목록·알림에서 빠진다.
+- [ ] 주간 달력: 날짜 아래 점이 그날 항목 종류 색과 같다. 당기면 한 달, "이번 주만 보기"로 접힌다.
+- [ ] 쉼: 점수를 안 고르면 보내기가 꺼져 있다. 보내기 → 가운데 카드 → 좋아요/안 좋아요 → 이대로 보내기 → diaries 1행(score, body, carer_mood), 가족·도우미 폰에 알림(제목 "엄마 오늘 상태 · 좋음").
+- [ ] 쉼: "이번엔 말하지 않을래요" → carer_mood null, 알림 본문에 상태 문장 없음.
+- [ ] 가족 홈: 최신 일기가 맨 위, 열면 diary_reads 1행, 쓴 사람 폰에 읽음 아바타.
+- [ ] 무소식: 오늘 일기가 있으면 1·2단계 안 감, 없으면 감(기분 테이블은 무관).
+- [ ] 도와주세요: 화면에 없고, sos-no-response cron이 cron.job 에 없다.
+- [ ] 루틴 설정: 항목 추가(종류·시간대·반복·알림) → 오늘 화면에 같은 아이콘·시간대로 뜬다. 스위치 끄기 → 오늘 화면에서 사라진다.
+- [ ] ?demo: 프로토타입 화면 그대로(기분 버튼·도와주세요 있음).
+- [ ] 아이폰·안드로이드: 이모지 6개가 Noto Emoji 평면 모양으로 동일하게 보인다.

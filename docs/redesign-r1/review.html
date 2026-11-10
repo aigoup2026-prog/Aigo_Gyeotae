@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>곁에 개편 R1 확정 화면</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Emoji:wght@400;600&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+:root{--bg:#F4F1EB;--card:#FFFFFF;--ink:#1F2A2E;--sub:#75807C;--line:#E6E1D8;--accent:#2F6B63;--accent2:#E4EEEB;--warm:#F6E7CB;--warm2:#B9842F;
+--c-med:#D9705F;--c-meal:#6FA86E;--c-walk:#3F9DB3;--c-hosp:#C95F93;--c-sleep:#6B66A6;--c-etc:#A8935C}
+*{box-sizing:border-box}
+html,body{margin:0;background:#DCD6CA;color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.em{font-family:"Noto Emoji","Noto Sans KR",sans-serif;font-weight:600;line-height:1}
+.shot{width:440px;padding:20px 30px 26px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-size:15px;font-weight:900;color:#3B4440;text-align:center}.cap small{display:block;font-size:12px;font-weight:600;color:#6B7470;margin-top:2px}
+.phone{width:380px;height:760px;background:var(--bg);border-radius:34px;border:4px solid #1F2A2E;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sb{height:28px;display:flex;justify-content:space-between;padding:8px 20px 0;font-size:12px;font-weight:700}
+.scroll{flex:1;overflow:hidden;padding:10px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.nav{height:60px;border-top:1px solid var(--line);background:#fff;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--sub)}
+.nav i{display:block;width:22px;height:22px;border-radius:7px;border:2px solid #C9CFCC;margin:0 auto 3px}.nav .on{color:var(--accent);font-weight:800}.nav .on i{border-color:var(--accent);background:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);font-weight:700}.top .set{color:var(--accent)}
+.head{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:900}.head .bk{width:30px;height:30px;border-radius:15px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--sub)}.head .r{margin-left:auto;font-size:13px;color:var(--accent);font-weight:800}.head .r.g{color:var(--sub)}
+.hero{background:var(--accent);color:#fff;border-radius:18px;padding:18px 18px 16px}.hero .k{font-size:13px;opacity:.85}.hero .big{font-size:30px;font-weight:900;margin:2px 0 2px;line-height:1.15}.hero .s{font-size:13px;opacity:.85}
+.hero .acts{display:flex;gap:8px;margin-top:12px}.hero .acts div{flex:1;text-align:center;border-radius:12px;padding:12px;font-weight:800;font-size:15px}.hero .acts .w{background:#fff;color:var(--accent)}.hero .acts .o{border:2px solid #fff;color:#fff}
+.card{background:#fff;border-radius:18px;padding:4px 16px;border:1px solid var(--line)}.card.p{padding:14px 16px}
+.it{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.it:last-child{border-bottom:0}
+.nd{width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;flex:none;font-size:26px;background:#fff;border:2px solid var(--c);color:var(--c)}
+.nd.sm{width:40px;height:40px;border-radius:20px;font-size:20px}
+.txt{flex:1;min-width:0}.t{font-size:18px;font-weight:800;line-height:1.2}.tm{font-size:13px;color:var(--sub);margin-top:1px}
+.ck{width:34px;height:34px;border-radius:17px;border:2px solid #C9CFCC;flex:none}.ck.on{background:var(--accent);border-color:var(--accent);position:relative}.ck.on:after{content:"";position:absolute;left:11px;top:5px;width:9px;height:16px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.it.done .t{color:var(--sub);text-decoration:line-through}.it.done .nd{opacity:.45}.it.now .t{color:var(--accent)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.week .d{font-size:11px;color:var(--sub)}.week .n{font-size:15px;font-weight:800;padding:6px 0;border-radius:10px}.week .n.t{background:var(--accent);color:#fff}
+.dots{display:flex;justify-content:center;gap:3px;margin-top:3px;height:5px}.dots i{width:5px;height:5px;border-radius:3px;display:block}
+.pull{text-align:center;font-size:11px;color:var(--sub);margin-top:6px}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.month .n{font-size:13px;font-weight:700;padding:5px 0;border-radius:8px}.month .n.o{color:#B9BFBC}.month .n.t{background:var(--accent);color:#fff}
+.mh{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:900;margin-bottom:8px}.mh span{color:var(--accent);font-size:13px}
+.legend{display:flex;gap:12px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}.legend i{width:10px;height:10px;border-radius:5px;display:inline-block}
+.label{font-size:13px;font-weight:800;color:var(--sub);margin:0 0 8px}
+.segs{display:flex;gap:5px}.segs i{flex:1;height:26px;border-radius:7px;background:var(--line);display:block}.segs i.on{background:var(--accent)}.segs i.last{outline:2px solid var(--ink);outline-offset:1px}
+.ticks5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:11px;color:var(--sub);margin-top:6px}
+.score{font-size:16px;font-weight:900;color:var(--accent);text-align:center;margin-top:8px}
+.textbox{border:2px solid var(--line);border-radius:14px;padding:14px;font-size:15px;color:#A9B0AD;min-height:96px;background:#fff;line-height:1.5}.textbox.f{color:var(--ink)}
+.row{display:flex;align-items:center;gap:8px}
+.btn{border-radius:14px;padding:14px;text-align:center;font-weight:800;font-size:16px}.pri{background:var(--accent);color:#fff}.pri.dis{background:#C9CFCC}.line{border:2px solid var(--accent);color:var(--accent)}
+.chip{border:2px solid var(--line);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;color:var(--sub);background:#fff}.chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent2)}
+.diary{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.diary:last-child{border-bottom:0}.diary .d{font-size:12px;color:var(--sub);width:48px;flex:none;font-weight:700}.diary .b{flex:1}.diary .b b{font-size:14px}.diary .b p{font-size:13px;color:#4B5551;margin:3px 0 0;line-height:1.4}
+.av{width:22px;height:22px;border-radius:11px;background:#B9C4C0;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;margin-left:-6px}.av:first-child{margin-left:0}.av.m{background:#2F6B63}.av.j{background:#A33C2B}.av.h{background:#7E6AA8}
+.status{display:flex;align-items:center;gap:12px}.status .big{font-size:30px;font-weight:900;color:var(--accent);line-height:1}.status .lbl{font-size:13px;color:var(--sub);margin-top:4px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:40%;background:var(--accent)}
+.me{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;margin-top:10px}.me.good{background:var(--accent2);color:var(--accent)}.me.bad{background:var(--warm);color:var(--warm2)}
+.seg{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;padding:14px 0 4px}.seg .em{font-size:18px;color:var(--sub)}.seg .cnt{margin-left:auto;font-size:12px;color:var(--sub);font-weight:700}
+.tog{width:44px;height:26px;border-radius:13px;border:2px solid var(--accent);position:relative;flex:none}.tog:after{content:"";position:absolute;top:2px;left:20px;width:18px;height:18px;border-radius:9px;background:var(--accent)}.tog.off{border-color:#C9CFCC}.tog.off:after{left:2px;background:#C9CFCC}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed #C9CFCC;border-radius:14px;padding:12px;font-size:15px;font-weight:800;color:var(--accent)}
+.input{border:2px solid var(--line);border-radius:12px;padding:13px;font-size:16px;background:#fff}
+.kinds{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.kinds div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub)}.kinds .on .nd{background:var(--c);color:#fff}.kinds .on{color:var(--ink);font-weight:800}
+.time{display:flex;gap:6px}.time .input{flex:1;text-align:center;font-weight:800}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;border-top:2px solid var(--line);padding:12px 18px 18px;display:flex;flex-direction:column;gap:5px}.sheet .hd{width:44px;height:4px;border-radius:2px;background:#D5D0C6;margin:0 auto 6px}
+.dim{position:absolute;inset:0;background:rgba(31,42,46,.3)}.faded{opacity:.5}
+.modal{position:absolute;left:18px;right:18px;top:50%;transform:translateY(-50%);background:#fff;border-radius:24px;padding:22px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.q{font-size:21px;font-weight:900;line-height:1.25;text-align:center}.sub{font-size:13px;color:var(--sub);line-height:1.45;text-align:center}
+.two{display:flex;gap:12px}.opt{flex:1;border:2px solid var(--line);border-radius:20px;padding:20px 8px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:18px;font-weight:900;background:#fff;color:var(--ink)}.opt .em{font-size:40px;color:var(--sub)}
+.opt.good.on{border-color:var(--accent);background:var(--accent2);color:var(--accent)}.opt.good.on .em{color:var(--accent)}
+.after{font-size:13px;line-height:1.45;text-align:center;border-radius:12px;padding:10px;background:var(--accent2);color:var(--accent)}
+.skip{text-align:center;font-size:13px;color:var(--sub)}
+.push{background:#fff;border-radius:20px;border:1px solid var(--line);padding:14px 16px;width:380px}
+.push .ph{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--sub);margin-bottom:8px}.push .ph i{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-block}
+.push b{font-size:16px;display:block;margin-bottom:3px}.push span{font-size:14px;color:#4B5551;line-height:1.45}
+.pushwrap{display:flex;flex-direction:column;gap:14px;width:380px}
+#s1 .phone,#s2 .phone{height:830px}
+</style></head><body>
+
+<div class="shot" id="s1"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll">
+  <div class="top"><span>11월 10일 화요일</span><span class="set">루틴 설정 ›</span></div>
+  <div class="hero"><div class="k">지금 할 일 · 아침 8시</div><div class="big">아침 식사</div><div class="s">혈압약은 7시 10분에 드셨어요</div><div class="acts"><div class="w">했어요</div><div class="o">10분 뒤에</div></div></div>
+  <div class="card">
+    <div class="it done"><span class="nd em" style="--c:var(--c-med)">💊</span><div class="txt"><div class="t">혈압약</div><div class="tm">아침 7시 · 드셨어요</div></div><span class="ck on"></span></div>
+    <div class="it now"><span class="nd em" style="--c:var(--c-meal)">🍚</span><div class="txt"><div class="t">아침 식사</div><div class="tm">아침 8시 · 지금</div></div><span class="ck" style="border-color:var(--accent)"></span></div>
+    <div class="it"><span class="nd em" style="--c:var(--c-hosp)">🏥</span><div class="txt"><div class="t">정형외과</div><div class="tm">오전 10시 반 · 민수 동행</div></div><span class="ck"></span></div>
+    <div class="it"><span class="nd em" style="--c:var(--c-walk)">🚶</span><div class="txt"><div class="t">산책 20분</div><div class="tm">저녁 6시 · 지수가 함께</div></div><span class="ck"></span></div>
+    <div class="it"><span class="nd em" style="--c:var(--c-sleep)">🌙</span><div class="txt"><div class="t">수면제</div><div class="tm">밤 9시</div></div><span class="ck"></span></div>
+  </div>
+  <div class="card p" style="margin-top:auto"><div class="week"><div class="d">월</div><div class="d">화</div><div class="d">수</div><div class="d">목</div><div class="d">금</div><div class="d">토</div><div class="d">일</div>
+    <div><div class="n">9</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n t">10</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i><i style="background:var(--c-walk)"></i></div></div><div><div class="n">11</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">12</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">13</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i></div></div><div><div class="n">14</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-etc)"></i></div></div><div><div class="n">15</div><div class="dots"><i style="background:var(--c-med)"></i></div></div></div>
+    <div class="pull">아래로 당기면 한 달이 보여요</div></div>
+</div><div class="nav"><span class="on"><i></i>오늘</span><span><i></i>쉼</span><span><i></i>돌봄 카드</span><span><i></i>가족</span></div></div><div class="cap">1. 오늘(메인) — 아침<small>지금 할 일 카드 · 시간순 목록 · 이번 주 한 줄 달력</small></div></div>
+
+<div class="shot" id="s2"><div class="phone"><div class="sb"><span>18:05</span><span>●●● ⌔ ▮</span></div><div class="scroll">
+  <div class="top"><span>11월 10일 화요일</span><span class="set">루틴 설정 ›</span></div>
+  <div class="hero"><div class="k">지금 할 일 · 저녁 6시</div><div class="big">산책 20분</div><div class="s">지수가 함께해요 · 오늘 5개 중 3개 했어요</div><div class="acts"><div class="w">다녀왔어요</div><div class="o">10분 뒤에</div></div></div>
+  <div class="card">
+    <div class="it done"><span class="nd em" style="--c:var(--c-med)">💊</span><div class="txt"><div class="t">혈압약</div><div class="tm">아침 7시 · 드셨어요</div></div><span class="ck on"></span></div>
+    <div class="it done"><span class="nd em" style="--c:var(--c-meal)">🍚</span><div class="txt"><div class="t">아침 식사</div><div class="tm">아침 8시 · 드셨어요</div></div><span class="ck on"></span></div>
+    <div class="it done"><span class="nd em" style="--c:var(--c-hosp)">🏥</span><div class="txt"><div class="t">정형외과</div><div class="tm">오전 10시 반 · 다녀왔어요</div></div><span class="ck on"></span></div>
+    <div class="it now"><span class="nd em" style="--c:var(--c-walk)">🚶</span><div class="txt"><div class="t">산책 20분</div><div class="tm">저녁 6시 · 지금</div></div><span class="ck" style="border-color:var(--accent)"></span></div>
+    <div class="it"><span class="nd em" style="--c:var(--c-sleep)">🌙</span><div class="txt"><div class="t">수면제</div><div class="tm">밤 9시</div></div><span class="ck"></span></div>
+  </div>
+  <div class="card p" style="margin-top:auto"><div class="week"><div class="d">월</div><div class="d">화</div><div class="d">수</div><div class="d">목</div><div class="d">금</div><div class="d">토</div><div class="d">일</div>
+    <div><div class="n">9</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n t">10</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i><i style="background:var(--c-walk)"></i></div></div><div><div class="n">11</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">12</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">13</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i></div></div><div><div class="n">14</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-etc)"></i></div></div><div><div class="n">15</div><div class="dots"><i style="background:var(--c-med)"></i></div></div></div>
+    <div class="pull">아래로 당기면 한 달이 보여요</div></div>
+</div><div class="nav"><span class="on"><i></i>오늘</span><span><i></i>쉼</span><span><i></i>돌봄 카드</span><span><i></i>가족</span></div></div><div class="cap">2. 오늘(메인) — 저녁<small>시간대가 지나면 지금 할 일이 자동으로 넘어가요</small></div></div>
+
+<div class="shot" id="s3"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll">
+  <div class="top"><span>11월 10일 화요일</span><span class="set">루틴 설정 ›</span></div>
+  <div class="hero" style="padding:12px 18px"><div class="k">지금 할 일 · 아침 8시</div><div class="big" style="font-size:24px">아침 식사</div></div>
+  <div class="card p" style="flex:1">
+    <div class="mh">2026년 11월<span>이번 주만 보기 ⌃</span></div>
+    <div class="week" style="margin-bottom:6px"><div class="d">월</div><div class="d">화</div><div class="d">수</div><div class="d">목</div><div class="d">금</div><div class="d">토</div><div class="d">일</div></div>
+    <div class="month">
+      <div><div class="n o">26</div><div class="dots"></div></div><div><div class="n o">27</div><div class="dots"></div></div><div><div class="n o">28</div><div class="dots"></div></div><div><div class="n o">29</div><div class="dots"></div></div><div><div class="n o">30</div><div class="dots"></div></div><div><div class="n o">31</div><div class="dots"></div></div><div><div class="n">1</div><div class="dots"><i style="background:var(--c-med)"></i></div></div>
+      <div><div class="n">2</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">3</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">4</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i></div></div><div><div class="n">5</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">6</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">7</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-walk)"></i></div></div><div><div class="n">8</div><div class="dots"><i style="background:var(--c-med)"></i></div></div>
+      <div><div class="n">9</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n t">10</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i><i style="background:var(--c-walk)"></i></div></div><div><div class="n">11</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">12</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">13</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i></div></div><div><div class="n">14</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-etc)"></i></div></div><div><div class="n">15</div><div class="dots"><i style="background:var(--c-med)"></i></div></div>
+      <div><div class="n">16</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-etc)"></i></div></div><div><div class="n">17</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">18</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">19</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">20</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i></div></div><div><div class="n">21</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">22</div><div class="dots"><i style="background:var(--c-med)"></i></div></div>
+      <div><div class="n">23</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">24</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">25</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">26</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">27</div><div class="dots"><i style="background:var(--c-med)"></i><i style="background:var(--c-hosp)"></i></div></div><div><div class="n">28</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n">29</div><div class="dots"><i style="background:var(--c-med)"></i></div></div>
+      <div><div class="n">30</div><div class="dots"><i style="background:var(--c-med)"></i></div></div><div><div class="n o">1</div><div class="dots"></div></div><div><div class="n o">2</div><div class="dots"></div></div><div><div class="n o">3</div><div class="dots"></div></div><div><div class="n o">4</div><div class="dots"></div></div><div><div class="n o">5</div><div class="dots"></div></div><div><div class="n o">6</div><div class="dots"></div></div>
+    </div>
+    <div class="legend" style="margin-top:12px"><span><i style="background:var(--c-med)"></i>약</span><span><i style="background:var(--c-meal)"></i>식사</span><span><i style="background:var(--c-walk)"></i>운동</span><span><i style="background:var(--c-hosp)"></i>병원</span><span><i style="background:var(--c-sleep)"></i>잠</span><span><i style="background:var(--c-etc)"></i>그 밖</span></div>
+    <div class="pull" style="margin-top:12px">14일 · 지수 쉬는 날 &nbsp;|&nbsp; 20일 · 정형외과</div>
+  </div>
+</div><div class="nav"><span class="on"><i></i>오늘</span><span><i></i>쉼</span><span><i></i>돌봄 카드</span><span><i></i>가족</span></div></div><div class="cap">3. 달력을 당겨 한 달로 펼친 상태<small>날짜 아래 점 = 그날 할 일 종류</small></div></div>
+
+<div class="shot" id="s4"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll">
+  <div class="head">하루 돌봄일기<span class="r g">11월 10일</span></div>
+  <div class="card p"><div class="label">오늘 어르신 상태</div>
+    <div class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on last"></i><i></i></div>
+    <div class="ticks5"><span>매우<br>안 좋음</span><span>안 좋음</span><span>보통</span><span style="color:var(--accent);font-weight:800">좋음</span><span>매우<br>좋음</span></div>
+    <div class="score">좋음 · 4점</div></div>
+  <div class="card p"><div class="label">오늘 돌봄 기록</div>
+    <div class="textbox">오늘 있었던 일, 드신 것, 걱정되는 점을 적어 주세요. 보내면 가족 모두가 봐요.</div>
+    <div class="row" style="margin-top:12px"><span class="chip">🎙 말로 남기기</span><div class="btn pri" style="flex:1;padding:12px">가족에게 보내기</div></div></div>
+  <div class="card p"><div class="row"><div class="label" style="margin:0">지난 일기</div><span style="margin-left:auto;font-size:12px;color:var(--accent);font-weight:800">모두 보기 ›</span></div>
+    <div class="diary"><span class="d">어제</span><div class="b"><b>좋음 · 4점</b><p>밤에 두 번 깨셨지만 아침엔 잘 드셨어요.</p><div class="row" style="margin-top:5px"><span class="av m">지</span><span class="av j">민</span><span style="font-size:11px;color:var(--sub);margin-left:4px">읽음</span></div></div></div>
+    <div class="diary"><span class="d">11/8</span><div class="b"><b>보통 · 3점</b><p>무릎이 아프다고 하셔서 산책은 쉬었어요.</p></div></div></div>
+  <div class="card p"><div class="row"><div style="flex:1"><b style="font-size:15px">엄마 쉬는 날 신청하기</b><div style="font-size:12px;color:var(--sub);margin-top:3px">신청 2단계 진행 중 · 공단 전화 완료</div></div><span style="font-size:13px;color:var(--accent);font-weight:800">진행 보기 ›</span></div></div>
+</div><div class="nav"><span><i></i>오늘</span><span class="on"><i></i>쉼</span><span><i></i>돌봄 카드</span><span><i></i>가족</span></div></div><div class="cap">4. 쉼 — 하루 돌봄일기<small>구간 채움형 5점 척도 · 글 · 지난 일기 · 쉬는 날</small></div></div>
+
+<div class="shot" id="s5"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll faded">
+  <div class="head">하루 돌봄일기<span class="r g">11월 10일</span></div>
+  <div class="card p"><div class="label">오늘 어르신 상태</div><div class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on last"></i><i></i></div><div class="ticks5"><span>매우<br>안 좋음</span><span>안 좋음</span><span>보통</span><span style="color:var(--accent);font-weight:800">좋음</span><span>매우<br>좋음</span></div></div>
+  <div class="card p"><div class="label">오늘 돌봄 기록</div><div class="textbox f">아침에 혈압약 드시고 식사 반 그릇 하셨어요. 무릎은 어제보다 낫다고 하세요.</div></div>
+</div><div class="nav faded"><span><i></i>오늘</span><span class="on"><i></i>쉼</span><span><i></i>돌봄 카드</span><span><i></i>가족</span></div>
+  <div class="dim"></div>
+  <div class="modal"><div class="q">본인의 상태는 어떤가요?</div><div class="sub">일기와 함께 가족에게 전해져요.</div>
+    <div class="two"><div class="opt good on"><span class="em">🙂</span>좋아요</div><div class="opt"><span class="em">🙁</span>안 좋아요</div></div>
+    <div class="after">다행이에요. 오늘도 수고하셨어요.</div>
+    <div class="btn pri">이대로 보내기</div><div class="skip">이번엔 말하지 않을래요</div></div>
+</div><div class="cap">5. 보내기 전 — 간병인 본인 상태<small>고르면 안내 한 줄, 이대로 보내기</small></div></div>
+
+<div class="shot" id="s6"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll">
+  <div class="row" style="justify-content:space-between"><span style="font-size:13px;color:var(--sub);font-weight:700">11월 10일 화요일</span><span><span class="av m">지</span><span class="av j">민</span><span class="av h">김</span></span></div>
+  <div style="font-size:20px;font-weight:900">엄마 오늘</div>
+  <div class="card p" style="border:2px solid var(--accent)">
+    <div class="status"><div><div class="big">좋음</div><div class="lbl">오늘 상태 · 4점 · 9:10 순자 님</div></div><div style="margin-left:auto;text-align:right;font-size:12px;color:var(--sub)">어제 4 · 그제 3</div></div>
+    <p style="font-size:15px;margin:10px 0 0;line-height:1.5">아침에 혈압약 드시고 식사 반 그릇 하셨어요. 무릎은 어제보다 낫다고 하세요.</p>
+    <span class="me good"><span class="em">🙂</span>순자 님은 오늘 좋아요</span>
+    <div class="row" style="margin-top:10px"><span class="av m">지</span><span class="av j">민</span><span style="font-size:12px;color:var(--sub);margin-left:4px">읽음 2</span><div class="btn line" style="margin-left:auto;padding:9px 14px;font-size:13px">안부 남기기</div></div></div>
+  <div class="card p"><div class="row"><b style="font-size:16px">오늘 할 일</b><span style="margin-left:auto;font-size:13px;color:var(--sub)">5개 중 2개 했어요</span></div><div class="bar"><i></i></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-hosp)">🏥</span><div class="txt"><div class="t" style="font-size:16px">정형외과 10시 반</div><div class="tm">민수 동행</div></div><span style="font-size:13px;color:var(--accent);font-weight:800">내가 할게요</span></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-walk)">🚶</span><div class="txt"><div class="t" style="font-size:16px">산책 20분 저녁 6시</div><div class="tm">지수 당번</div></div><span style="font-size:13px;color:var(--sub)">바꾸기</span></div></div>
+  <div class="card p"><div class="row"><div style="flex:1"><b style="font-size:15px">엄마 쉬는 날 신청</b><div style="font-size:12px;color:var(--sub);margin-top:3px">2단계 진행 중 · 다음은 방문 상담</div></div><span style="font-size:13px;color:var(--accent);font-weight:800">함께 보기 ›</span></div></div>
+</div><div class="nav"><span class="on"><i></i>오늘</span><span><i></i>쉼</span><span><i></i>돌봄 카드</span><span><i></i>가족</span></div></div><div class="cap">6. 가족이 보는 오늘<small>일기 카드가 맨 위, 간병인 상태 한 줄</small></div></div>
+
+<div class="shot" id="s7"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll">
+  <div class="head"><span class="bk">‹</span>루틴 설정<span class="r">완료</span></div>
+  <p style="font-size:13px;color:var(--sub);margin:0;line-height:1.5">매일 반복되는 일을 시간대별로 넣어 두면 오늘 화면에 자동으로 떠요. 잠시 쉬는 항목은 스위치를 끄면 돼요.</p>
+  <div class="card">
+    <div class="seg"><span class="em">☀</span>아침 <span class="cnt">3개</span></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-med)">💊</span><div class="txt"><div class="t" style="font-size:16px">혈압약</div><div class="tm">7:00 · 매일 · 알림</div></div><span class="tog"></span></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-meal)">🍚</span><div class="txt"><div class="t" style="font-size:16px">아침 식사</div><div class="tm">8:00 · 매일</div></div><span class="tog"></span></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-etc)">📌</span><div class="txt"><div class="t" style="font-size:16px">물 한 컵</div><div class="tm">8:30 · 매일</div></div><span class="tog off"></span></div>
+    <div class="seg"><span class="em">🌤</span>점심 <span class="cnt">1개</span></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-med)">💊</span><div class="txt"><div class="t" style="font-size:16px">당뇨약</div><div class="tm">12:30 · 매일 · 알림</div></div><span class="tog"></span></div>
+    <div class="seg"><span class="em">🌙</span>저녁 <span class="cnt">2개</span></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-walk)">🚶</span><div class="txt"><div class="t" style="font-size:16px">산책 20분</div><div class="tm">18:00 · 월·수·금 · 당번</div></div><span class="tog"></span></div>
+    <div class="it" style="padding:10px 0"><span class="nd sm em" style="--c:var(--c-sleep)">🌙</span><div class="txt"><div class="t" style="font-size:16px">수면제</div><div class="tm">21:00 · 매일 · 알림</div></div><span class="tog"></span></div>
+  </div>
+  <div class="add">＋ 루틴 항목 추가</div>
+  <p style="font-size:12px;color:var(--sub);text-align:center;margin:0">병원처럼 한 번만 있는 일은 달력에서 날짜를 눌러 넣어요</p>
+</div><div class="nav"><span class="on"><i></i>오늘</span><span><i></i>쉼</span><span><i></i>돌봄 카드</span><span><i></i>가족</span></div></div><div class="cap">7. 루틴 설정<small>아침·점심·저녁 묶음, 스위치로 끄고 켜기</small></div></div>
+
+<div class="shot" id="s8"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll faded">
+  <div class="head"><span class="bk">‹</span>루틴 설정<span class="r">완료</span></div>
+  <div class="card"><div class="seg"><span class="em">☀</span>아침</div><div class="it"><span class="nd sm em" style="--c:var(--c-med)">💊</span><div class="txt"><div class="t" style="font-size:16px">혈압약</div><div class="tm">7:00 · 매일</div></div><span class="tog"></span></div></div>
+</div>
+  <div class="dim"></div>
+  <div class="sheet"><div class="hd"></div>
+    <div style="font-size:18px;font-weight:900">루틴 항목 추가</div>
+    <div class="label" style="margin-top:8px">이름</div><div class="input">저녁 식사</div>
+    <div class="label" style="margin-top:10px">종류 (색과 아이콘이 정해져요)</div>
+    <div class="kinds"><div><span class="nd sm em" style="--c:var(--c-med)">💊</span>약</div><div class="on"><span class="nd sm em" style="--c:var(--c-meal)">🍚</span>식사</div><div><span class="nd sm em" style="--c:var(--c-walk)">🚶</span>운동</div><div><span class="nd sm em" style="--c:var(--c-hosp)">🏥</span>병원</div><div><span class="nd sm em" style="--c:var(--c-sleep)">🌙</span>잠</div><div><span class="nd sm em" style="--c:var(--c-etc)">📌</span>그 밖</div></div>
+    <div class="label" style="margin-top:10px">시간대와 시각</div>
+    <div class="row"><span class="chip">아침</span><span class="chip">점심</span><span class="chip on">저녁</span></div>
+    <div class="time" style="margin-top:6px"><div class="input">오후 6</div><div class="input">30</div></div>
+    <div class="label" style="margin-top:10px">반복</div>
+    <div class="row"><span class="chip on">매일</span><span class="chip">평일</span><span class="chip">요일 고르기</span></div>
+    <div class="row" style="margin-top:12px;justify-content:space-between"><span style="font-size:15px;font-weight:700">시간에 알림 보내기</span><span class="tog"></span></div>
+    <div class="row" style="margin-top:12px"><div class="btn line" style="flex:1">취소</div><div class="btn pri" style="flex:2">넣기</div></div>
+  </div>
+</div><div class="cap">8. 루틴 항목 추가<small>이름 · 종류 · 시간대와 시각 · 반복 · 알림</small></div></div>
+
+<div class="shot" id="s9"><div class="pushwrap">
+  <div class="push"><div class="ph"><i></i>곁에 · 방금</div><b>엄마 오늘 상태 · 좋음</b><span>순자 님의 돌봄일기 — “아침에 혈압약 드시고 식사 반 그릇 하셨어요. 무릎은…” · 순자 님은 오늘 좋아요</span></div>
+  <div class="push"><div class="ph"><i></i>곁에 · 방금</div><b>엄마 오늘 상태 · 안 좋음</b><span>순자 님의 돌봄일기 — “밤새 기침이 심하셨어요. 오늘 병원 가야 할 것 같아요.” · 순자 님은 오늘 안 좋아요</span></div>
+  <div class="push"><div class="ph"><i></i>곁에 · 오전 8:00</div><b>아침 식사 시간이에요</b><span>순자 님 · 혈압약은 7시 10분에 드셨어요</span></div>
+</div><div class="cap">9. 가족 폰에 뜨는 알림<small>일기 2종 · 루틴 알림</small></div></div>
+
+<script>const only=new URLSearchParams(location.search).get('only');if(only){document.querySelectorAll('.shot').forEach(s=>{if(s.id!==only)s.remove();});}</script>
+</body></html>
