@@ -16,6 +16,7 @@
 | 쉼 | **하루 돌봄일기**: 맨 위 어르신 상태 5점 **구간 채움형 막대**(칸 5개, 왼쪽 매우 안 좋음 → 오른쪽 매우 좋음, 칸마다 글자) → 돌봄 기록 글(말로 남기기 포함) → 가족에게 보내기 → 지난 일기(읽음 표시) → 쉬는 날 신청 |
 | 가족 홈 | 맨 위 **오늘 일기 카드**(점수·글자·글·읽음·안부 남기기) → 오늘 할 일 진행(병원 "내가 할게요", 당번 "바꾸기") → 쉬는 날 진행 |
 | 알림 | **돌봄일기 → 가족·돌봄 도우미 전원**(제목 "엄마 오늘 상태 · 좋음", 본문 글 앞부분). 무소식 기준은 "오늘 일기 없음"으로. 도와주세요 알림 멈춤 |
+| 간병인 본인 상태 (11/11 추가) | 일기 "가족에게 보내기"를 누르면 **화면 가운데 카드**: 질문 + 보조 문장 + 가로 선택 2개(🙂/🙁) + "이대로 보내기"(고르기 전 회색). 고르면 안내 한 줄. 값은 일기 행의 `carer_mood`(good/bad/null). 가족 화면 일기 카드 아래 한 줄, 힘든 날만 색 + "안부 전화 한 통 어때요?", 알림 본문 끝에 한 마디. 시안 https://claude.ai/artifact/9NKr9VNvvSDjYr6qK45jEd. **문구 미결**: 요청 "본인의 상태는 어떤가요? / 좋아요·안 좋아요" vs 제안 "돌보는 ○○ 님은 오늘 어떠세요? / 괜찮아요·힘들어요". 건너뛰기 줄("이번엔 말하지 않을래요") 둘지 미결 |
 | ?demo | **미결** — live만 바꾸고 demo는 프로토타입 그대로(권장) / 같이 바꿈 |
 
 ## 2. 종류·색·아이콘 (고정값)
@@ -32,7 +33,7 @@
 ## 3. 데이터 변경 (마이그레이션 0022, 확인 후)
 - `tasks` 칸 추가: `kind text not null default 'etc' check (kind in ('med','meal','walk','hosp','sleep','etc'))`, `slot text check (slot in ('morning','noon','evening'))`, `paused boolean not null default false`(루틴 끄기).
   - 기존 행: 약 알림이 있던 것(`alarm_at is not null and self`)은 kind='med', 나머지는 'etc'. slot은 alarm_at으로 위 규칙 배정, 없으면 null(시간대 없음 → 목록 맨 아래 "시간 없음").
-- 새 테이블 `diaries`: `id uuid pk, room_id uuid fk, member_id uuid fk(쓴 사람), day date(KST), score int check 1..5, body text, created_at timestamptz`. `(room_id, day)`당 여러 건 가능(하루에 두 번 써도 됨). 읽음은 `diary_reads(diary_id, member_id, read_at)`.
+- 새 테이블 `diaries`: `id uuid pk, room_id uuid fk, member_id uuid fk(쓴 사람), day date(KST), score int check 1..5, body text, carer_mood text check (carer_mood in ('good','bad')) null, created_at timestamptz`. `(room_id, day)`당 여러 건 가능(하루에 두 번 써도 됨). 읽음은 `diary_reads(diary_id, member_id, read_at)`.
 - RLS: diaries insert는 **주 간병인·주 관리자·가족**(can_edit), select는 구성원 전원, diary_reads는 자기 행만. 표는 permissions.md에 줄 추가 후 적용.
 - 알림 트리거: `diaries` insert → `notify_push('diary.insert')` → 받는 사람 = 쓴 사람 제외 전원(alive). 제목 `엄마 오늘 상태 · {글자}`, 본문 글 60자.
 - 무소식 cron: `moods` 조건을 `diaries`(오늘 KST) 조건으로 교체. sos 조건은 제거.
