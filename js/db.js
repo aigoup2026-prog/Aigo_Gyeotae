@@ -76,6 +76,10 @@ window.DB = (() => {
   async function detachThisPhone() {
     const s = S(); if (!sb() || !s.memberId) return false;
     stop();
+    /* 이 기기의 푸시 구독 행을 먼저 지운다(아직 구성원이라 RLS가 허용). 남겨 두면 같은 폰이 다음 방에서 구독을 다시 저장할 때
+       endpoint가 겹쳐 옛 방 행을 고치려다 RLS에 막혀 알림을 못 받는다(2026-11-10). 폰의 구독 자체는 남아 다음 방에서 다시 저장된다 */
+    const { error: subErr } = await sb().from('push_subscriptions').delete().eq('member_id', s.memberId);
+    if (subErr) warn('detach(push_subscriptions)', subErr);
     if (s.role !== 'carer') {
       const { error: delErr } = await sb().from('members').delete().eq('id', s.memberId);
       if (!delErr) { try { await sb().auth.signOut(); signedOut = true; } catch (_) {} return true; }

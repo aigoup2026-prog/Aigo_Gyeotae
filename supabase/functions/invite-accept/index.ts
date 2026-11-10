@@ -1,7 +1,7 @@
 // invite-accept — 초대 코드로 가족방 들어가기 (design.md §4)
 // 입력: { code, name, rel, phone, consent: true, move?: true }
 // 동작: invites 확인(미사용·미만료)
-//       → 이 폰이 다른 가족방 구성원이면: move 없으면 { ask_move, current } 로 되묻고, move 면 예전 방에서 이 폰을 뺀다(ADR-008 규칙)
+//       → 이 폰이 다른 가족방 구성원이면: move 없으면 { ask_move, current } 로 되묻고, move 면 예전 방에서 이 폰을 뺀다(ADR-008 규칙, 그 행의 푸시 구독 행도 삭제)
 //       → 같은 이름이면 '이름(관계)'·'이름(2)'로 구분 → members insert(service_role) → used_at
 //       → 주 간병인에게 '새 구성원' 푸시는 DB 트리거(pg_net)가 처리 (Phase 1-5)
 // 출력: { room_id, member_id, role, name, renamed, moved, expires_at }
@@ -44,6 +44,8 @@ Deno.serve(async (req) => {
       return json({ ask_move: true, current: { patient_name: r?.patient_name ?? "", role: live[0].role } });
     }
     for (const e of elsewhere) {
+      // 이 기기의 옛 방 구독 행. 남기면 새 방에서 구독을 다시 저장할 때 endpoint가 겹쳐 RLS에 막힌다(가족 행은 cascade로 지워지지만 주 간병인 행은 남으므로 여기서 지운다)
+      await db.from("push_subscriptions").delete().eq("member_id", e.id);
       if (e.role === "primary") { await db.from("members").update({ user_id: null }).eq("id", e.id); continue; }
       const { error: dErr } = await db.from("members").delete().eq("id", e.id);
       if (dErr) await db.from("members").update({ user_id: null }).eq("id", e.id);
