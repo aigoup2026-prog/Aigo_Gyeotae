@@ -10,10 +10,28 @@ const TTL_MIN = 10;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const uid = await callerUid(req);
-  if (!uid) return json({ error: "로그인이 필요해요" }, 401);
   const body = await req.json().catch(() => ({}));
   const db = admin();
+
+  /* peek: 이 6자리가 무엇인지 (초대 코드인지, 재연결 숫자인지). 두 입력 화면이 서로 헷갈리지 않게.
+     2026-11-10: 로그인 없이도 답한다 — 익명 로그인이 아직 안 끝난 폰이 401을 받고 "없는 숫자"로 보던 문제. 결과는 로그에 남긴다 */
+  if (body.action === "peek") {
+    const code = String(body.code ?? "").trim();
+    if (!/^\d{6}$/.test(code)) return json({ kind: "none" });
+    const now = new Date();
+    const { data: rc } = await db.from("relink_codes").select("expires_at, used_at").eq("code", code).maybeSingle();
+    let out: Record<string, unknown> = { kind: "none" };
+    if (rc) out = { kind: "relink", usable: !rc.used_at && new Date(rc.expires_at) > now };
+    else {
+      const { data: inv } = await db.from("invites").select("role, expires_at, used_at").eq("code", code).maybeSingle();
+      if (inv) out = { kind: "invite", role: inv.role, usable: !inv.used_at && new Date(inv.expires_at) > now };
+    }
+    console.log(JSON.stringify({ at: "relink-peek", code, ...out }));
+    return json(out);
+  }
+
+  const uid = await callerUid(req);
+  if (!uid) return json({ error: "로그인이 필요해요" }, 401);
 
   if (body.action === "issue") {
     const { data: me } = await db.from("members").select("id, room_id, role, expires_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -29,17 +47,6 @@ Deno.serve(async (req) => {
     return json({ error: "숫자를 만들지 못했어요. 다시 시도해 주세요" }, 500);
   }
 
-  /* peek: 이 6자리가 무엇인지 (초대 코드인지, 재연결 숫자인지). 두 입력 화면이 서로 헷갈리지 않게 */
-  if (body.action === "peek") {
-    const code = String(body.code ?? "").trim();
-    if (!/^\d{6}$/.test(code)) return json({ kind: "none" });
-    const now = new Date();
-    const { data: rc } = await db.from("relink_codes").select("expires_at, used_at").eq("code", code).maybeSingle();
-    if (rc) return json({ kind: "relink", usable: !rc.used_at && new Date(rc.expires_at) > now });
-    const { data: inv } = await db.from("invites").select("role, expires_at, used_at").eq("code", code).maybeSingle();
-    if (inv) return json({ kind: "invite", role: inv.role, usable: !inv.used_at && new Date(inv.expires_at) > now });
-    return json({ kind: "none" });
-  }
 
   if (body.action === "verify") {
     const code = String(body.code ?? "").trim();

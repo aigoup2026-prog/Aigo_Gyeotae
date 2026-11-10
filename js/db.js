@@ -571,11 +571,12 @@ window.DB = (() => {
     return data;
   }
   /* 이 6자리가 초대 코드인지 재연결 숫자인지. { kind:'relink'|'invite'|'none', usable?, role? } */
+  /* 2026-11-10: 실패는 'error'로 돌려준다. 전에는 전부 'none'이라 폰이 "없는 숫자예요"라고 잘못 안내했다 */
   async function relinkPeek(code) {
-    if (!sb()) return { kind: 'none' };
+    if (!sb()) return { kind: 'error', reason: 'nolib' };
     const { data, error } = await sb().functions.invoke('relink', { body: { action: 'peek', code } });
-    if (error) { warn('relink peek', await fnError(error)); return { kind: 'none' }; }
-    return data;
+    if (error) { const m = await fnError(error); warn('relink peek', m); return { kind: 'error', reason: m }; }
+    return data || { kind: 'error', reason: 'empty' };
   }
   /* 새 폰에서 코드 확인 → 이 계정이 그 가족방의 주 간병인이 된다. 성공 시 S.room/S.memberId 채움 */
   async function relinkVerify(code) {

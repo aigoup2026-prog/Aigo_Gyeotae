@@ -8,6 +8,7 @@
 | 언어 | HTML + CSS + 바닐라 JS (ES2020) | 프로토타입 `index.html` 그대로 |
 | 상태 | 전역 객체 `S` + 렌더 함수 | 프레임워크 없음 |
 | 글꼴 | Noto Sans KR (파일 동봉) | 오프라인에서도 깨지지 않게 |
+| supabase-js | 2.49.1, `js/vendor/`에 같은 파일 동봉 (2026-11-10, CDN 대신) | CDN이 막힌 폰에서 앱이 조용히 멈추던 문제. 올릴 때 파일·sw.js 셸 목록·캐시 이름을 같이 바꾼다 |
 | PWA | `manifest.webmanifest`, `sw.js` | 셸 캐시 + 푸시 수신 |
 | 아이콘 | 192, 512, 마스커블 512, iOS 180 | `/icons/` |
 | 브라우저 API | SpeechRecognition, Web Share, Notification/Push, `tel:` | 키 불필요 |
