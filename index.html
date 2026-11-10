@@ -1191,7 +1191,8 @@ function vFamily(){
       <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
       <button class="btn line" data-act="invite-helper">돌봄을 돕는 분 초대하기</button>
       ${!DEMO&&S.inviteKind?vInviteKind():''}
-      <div class="small">사회복지사·요양보호사·이웃도 함께할 수 있어요. 쉬는 날 신청 진행을 가족이 같이 볼 수 있어요.</div></div>
+      <div class="small">사회복지사·요양보호사·이웃도 함께할 수 있어요. 쉬는 날 신청 진행을 가족이 같이 볼 수 있어요.</div>
+      ${DEMO?'':vPushRow()}</div>
     <div style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>받은 안부</h2><span class="small">${S.cheers.length}번</span></div>
       ${S.cheers.map(c=>`<div class="cheer ${S.freshCheer&&S.freshCheer.id===c.id?'fresh':''}">${av(c.name)}<div class="body">
@@ -1301,6 +1302,18 @@ function vRelink(){
 /* ───────── 화면: 알림 받기 (실사용) ─────────
    가족방에 들어온 뒤 한 번 물어봐요. '나중에'는 이번 실행 동안만 조용히, 다음에 열면 다시 물어요.
    허용한 뒤에는 앱을 열 때마다 Push.sync()가 구독을 조용히 유지해요 */
+/* 가족 화면 '알림' 한 줄 (2026-11-10, brd 1차 변경): 지금 상태가 보이고, 끄기/켜기로 직접 다시 등록할 수 있어요.
+   켜기는 사람이 누르는 거라 아이폰에서도 권한 요청이 떠요(자동 저장은 권한을 못 물어요) */
+function vPushRow(){
+  const p=Push.permission();let text='',btn='';
+  if(Push.iosNeedsInstall())text='알림은 홈 화면에 설치한 곁에에서만 받을 수 있어요';
+  else if(p==='unsupported')text='이 브라우저는 알림을 지원하지 않아요';
+  else if(p==='denied')text='알림이 폰 설정에서 꺼져 있어요. 설정 → 알림 → 곁에에서 켜 주세요';
+  else if(S.pushOff||p!=='granted'||S.pushState==='off'){text=S.pushOff?'알림을 꺼 두었어요':S.pushState==='off'?'알림이 등록되지 않았어요. 켜기를 눌러 주세요':'알림이 꺼져 있어요';btn='<button class="mini pri" data-act="push-on">알림 켜기</button>';}
+  else{text='알림 켜짐 · 가족 소식이 이 폰으로 와요';btn='<button class="mini" data-act="push-off">끄기</button>';}
+  return `<div class="small" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><span>${text}</span>${btn}</div>`;}
+/* 구독을 다시 맞춘 결과를 화면 상태에 반영 */
+function pushApply(ok){if(ok===null)return;const st=ok?'on':'off';if(S.pushState!==st){S.pushState=st;render();}}
 function vPushAsk(){
   const p=Push.permission(), ios=Push.iosNeedsInstall(), carer=S.role==='carer';
   const title=carer?'가족의 소식을<br>알림으로 받아요':'엄마의 소식을<br>알림으로 받아요';
@@ -1311,10 +1324,12 @@ function vPushAsk(){
   else if(p==='denied'){body=`<p>알림이 꺼져 있어요. 폰 설정에서 곁에 알림을 켜 주세요.</p><div class="inapp-how"><b>이렇게 해요</b>${IS_IOS?'<ol><li><b>설정</b> → <b>알림</b> → <b>곁에</b></li><li><b>알림 허용</b>을 켜요</li></ol>':'<ol><li>홈 화면의 <b>곁에</b> 아이콘을 길게 눌러 <b>앱 정보</b></li><li><b>알림</b>을 켜요</li><li>브라우저라면 주소창 왼쪽 자물쇠 → <b>알림 허용</b></li></ol>'}</div>`;foot=`<button class="btn primary big" data-act="push-enable">다시 확인하기</button><button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
   else{body=`<p>${why}</p>`;foot=`<button class="btn primary big" data-act="push-enable">알림 받기</button><button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
   return `<div class="inapp" role="dialog" aria-labelledby="pushT">${famMark()}<h1 id="pushT">${title}</h1>${body}${foot}</div>`;}
+/* 앱이 앞으로 올 때(홈에서 다시 열기 등): 구성원이고 직접 끄지 않았으면 구독을 다시 맞춘다. Push.resync가 5분 간격·실패 재시도를 맡아요 */
+function pushResync(){if(DEMO||!S.obDone||!S.room||!S.memberId||S.pushOff)return;Push.resync().then(pushApply);}
 /* 가족방에 들어온 뒤: 허용됐으면 구독 유지, 아니면 한 번 물어본다 */
 function pushAskMaybe(){
-  if(DEMO||!S.obDone)return;
-  if(Push.permission()==='granted'){Push.sync();return;}
+  if(DEMO||!S.obDone||S.pushOff)return; /* 직접 끈 폰은 묻지도, 되살리지도 않아요 */
+  if(Push.permission()==='granted'){Push.sync().then(pushApply);return;}
   let later=false;try{later=sessionStorage.getItem('gyeotae.pushLater')==='1';}catch(_){}
   if(!later)S.pushAsk=true;}
 
@@ -1625,8 +1640,12 @@ document.addEventListener('click',e=>{
     case 'inapp-skip':S.inapp=false;S._keep=true;break;
     case 'install-skip':S.install=false;S._keep=true;try{sessionStorage.setItem(INSTALL_SKIP_KEY,'1');}catch(_){}break;
     case 'push-later':S.pushAsk=false;S._keep=true;try{sessionStorage.setItem('gyeotae.pushLater','1');}catch(_){}break;
+    case 'push-off':{S._keep=true;S._busy='알림을 끄고 있어요';render();
+      Push.disable().then(ok=>{S._busy=null;if(ok){S.pushOff=true;S.pushState='off';Store.save();toast('알림을 껐어요. 켜기를 누르면 다시 와요');}else toast('알림을 끄지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
+    case 'push-on':S.pushOff=false;Store.save(); /* 아래 '알림 받기'와 같은 처리 */
     case 'push-enable':{S._keep=true;S._busy='알림을 켜고 있어요';render();
       Push.enable().then(r=>{S._busy=null;
+        S.pushState=r.ok?'on':'off';
         if(r.ok){S.pushAsk=false;toast('알림을 켰어요. 가족 소식이 바로 와요');}
         else if(r.reason==='denied'){/* 화면이 '꺼져 있어요' 안내로 바뀐다 */}
         else toast(r.reason==='unsupported'?'이 브라우저는 알림을 지원하지 않아요':'알림을 켜지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');
@@ -1793,7 +1812,7 @@ function startSplash(){S.screen='splash';S.ob=0;S.obGuideOnly=false;render();set
    TODO(Supabase): Store.load / Store.save를 가족방(room_state) 불러오기·저장으로 바꾸고,
    실시간 구독으로 다른 가족의 변경을 받으면 S를 갱신한 뒤 render()를 불러 주세요. 화면 코드는 바꿀 필요가 없어요. */
 const PKEY='gyeote_profile_v1';
-const KEEP=['alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','memberId','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy','sosHidden'];
+const KEEP=['alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','memberId','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy','sosHidden','pushOff'];
 const Store={
   key:'gyeote_live_v1',
   load(){try{return JSON.parse(localStorage.getItem(this.key)||'null');}catch(_){return null;}},
@@ -1871,7 +1890,7 @@ function boot(){
   /* 실사용 + 브라우저 탭 → 설치 안내. 카톡 안이면 '인터넷 앱으로 열기'가 먼저. 돌봄 카드 링크(?card=)는 설치 없이 봐요 */
   if(!DEMO&&!STANDALONE&&!CARD_CODE){let skip=false;try{skip=sessionStorage.getItem(INSTALL_SKIP_KEY)==='1';}catch(_){}if(!skip)S.install=true;}
   if(!DEMO&&S.obDone){rollDay();Store.save();}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayTick();});setInterval(dayTick,60000); /* 시연도 '12분 전' 같은 시간이 실제로 흘러가요 */
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayTick();pushResync();}});window.addEventListener('pageshow',pushResync);setInterval(dayTick,60000); /* 시연도 '12분 전' 같은 시간이 실제로 흘러가요 */
   if(CARD_CODE){S.screen='cardview';
     /* 실사용: 서버에서 그 가족 카드만 받아 온다. 기한이 지났거나 없는 링크는 안내만 */
     if(!DEMO){S.card=blank().card;S.pt='';S.me='';S.mePhone='';S._busy='돌봄 카드를 불러오는 중이에요';render();

@@ -1,6 +1,8 @@
 /* 곁에 — 푸시 알림 (Phase 1-5, design.md §4)
    - "알림 받기": 권한 요청 → 서비스 워커 구독 → push_subscriptions 에 저장 (DB.savePushSubscription)
    - 앱을 열 때마다 sync(): 이미 허용했으면 구독을 다시 저장해 죽은 구독을 되살린다
+   - 2026-11-10: 앱이 앞으로 올 때마다 resync() — 5분에 한 번, 직전에 실패했으면 바로. 아이폰 홈 화면 앱은 홈으로 나가도 안 꺼져서
+     "열 때 한 번"만으로는 한 번 실패한 폰이 영영 저장을 못 했다. disable(): 가족 화면 '알림 끄기'
    - 아이폰은 홈 화면에 설치한 뒤에만 가능. 시연(?demo)에서는 쓰지 않는다 */
 window.Push = (() => {
   const cfg = () => window.GYEOTAE_CONFIG || {};
@@ -37,14 +39,32 @@ window.Push = (() => {
   }
 
   /* 조용히 구독 유지. 허용 전이면 아무것도 하지 않는다 */
+  let lastAt = 0, lastOk = false;
   async function sync() {
     if (!supported() || Notification.permission !== 'granted') return false;
+    lastAt = Date.now();
     try {
       const sub = await subscription();
-      if (!sub) return (await enable()).ok;
-      return await window.DB.savePushSubscription(sub);
-    } catch (e) { console.warn('[곁에 push] sync', e?.message || e); return false; }
+      lastOk = sub ? await window.DB.savePushSubscription(sub) : (await enable()).ok;
+    } catch (e) { console.warn('[곁에 push] sync', e?.message || e); lastOk = false; }
+    return lastOk;
+  }
+  /* 앱이 앞으로 올 때: 5분 지났거나 직전 저장이 실패했으면 다시 맞춘다. 돌려주는 값: true/false, 건너뛰면 null */
+  async function resync() {
+    if (!supported() || Notification.permission !== 'granted') return null;
+    if (lastOk && Date.now() - lastAt < 5 * 60e3) return null;
+    return sync();
+  }
+  /* 알림 끄기: 폰의 구독을 해제하고 서버 행을 지운다. 권한 자체는 남아 '켜기'로 바로 되살릴 수 있다 */
+  async function disable() {
+    let ok = true;
+    /* 서비스 워커가 없으면 ready 가 끝나지 않으므로 3초만 기다린다 (끄기 화면이 멈추지 않게) */
+    const soon = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+    try { const sub = supported() ? await soon(subscription(), 3000) : null; if (sub) await sub.unsubscribe(); } catch (e) { console.warn('[곁에 push] unsubscribe', e?.message || e); }
+    try { ok = await window.DB.removePushSubscriptions(); } catch (_) { ok = false; }
+    lastOk = false;
+    return ok;
   }
 
-  return { supported, permission, enable, sync, iosNeedsInstall };
+  return { supported, permission, enable, sync, resync, disable, iosNeedsInstall };
 })();

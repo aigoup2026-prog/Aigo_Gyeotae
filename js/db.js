@@ -514,6 +514,14 @@ window.DB = (() => {
   }
 
   /* ───────── 푸시 구독 (1-5) ───────── */
+  /* 알림 끄기: 이 구성원의 구독 행을 지운다(사람 하나에 폰 하나라 member_id 기준). 발송은 행이 없으면 자연히 건너뛴다 */
+  async function removePushSubscriptions() {
+    const s = S(); if (!sb() || !s.memberId) return false;
+    const { error } = await sb().from('push_subscriptions').delete().eq('member_id', s.memberId);
+    if (error) { warn('push subscriptions delete', error); return false; }
+    return true;
+  }
+
   /* 브라우저 PushSubscription → push_subscriptions (endpoint 로 upsert). 같은 폰이 다시 구독하면 갱신 */
   async function savePushSubscription(sub) {
     const s = S(); if (!sb() || !s.room || !s.memberId || !sub) return false;
@@ -586,6 +594,6 @@ window.DB = (() => {
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
     sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
-    sosStart, sosAck, sosEnd, savePushSubscription, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
+    sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

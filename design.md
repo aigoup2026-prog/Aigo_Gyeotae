@@ -54,7 +54,7 @@
 | `calendar_feeds` | code(24자), created_by, revoked_at, last_fetched_at, fetch_count | S.calFeed | 캘린더 구독 주소(밀어내기, 2026-11-06). 가족방당 유효 1개. 코드 테이블 취급(정책 없음, Edge만) |
 | `cheers` | body, from_member, read_at | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
 | `rest_requests` | date, kind, steps_done jsonb (4단계·완료자), org_memo, assignee | rest, restReq | |
-| `push_subscriptions` | member_id, endpoint, p256dh, auth, user_agent, dead_at | (새로) | endpoint 유니크(기기당 1행). 폰이 방에서 빠질 때(처음부터 다시 시작·가족방 옮기기) 그 구성원의 행을 지운다 — 남기면 같은 폰이 다음 방에서 저장할 때 endpoint 충돌이 옛 방 행 수정이 되어 RLS에 막힌다(2026-11-10). 다음 방에서 앱을 열면 Push.sync가 다시 저장 |
+| `push_subscriptions` | member_id, endpoint, p256dh, auth, user_agent, dead_at | (새로) | endpoint 유니크(기기당 1행). 폰이 방에서 빠질 때(처음부터 다시 시작·가족방 옮기기) 그 구성원의 행을 지운다 — 남기면 같은 폰이 다음 방에서 저장할 때 endpoint 충돌이 옛 방 행 수정이 되어 RLS에 막힌다(2026-11-10). 다음 방에서 앱을 열면 Push.sync가 다시 저장. 2026-11-10: 앱이 앞으로 올 때(visibilitychange·pageshow)마다 Push.resync — 5분에 한 번, 직전 실패면 바로. 가족 화면 '알림' 줄의 끄기는 폰 구독 해제 + 이 구성원 행 삭제(`removePushSubscriptions`), 켜기는 Push.enable. 직접 끈 폰(`S.pushOff`, 폰 저장)은 묻지도 되살리지도 않는다 |
 | `members.last_seen_at` | (있던 칸) | 2026-11-10 | 앱이 서버와 연결될 때마다(DB.start) 자기 행에 now()를 쓴다(members_update_self). 운영자가 "이 폰이 언제 앱을 열었나"를 봐서 알림·흔적 문제를 가린다 |
 | `notification_log` | to_member, kind, result, sent_at, dedupe_key unique | (새로) | 중복 방지 |
 
