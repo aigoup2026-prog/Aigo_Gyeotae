@@ -1111,11 +1111,11 @@ const ROLE_LABEL={carer:'주 간병인',primary:'주 간병인',admin:'주 관�
 const isManager=()=>DEMO||S.role==='carer'||S.role==='admin';                 /* 초대·연락처·역할 관리 */
 const canEdit=()=>DEMO||['carer','admin','family'].includes(S.role);           /* 할 일·당번 만들기, 카드 고치기, 쉼 신청, 링크·재연결 */
 const untilLabelOf=iso=>{if(!iso)return '';const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()}까지`;};
-function vJoin(){const J=S.jn;
+function vJoin(){const J=S.jn,me=S.obDone?'':S.me,pt=S.obDone?'':S.pt; /* 폰에 다른 가족방이 남아 있으면 그 방 이름은 보여 주지 않아요 */
   return `<div class="ob"><div class="ob-body" id="obBody">
     <div class="join-hero">${famMark('m3',{roof:true})}</div>
-    <h1 class="ob-q center">${S.me?esc(S.me)+' 님이<br>‘곁에’로 초대했어요':'‘곁에’ 가족방에<br>초대받았어요'}</h1>
-    <p class="ob-hint center">${S.me&&S.pt?esc(S.me)+' 님이 '+esc(S.pt)+' 님을 돌보고 계세요.<br>':''}함께 돌볼 수 있게 나를 알려 주세요.</p>
+    <h1 class="ob-q center">${me?esc(me)+' 님이<br>‘곁에’로 초대했어요':'‘곁에’ 가족방에<br>초대받았어요'}</h1>
+    <p class="ob-hint center">${me&&pt?esc(me)+' 님이 '+esc(pt)+' 님을 돌보고 계세요.<br>':''}함께 돌볼 수 있게 나를 알려 주세요.</p>
     <label class="ob-label">어떻게 함께하세요?</label>
     <div class="ob-chips">${[['family','가족이에요'],['helper','돌봄을 도와요']].concat(J.role==='daily'?[['daily','며칠만 도와요']]:[]).map(([k,l])=>`<button class="ob-chip ${J.role===k?'on':''}" data-act="jn-role" data-v="${k}" aria-pressed="${J.role===k}">${J.role===k?`<span class="ck">${ICON.check}</span>`:''}${l}</button>`).join('')}</div>
     ${J.role==='helper'?'<p class="ob-hint">사회복지사·요양보호사·이웃처럼 곁에서 돕는 분이에요. 엄마 소식과 돌봄 카드를 보고, 할 일·당번을 함께 챙길 수 있어요.</p>':J.role==='daily'?'<p class="ob-hint">정해진 날까지만 함께하는 분이에요. 기간이 지나면 가족방에서 자동으로 빠져요.</p>':''}
@@ -1125,13 +1125,13 @@ function vJoin(){const J=S.jn;
     ${obChips(JOIN_REL[J.role],J.rel,'jn-rel')}
     <label class="ob-label" for="jn-ph1">내 전화번호</label>
     ${phoneBox('jn',J.phone)}
-    <p class="ob-hint">${esc(S.me||'돌보시는 분')} 님이 ‘도와주세요’를 누르면 이 번호로 바로 전화할 수 있어요.</p>
+    <p class="ob-hint">${esc(me||'돌보시는 분')} 님이 ‘도와주세요’를 누르면 이 번호로 바로 전화할 수 있어요.</p>
     <button class="ob-person cons ${J.agree?'on':''}" data-act="jn-agree" aria-pressed="${J.agree}"><span class="tick">${J.agree?ICON.check:''}</span><span><b>(필수) 정보 이용에 동의해요</b><small>이 가족방 사람들만 내 이름과 번호를 봐요</small></span></button>
     ${DEMO?'':'<a class="link-btn" href="/privacy.html" target="_blank" rel="noopener" style="text-align:center">개인정보처리방침 보기 ›</a>'}
     <div class="cons-warn">${ICON.warn}<div><b>곁에는 응급 서비스가 아니에요</b>위급할 때는 먼저 119에 전화해 주세요.</div></div>
     <div style="height:6px"></div>
   </div>
-  <div class="ob-foot"><button class="btn primary big" data-act="jn-done">함께하기</button>${DEMO?'<button class="ob-later" data-act="jn-cancel">시연 · 돌아가기</button>':''}</div></div>`;}
+  <div class="ob-foot">${S.jnMove?`<div class="inapp-how" style="border:2px solid var(--accent);margin-bottom:4px"><b>이 폰은 지금 ‘${esc(S.jnMove.pt||'예전')} 님 가족방’에 있어요</b><span>새 가족방으로 옮길까요? 옮기면 이 폰은 예전 가족방에서 빠져요.${S.jnMove.role==='primary'?' 예전 가족방은 그 방 가족이 보내 준 재연결 숫자로 돌아갈 수 있어요.':''}</span></div><button class="btn primary big" data-act="jn-move-yes">새 가족방으로 옮길게요</button><button class="ob-later" data-act="jn-cancel">아니요, 지금 가족방에 남을게요</button>`:`<button class="btn primary big" data-act="jn-done">함께하기</button>${DEMO?'<button class="ob-later" data-act="jn-cancel">시연 · 돌아가기</button>':S.obDone?'<button class="ob-later" data-act="jn-cancel">지금 쓰는 가족방으로 돌아가기</button>':''}`}</div></div>`;}
 
 /* ───────── 화면: 카카오톡 안에서 열렸을 때 ───────── */
 function vInapp(){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -1635,14 +1635,22 @@ document.addEventListener('click',e=>{
     case 'jn-role':S.jn.role=v;S.jn.rel='';S._keep=true;break;
     case 'jn-rel':S.jn.rel=v;S._keep=true;break;
     case 'jn-agree':S.jn.agree=!S.jn.agree;S._keep=true;break;
-    case 'jn-cancel':S.screen=null;S.tab='home';break;
-    case 'jn-done':{const J=S.jn,name=(J.name||'').trim();
+    case 'jn-cancel':{S.jnMove=null;if(DEMO){S.screen=null;S.tab='home';break;}
+      /* 실사용: 초대를 접고 폰에 남은 가족방으로 돌아간다. 보관된 초대 코드도 지운다 */
+      DB.clearPendingJoin();S.joinCode=null;try{history.replaceState(null,'',location.pathname);}catch(_){}
+      if(S.obDone){S.screen=S.role==='carer'?null:'child';S.tab='home';S.from=null;render();liveStart();return;}
+      S.screen='onboard';S._obIntro=true;break;}
+    case 'jn-move-yes':case 'jn-done':{const J=S.jn,name=(J.name||'').trim(),move=a==='jn-move-yes';S.jnMove=null;
       const miss=!name?'이름을 적어 주세요':!J.rel?(J.role==='helper'||J.role==='daily'?'하시는 일을 골라 주세요':'어떤 사이인지 골라 주세요'):digits(J.phone).length!==11?'전화번호 8자리를 모두 넣어 주세요':!J.agree?'필수 동의를 눌러 주세요':'';
       if(miss){toast(miss);S._keep=true;break;}
       /* 실사용: 서버가 코드를 확인하고 구성원으로 넣어 준 뒤에만 들어간다. 역할은 초대 코드에 적힌 대로 */
-      if(!DEMO){S._busy='가족방에 들어가고 있어요';render();
-        DB.acceptInvite({code:J.code||S.joinCode,name,rel:J.rel,phone:J.phone.trim(),consent:J.agree}).then(r=>{S._busy=null;
+      if(!DEMO){S._busy=move?'가족방을 옮기고 있어요':'가족방에 들어가고 있어요';render();
+        DB.acceptInvite({code:J.code||S.joinCode,name,rel:J.rel,phone:J.phone.trim(),consent:J.agree,move}).then(r=>{S._busy=null;
+          /* 이 폰이 다른 가족방 구성원이면 서버가 옮길지 되묻는다 → 확인 상자. ‘옮길게요’를 누르면 move:true 로 다시 */
+          if(r.askMove){S.jnMove={pt:(r.current&&r.current.patient_name)||'',role:(r.current&&r.current.role)||''};render();return;}
           if(!r.ok){toast(r.error||'들어가지 못했어요. 인터넷을 확인해 주세요');render();return;}
+          /* 옮겨 왔으면 예전 가족방의 화면·기록은 버린다 (서버가 준 새 방·구성원 번호만 남김) */
+          if(r.moved){const room=S.room,mid=S.memberId;S=blank();setFam({});S.room=room;S.memberId=mid;}
           const fin=r.name||name;S.viewer=fin;S.role=r.role;S.obDone=true;S.screen='child';S.from=null;S.joinCode=null;
           try{history.replaceState(null,'',location.pathname);}catch(_){}
           Store.save();toast(r.renamed?`같은 이름의 가족이 있어 ‘${fin}’으로 들어왔어요. 반가워요`:`${fin} 님, 반가워요. 함께 돌봐요`);render();
@@ -1872,9 +1880,11 @@ function boot(){
   /* 초대 코드: 링크(?join=)로 왔거나, 설치 전에 받아 둔 코드가 홈 앱에 남아 있으면(안드로이드) 가입 화면으로 */
   let joinCode=JOIN_CODE,joinAs=QS.get('as');
   if(!DEMO&&joinCode)DB.setPendingJoin(joinCode,joinAs);
-  if(!DEMO&&!joinCode&&STANDALONE&&!S.obDone){const p=DB.pendingJoin();if(p){joinCode=p.code;joinAs=p.as;}}
+  if(!DEMO&&!joinCode&&STANDALONE){const p=DB.pendingJoin();if(p){joinCode=p.code;joinAs=p.as;}}
   if(joinCode)S.joinCode=joinCode; /* 설치 안내 화면이 코드를 크게 보여 줘요 */
-  if(joinCode&&!(S.obDone&&S.role!=='carer'&&FAM[S.viewer])){S.jn={role:joinAs==='helper'?'helper':joinAs==='daily'?'daily':'family',name:'',rel:'',phone:'',agree:false,code:joinCode};S.screen='join';render();return;}
+  /* 초대 링크는 폰에 남은 가족방보다 항상 먼저 가입 화면으로 간다(2026-11-10). 이미 다른 가족방에 있으면 서버가 옮길지 되묻고,
+     ‘지금 쓰는 가족방으로 돌아가기’로 그대로 남을 수도 있어요 */
+  if(joinCode){S.jn={role:joinAs==='helper'?'helper':joinAs==='daily'?'daily':'family',name:'',rel:'',phone:'',agree:false,code:joinCode};S.jnMove=null;S.screen='join';render();return;}
   if(DEMO){let saved=null;try{saved=JSON.parse(localStorage.getItem(PKEY)||'null');}catch(_){}
     if(saved&&saved.done){Object.assign(S,{me:saved.me,pt:saved.pt,pRel:saved.pRel,needs:saved.needs,grade:saved.grade});if(saved.mePhone)S.mePhone=saved.mePhone;S.screen=null;render();return;}}
   else if(S.obDone){S.screen=S.role==='carer'?null:'child';render();if(!DEMO)liveStart();return;}

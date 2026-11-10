@@ -536,13 +536,16 @@ window.DB = (() => {
   }
 
   /* 초대 코드로 가족방 들어가기. 성공 시 S.room/S.memberId/S.role 을 채운다. 돌려주는 값: { ok, role } 또는 { ok:false, error } */
-  async function acceptInvite({ code, name, rel, phone, consent }) {
+  /* move: 이 폰이 다른 가족방 구성원일 때 옮기겠다는 뜻. 없으면 서버가 { askMove, current } 로 되묻는다 (2026-11-10) */
+  async function acceptInvite({ code, name, rel, phone, consent, move }) {
     const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
-    const { data, error } = await sb().functions.invoke('invite-accept', { body: { code, name, rel, phone, consent: !!consent } });
+    const { data, error } = await sb().functions.invoke('invite-accept', { body: { code, name, rel, phone, consent: !!consent, move: !!move } });
     if (error) { const m = await fnError(error); warn('invite-accept', m); return { ok: false, error: m }; }
+    if (data.ask_move) return { ok: false, askMove: true, current: data.current || {} };
+    if (data.moved) stop();                               // 예전 방 구독이 남아 있으면 끊는다
     s.room = data.room_id; s.memberId = data.member_id;
     clearPendingJoin();
-    return { ok: true, role: data.role, name: data.name || name, renamed: !!data.renamed };
+    return { ok: true, role: data.role, name: data.name || name, renamed: !!data.renamed, moved: !!data.moved };
   }
 
   /* ───────── 엄마 폰 다시 연결 (Edge Function relink) ───────── */
