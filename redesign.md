@@ -1,0 +1,63 @@
+# redesign.md — 메인·쉼 개편 (2026-11-10~11 결정, 구현 전)
+
+> 사용자가 시안을 고르는 방식으로 정한 개편 내용. 구현은 이 문서를 기준으로 하고, 바뀌면 여기 → design.md → test.md 순으로 맞춘다.
+> 시안 원본(Claude 아티팩트): 메인 확정안 https://claude.ai/artifact/Q1UaAMy4ERvbWnoNK7ds3r · 상세 화면 https://claude.ai/artifact/PFLXJnGcRkftgWGXzTKSxK · 척도 https://claude.ai/artifact/5iwQHcJ1QwUtpwSNKWA5uA · 평면 스타일 https://claude.ai/artifact/5FXuRtdcjPH3bzRYsYYsqJ
+
+## 1. 결정 요약
+| 항목 | 결정 |
+|---|---|
+| 메인(오늘) 구조 | **큰 글씨형**: 위 "지금 할 일" 카드(청록 채움, 제목 크게, 했어요/10분 뒤에) → 오늘 항목 목록(시간순, 끝난 건 옅게) → 아래 **이번 주 한 줄 달력**(당기면 한 달) |
+| 기분 3버튼·도와주세요 | **메인에서 제거**, 쉼으로도 옮기지 않고 **화면에서 뺀다**(테이블·함수는 보존, 알림만 멈춤) |
+| 루틴 | **아침·점심·저녁** 시간대 묶음. 루틴 설정 화면에서 항목 넣기·끄기, 항목 추가 시트(이름·종류·시간대·시각·반복·알림) |
+| 할 일 종류 | 6종 **약 · 식사 · 운동·산책 · 병원·방문 · 잠·휴식 · 그 밖의 일**. 종류마다 색과 아이콘 고정 |
+| 아이콘 | **기본형 이모지(💊 🍚 🚶 🏥 🌙 📌)를 Noto Emoji 단색 평면 글꼴로**, 흰 바탕 + 종류 색 2px 테두리 동그라미(1안). 글꼴은 필요한 글자만 추려 동봉 |
+| 스타일 | **평면**: 그림자·그라데이션·입체 없음. 색은 청록(강조) + 종류 색 6 |
+| 달력 | 메인 아래 이번 주 한 줄, 날짜 아래 종류 색 점. 아래로 당기면 한 달(범례·다가오는 일), "이번 주만 보기"로 접음 |
+| 쉼 | **하루 돌봄일기**: 맨 위 어르신 상태 5점 **구간 채움형 막대**(칸 5개, 왼쪽 매우 안 좋음 → 오른쪽 매우 좋음, 칸마다 글자) → 돌봄 기록 글(말로 남기기 포함) → 가족에게 보내기 → 지난 일기(읽음 표시) → 쉬는 날 신청 |
+| 가족 홈 | 맨 위 **오늘 일기 카드**(점수·글자·글·읽음·안부 남기기) → 오늘 할 일 진행(병원 "내가 할게요", 당번 "바꾸기") → 쉬는 날 진행 |
+| 알림 | **돌봄일기 → 가족·돌봄 도우미 전원**(제목 "엄마 오늘 상태 · 좋음", 본문 글 앞부분). 무소식 기준은 "오늘 일기 없음"으로. 도와주세요 알림 멈춤 |
+| ?demo | **미결** — live만 바꾸고 demo는 프로토타입 그대로(권장) / 같이 바꿈 |
+
+## 2. 종류·색·아이콘 (고정값)
+| kind | 이름 | 색 | 이모지(Noto Emoji) |
+|---|---|---|---|
+| med | 약 | #D9705F | 💊 |
+| meal | 식사 | #6FA86E | 🍚 |
+| walk | 운동·산책 | #3F9DB3 | 🚶 |
+| hosp | 병원·방문 | #C95F93 | 🏥 |
+| sleep | 잠·휴식 | #6B66A6 | 🌙 |
+| etc | 그 밖의 일 | #A8935C | 📌 |
+시간대 slot: morning(아침) · noon(점심) · evening(저녁). 시각(alarm_at)이 있으면 05–10시 아침, 11–15시 점심, 16시 이후 저녁으로 기본 배정하고 사용자가 바꿀 수 있다.
+
+## 3. 데이터 변경 (마이그레이션 0022, 확인 후)
+- `tasks` 칸 추가: `kind text not null default 'etc' check (kind in ('med','meal','walk','hosp','sleep','etc'))`, `slot text check (slot in ('morning','noon','evening'))`, `paused boolean not null default false`(루틴 끄기).
+  - 기존 행: 약 알림이 있던 것(`alarm_at is not null and self`)은 kind='med', 나머지는 'etc'. slot은 alarm_at으로 위 규칙 배정, 없으면 null(시간대 없음 → 목록 맨 아래 "시간 없음").
+- 새 테이블 `diaries`: `id uuid pk, room_id uuid fk, member_id uuid fk(쓴 사람), day date(KST), score int check 1..5, body text, created_at timestamptz`. `(room_id, day)`당 여러 건 가능(하루에 두 번 써도 됨). 읽음은 `diary_reads(diary_id, member_id, read_at)`.
+- RLS: diaries insert는 **주 간병인·주 관리자·가족**(can_edit), select는 구성원 전원, diary_reads는 자기 행만. 표는 permissions.md에 줄 추가 후 적용.
+- 알림 트리거: `diaries` insert → `notify_push('diary.insert')` → 받는 사람 = 쓴 사람 제외 전원(alive). 제목 `엄마 오늘 상태 · {글자}`, 본문 글 60자.
+- 무소식 cron: `moods` 조건을 `diaries`(오늘 KST) 조건으로 교체. sos 조건은 제거.
+- `moods`·`sos`·`sos_no_response` cron은 **중지**(cron.unschedule 'sos-no-response'), 테이블·함수는 남김. 도와주세요 푸시 트리거는 비활성.
+
+## 4. 화면 변경 (index.html)
+- 오늘(carer): `vHome` 전면 교체 → `vToday`: 지금 할 일 카드(현재 시각 기준 다음 미완료 항목; 없으면 "오늘 할 일을 다 했어요"), 목록, 주간 달력(`vWeekStrip`), 당기면 한 달(`vMonth`, 기존 달력 그리기 재사용).
+- 쉼(carer): `vRest` 상단에 돌봄일기 블록(척도·글·보내기·지난 일기) 추가, 기존 쉬는 날 신청은 아래로.
+- 가족(child): 상단에 오늘 일기 카드 추가, 기분 카드·"가족에게 전했어요" 제거.
+- 루틴 설정: 새 화면 `vRoutine`(시간대별 목록·스위치·추가 시트). 진입은 오늘 화면 오른쪽 위 "루틴 설정 ›".
+- 제거: 기분 3버튼, 도와주세요 버튼과 그 시트, sos 상태 띠, 기분 알림 받기 문구("오늘 기분이 앱을 닫아 두어도…")는 일기 기준 문구로.
+- ?demo: 결정에 따름. live만이면 `DEMO ? 기존 vHome : vToday` 식 분기.
+
+## 5. 글꼴
+- `fonts/noto-emoji-subset.woff2`(💊🍚🚶🏥🌙📌 + 척도 얼굴 ☹🙂😀 정도) 동봉, `@font-face "Noto Emoji"`. sw.js 셸에 추가, 캐시 이름 v5.
+
+## 6. 구현 순서 (각 단계 브라우저 확인 → 배포)
+1. 0022 마이그레이션 + RLS + diary 트리거 + 무소식 교체 + sos cron 중지 (서버)
+2. send-push `diary.insert` (서버)
+3. 메인 오늘 화면(지금 할 일·목록·주간 달력·한 달 펼침) (화면)
+4. 쉼 돌봄일기 + 가족 홈 일기 카드 (화면)
+5. 루틴 설정 화면 + 추가 시트 + 종류·시간대 편집 (화면)
+6. 글꼴 동봉, 제거 항목 정리, 문구, 문서(brd·design·test·permissions·adr·log)
+
+## 7. 열어 둔 질문
+- ?demo 처리(위). 
+- 도와주세요를 완전히 빼면 응급 흐름(전원 알림·3분 무응답·119 안내)이 사라진다 — 사용자 확인 필요.
+- 가족도 일기를 쓸 수 있게 할지(현재 안: 주 간병인·주 관리자·가족 가능, 간병인·일일 도우미는 읽기만).
