@@ -1882,12 +1882,18 @@ function boot(){
   if(!DEMO)liveStart(); /* 세션이 남아 있고 서버에 내 구성원 행이 있으면(재설치 등) 온보딩을 건너뛰고 바로 들어가요 */
 }
 /* 실사용: 서버 스냅샷 → 화면, 실시간 구독 시작. 로컬 캐시(Store)는 서버가 안 될 때의 임시 화면일 뿐이에요 */
+/* 서버에 내 구성원 행이 없을 때(내보내짐·방 삭제·기간 만료): 로컬 캐시를 비우고 첫 화면으로.
+   단, 초대 코드를 들고 왔으면(링크 ?join= 또는 설치 전 보관분) 첫 화면이 아니라 바로 가입 화면으로 보낸다
+   — 2026-11-10: 예전 테스트 방 흔적이 남은 폰이 새 초대 링크를 열면 첫 화면으로 튕겨 가입이 안 되던 문제 */
+function resetToStart(msg){
+  const pj=DB.pendingJoin(); const code=S.joinCode||(pj&&pj.code)||null; const as=(S.jn&&S.jn.role)||(pj&&pj.as)||'family';
+  S=blank();setFam({});Store.save();
+  if(code){S.joinCode=code;S.jn={role:as==='helper'?'helper':as==='daily'?'daily':'family',name:'',rel:'',phone:'',agree:false,code};S.screen='join';render();toast('이 폰의 예전 가족방 연결은 끊겼어요. 초대받은 가족방으로 들어가요');return;}
+  S.screen='onboard';S._obIntro=true;render();toast(msg);}
 function liveStart(){
   DB.start().then(st=>{
-    if(st==='expired'){S=blank();setFam({});Store.save();S.screen='onboard';S._obIntro=true;render();toast('함께하는 기간이 끝났어요. 다시 함께하려면 가족에게 새 초대를 받아 주세요');return;}
-    /* 서버에 내 구성원 행이 없으면(내보내짐·행 삭제) 로컬 캐시 화면을 보여 주지 않고 첫 화면으로 */
-    if(st==='none'&&S.obDone){const carer=S.role==='carer';S=blank();setFam({});Store.save();S.screen='onboard';S._obIntro=true;render();
-      toast(carer?'이 폰이 가족방과 연결되어 있지 않아요. 예전 가족방이면 ‘예전에 쓰던 가족방이 있어요’에서 재연결 숫자를 넣어 주세요':'이 폰은 이제 가족방 구성원이 아니에요. 다시 함께하려면 가족에게 새 초대를 받아 주세요');return;}
+    if(st==='expired'){resetToStart('함께하는 기간이 끝났어요. 다시 함께하려면 가족에게 새 초대를 받아 주세요');return;}
+    if(st==='none'&&S.obDone){resetToStart(S.role==='carer'?'이 폰이 가족방과 연결되어 있지 않아요. 예전 가족방이면 ‘예전에 쓰던 가족방이 있어요’에서 재연결 숫자를 넣어 주세요':'이 폰은 이제 가족방 구성원이 아니에요. 다시 함께하려면 가족에게 새 초대를 받아 주세요');return;}
     if(st!=='member')return;
     if(!S.obDone){S.obDone=true;S.tab='home';S.screen=S.role==='carer'?null:'child';S.from=null;}
     rollDay();pushAskMaybe();Store.save();render();
