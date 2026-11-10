@@ -279,6 +279,8 @@ window.DB = (() => {
     s.room = m.room_id; s.memberId = m.id;
     if (!(await loadSnapshot())) return 'offline';
     subscribe();
+    /* 마지막으로 앱을 연 시각(기존 칸 last_seen_at, 자기 행만 update 가능). 운영자가 "이 폰이 새 코드로 다시 열렸나"를 볼 수 있게 (2026-11-10) */
+    sb().from('members').update({ last_seen_at: new Date().toISOString() }).eq('id', m.id).then(({ error }) => { if (error) warn('last_seen_at', error); });
     return 'member';
   }
 
