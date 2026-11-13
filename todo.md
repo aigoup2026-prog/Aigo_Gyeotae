@@ -119,7 +119,16 @@
 - [ ] 12/12~14 사용 기록 집계, 가족 인터뷰, 지표 정리
 - [ ] 12/15 발표 자료 (시연 여부 결정)
 
-## 개편 R1 메인·쉼 (2026-11-10~11 결정, redesign.md 기준) [P1, 파일럿 전]
+## 개편 R2 역할 둘·팀원 v2_3 화면 (2026-11-13 결정, redesign-r2.md 기준) [P1, 파일럿 전]
+- [ ] R2-1 permissions.md 2역할 표 → 0023 적용(family→admin, minds 테이블·RLS·뷰·트리거, 무소식 기준)
+- [ ] R2-2 invite-issue 가족=admin, send-push minds.insert
+- [ ] R2-3 index.html 팀원 CSS·화면 이식 + live 분기 재적용
+- [ ] R2-4 가족 4탭 분기, vChild 제거
+- [ ] R2-5 db.js minds
+- [ ] R2-6 문서(brd·design·test·adr·log·agent-notes)
+- [ ] 결정 대기: 한 마디 vs 돌봄일기, 도와주세요 유지 확인, 돌봄 카드 공유/저장
+
+## 개편 R1 메인·쉼 (R2로 보류) (2026-11-10~11 결정, redesign.md 기준) [P1, 파일럿 전]
 - [ ] R1-1 0022 마이그레이션: tasks.kind/slot/paused, diaries·diary_reads, RLS(permissions.md 줄 추가 후), diary 푸시 트리거, 무소식 cron 기준을 일기로, sos-no-response cron 중지
 - [ ] R1-2 send-push diary.insert (쓴 사람 제외 전원, 제목 "엄마 오늘 상태 · {글자}")
 - [ ] R1-3 오늘 화면: 지금 할 일 카드 · 시간순 목록(종류 아이콘·끝난 건 옅게) · 이번 주 한 줄 달력 · 당기면 한 달
