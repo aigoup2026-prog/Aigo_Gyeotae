@@ -1,0 +1,85 @@
+# agent-notes.md — 개발하며 정한 것·배운 것 (에이전트용, 2026-11-13 정리)
+
+> 새 세션이 작업을 시작하기 전에 CLAUDE.md 다음으로 읽는 문서. "왜 이렇게 돼 있나"와 "같은 실수를 반복하지 않기"가 목적이다.
+> 사실의 근거는 adr.md(결정), log.md(날짜별 기록), redesign.md(개편 R1)에 있고, 여기는 그것을 한 장으로 압축한 것이다. 바뀌면 이 문서도 같이 고친다.
+
+## 0. 지금 어디까지 와 있나 (2026-11-13)
+- **배포 중**: Vercel `https://gyeotae-lake.vercel.app` (main 푸시 = 자동 배포, 1분 안쪽). Supabase 프로젝트 `iopooykizpovoofzejbn`(서울). Phase 1·2 기능 전부 서버 연결 완료(가족방·할 일·당번·달력·돌봄 카드·공유 링크·안부·쉼·도와주세요·푸시·cron 6종·역할 5개·캘린더 구독·일일 도우미 기간 알림).
+- **테스트 가족방**: 김지성·영·박근수·송명재·김철수(사용자와 지인들). 테스트 방 삭제는 **사용자가 이름을 짚어 요청할 때만** SQL로(이름·id 둘 다 조건). 에이전트가 만든 테스트 방은 같은 턴에 반드시 지운다.
+- **개편 R1(메인·쉼)**: 시안 결정 완료, **구현 전**. 기준 문서 `redesign.md`, 미적용 마이그레이션 초안 `supabase/drafts/0022_redesign_r1.sql`, 팀 공유 이미지 `docs/redesign-r1/`. 팀원 프로토타입 v2_3(`docs/team/`)의 하늘·슬라이더를 쉼에 채용하는 안까지 시안으로 나옴. **어느 조합으로 갈지·시작 신호는 아직 없음.** 사용자가 "구현 시작"이라고 말하기 전에는 index.html·서버를 바꾸지 않는다.
+- 파일럿: 3가족·최소 2주, 2026-12-01 시작 목표, 12-15 발표. 시작 전 체크(CLAUDE.md 리마인드·동의서 빈칸·도와주세요 실전송)는 그대로 유효.
+
+## 1. 사용자가 일하는 방식 (지켜야 할 것)
+- **시안 → 선택 → 구현.** 화면이 바뀌는 일은 먼저 시안을 여러 개(보통 3~7개) 만들어 보여 주고 사용자가 고른다. 고른 뒤에도 "구현하지 말고 준비만"이라고 하면 문서·초안·이미지까지만 한다. 묻지 말고 바로 만들어야 하는 것은 시안이고, 묻고 해야 하는 것은 코드 반영이다.
+- **시안 전달은 이미지.** 브라우저 창 캡처는 불안정해 **헤드리스 크롬**으로 렌더한다(§6). 묶음은 Claude 아티팩트 링크로도 준다. 시안 HTML은 `docs/redesign-r1/…/review*.html`에 보관(`?only=id&score=n`으로 한 장씩).
+- **문구·선택지는 사용자 말이 우선.** 제안은 표로 나란히 보여 주되, 사용자가 "요청 문구 그대로"라고 하면 그대로 확정한다. 앱 말투는 "~해요".
+- **설명은 코딩 모르는 사람 기준**으로. 원인·영향·해결안·남는 구멍 순. 추천 하나를 분명히.
+- 모든 작업은 커밋 메시지(한국어, 무엇·왜) + log.md 한 줄 + 관련 문서(brd/design/test/permissions/adr) 갱신까지가 한 단위. 커밋 뒤 푸시, 배포 반영은 curl로 확인(§6).
+- 사용자가 "나중에"라고 한 것은 todo.md 미결에 적어 둔다(당겨서 새로고침, 같은 번호 재연결, 주 관리자 화면, 익명 계정 정리 cron, 운영자 페이지).
+
+## 2. 절대 조건 (CLAUDE.md 보강)
+- 비밀값(service_role·VAPID 개인키·DB 비밀번호·access token·PUSH_HOOK_SECRET)은 `.env`/Edge secrets/Vault에만. **VAPID 키는 교체하지 않는다**(구독이 전부 깨진다). 파일럿 전 교체 대상은 DB 비밀번호·access token·service_role뿐.
+- `?demo`는 프로토타입 그대로. live 전용 요소는 전부 `DEMO ? … : …`로 가린다. 2026-11-10 "가족 연락처·역할 관리" 글자 하나가 demo에도 들어간 것이 유일한 예외(사용자 보류).
+- rooms 삭제 코드 금지, SMS 금지, 다른 방 데이터가 보이는 쿼리·정책 금지, permissions.md에 없는 권한 규칙 금지(표 먼저 → design → test → 코드).
+- 데이터 모델·RLS·동의 문구·알림 수신자·외부 라이브러리·유료 전환은 **먼저 묻는다**. 단, 기존 칸을 쓰는 쓰기(예: members.last_seen_at)나 CDN 파일을 같은 버전으로 동봉하는 것은 묻지 않고 했고 문제없었다 — 결과를 분명히 보고하면 된다.
+
+## 3. 핵심 설계 결정과 이유 (ADR 압축)
+| 주제 | 결정 | 왜 |
+|---|---|---|
+| 신원 | 익명 계정 + 초대 코드(6자리·24h·1회) + 주 간병인 재연결 숫자(10분) | 어르신·가족에게 회원가입이 가장 큰 장벽 |
+| 폰 하나 = 방 하나 | 초대 링크는 폰에 남은 방보다 **항상 먼저** 가입 화면. 다른 방 구성원이면 서버가 `ask_move`로 되묻고 `move:true`면 예전 방에서 뺀다(ADR-014) | 폰이 두 방에 걸치면 RLS·실시간·알림이 섞인다. 서버가 판단해야 옛 앱도 못 걸친다 |
+| 처음부터 다시 시작 | 이 폰 연결만 끊음. 주 간병인 행은 user_id만 비움(재연결 가능), 나머지는 행 삭제. **푸시 구독 행도 먼저 삭제**(ADR-008·2026-11-10) | 방 데이터는 절대 지우지 않는다. 구독 행이 남으면 같은 폰이 다음 방에서 저장 못 함(§4) |
+| 이름 | 같은 방 안 이름 유니크(인덱스). 겹치면 거부 대신 `이름(관계)` → `이름(2)` 자동 구분 | 화면이 사람을 이름으로 찾는다(FAM 키). B안(ID 키)은 화면 전면 수정이라 보류 |
+| 역할 5개 | primary·admin·family·helper·daily(expires_at). 관리=primary+admin, 편집=+family. 표는 permissions.md (ADR-013) | 세부 권한표 대신 역할 구분이 가족에게 설명하기 쉽다 |
+| 알림 | Web Push만. 받는 사람은 brd "즉시 알림 표". 알림은 **앱이 앞으로 올 때마다 재동기화**, 가족 화면에 켜기/끄기 줄(ADR-015) | 아이폰 홈 화면 앱은 안 꺼져 "열 때 한 번"으로는 실패가 복구되지 않는다 |
+| 무소식 | 1단계 방마다 시각(기본 11:00)에 '먼저 전화' 가족 1명, 2단계 14:00 전원 (ADR-012). R1 뒤에는 기준이 "오늘 일기 없음"으로 바뀜 | |
+| 약 알림 | 서버는 시각에 1회, "10분 뒤에"는 폰 안에서만 (ADR-011) | 아이폰 웹 푸시에 버튼 없음 |
+| 달력 | 테이블 없이 tasks.date·ended. 캘린더 구독(iCal)은 방당 주소 1개, 지난 60일, 제목 상세("[곁에] 할 일") | 사용자 결정 |
+| 일일 도우미 기간 알림 | 전날 18:00·22:59에 본인+관리자 (0021) | 기간이 늘 23:59:59라 자정 직전 알림을 피함 |
+| 글꼴·라이브러리 | Noto Sans KR 서브셋·supabase-js 2.49.1 동봉(CDN 금지 환경 대비). sw 셸·캐시 이름 같이 올림 | CDN이 막힌 폰에서 앱이 조용히 멈춘 사례 |
+
+## 4. 겪은 버그와 원인 (같은 증상이면 여기부터)
+| 증상 | 원인 | 조치 |
+|---|---|---|
+| "가족방 구성원이 아니에요"·방이 안 만들어짐 | '처음부터 다시 시작' 뒤 sbReady 캐시가 옛 계정. 서버에 행 없는 폰이 캐시 화면 유지 | `uid()`가 세션 재확인(signedOut 때만 재로그인), `resetToStart()`로 첫 화면·가입 화면 |
+| 초대 코드로 못 들어옴 ① | 옛 방 캐시가 남은 폰이 링크 열면 첫 화면으로 튕김 | 링크 우선(ADR-014) |
+| 초대 코드로 못 들어옴 ② "없는 숫자예요" | `relinkPeek`가 **모든 실패**(익명 로그인 미완료 401·통신·라이브러리 미로드)를 kind none으로 돌려 잘못 안내 | 로그인 뒤 확인, 실패 종류별 문구, peek는 로그인 없이 응답(함수 로그 남김) |
+| 푸시 안 옴 ① | 새 방 구성원인데 구독 행 0 → send-push `no_subscription`. 같은 폰의 구독 행이 옛 방에 묶여 endpoint 유니크 충돌 → 옛 방 행 UPDATE가 RLS에 막혀 조용히 실패 | 빠질 때 구독 행 삭제(detach·move), 옛 행 수동 삭제 |
+| 푸시 안 옴 ② (재설치하면 됨) | 아이폰 홈 화면 앱이 안 꺼져 저장이 재시도되지 않음 + 재설치로 권한 초기화 | 앞으로 올 때 resync, 켜기/끄기 줄, last_seen_at 기록 |
+| 알림 설정이 주 간병인에게만 보임 | vPushRow가 vFamily에만 | 주 관리자=역할 관리 패널 안, 나머지=가족 화면 맨 아래 카드 |
+| 승격했는데 화면이 안 바뀜 | 바뀌긴 함(4초 내). 주 관리자 "페이지"가 따로 없고 띠 한 줄+버튼이라 못 느낌 | 방안 3가지 제안, 미결 |
+| ICS 깨짐·Deno 번들 실패 | `.join("\n")` 이스케이프, 75옥텟 접기 누락 | 접기 구현 |
+| rest 단계 덮어쓰기 | 배열 통째 update 경쟁 | `rest_set_step` jsonb_set RPC |
+| 토스트에 이름이 바뀌어 보임 | esc()를 안 거치는 문장에서 '순자'·'영수'가 호칭 치환됨(프로토타입 규칙) | 알려진 한계, 파일럿 가족 이름에 해당하면 손봄 |
+| 테스트 이름 | '영수'·'순자'·'엄마'·'아빠'가 들어간 이름은 치환되니 테스트 데이터에 쓰지 않는다 | |
+
+## 5. 서버 구조 요점 (헤매지 않기)
+- 테이블: rooms, members(role·expires_at·last_seen_at·sos_first), tasks, task_done, moods, sos, slots, care_card, cheers, rest_requests, push_subscriptions(endpoint 유니크, member_id cascade), notification_log(dedupe_key), invites, relink_codes, card_links, calendar_feeds. 모두 room_id·uuid·timestamptz.
+- RLS 함수: `my_room_ids()`(만료 제외), `my_role()`, `my_primary_room()`(primary·admin), `can_edit()`(+family), `room_members()`(번호 가림). moods·sos insert는 primary 전용 — 구성원 insert 정책을 추가하면 무효가 된다.
+- Edge: invite-issue, invite-accept(이름 구분·ask_move·move·구독 행 정리·로그), relink(peek는 무인증), card-share, calendar-feed(no-verify-jwt, `/<code>.ics`), send-push(no-verify-jwt, `x-push-secret`, 이벤트별 수신자·문구·dedupe, `alive()`).
+- 푸시 경로: DB 트리거 → `notify_push(event, room, record)` → pg_net(Vault 비밀) → send-push → notification_log(결과: sent / no_subscription / duplicate / failed:코드). 진단은 `notification_log`와 `net._http_response`로 한다(Edge 로그는 MCP 권한 없음, 대시보드에서만).
+- cron(UTC): sos-no-response(1분), task-alarm(*/5), no-news-first(*/5), no-news-second(0 5=KST14), day-roll(0 15=KST0), cleanup(0 19=KST4, 90일 로그·dead 구독·만료 코드·cron 기록 7일), daily-expiry(*/5). "오늘"은 `(now() at time zone 'Asia/Seoul')::date`.
+- Realtime: 테이블마다 채널 하나(한 채널에 여러 바인딩 묶으면 이벤트가 안 온다). 토큰 갱신 시 `realtime.setAuth`.
+
+## 6. 작업 도구와 방법 (검증된 것)
+- **DB**: 스크래치패드 `dbtool/run.js "C:/github_Gyeotae" sql "<쿼리>"` / `apply <파일>`. 여러 문장은 한 트랜잭션이라 pg_net 응답·트리거 결과는 **다음 호출**에서 본다. `format('… %s', …) as line` + `grep '"line"'`로 읽기 좋게. SQL 쓰기 중 분류기가 막으면(공유 자원 수정) 사용자에게 SQL을 주고 직접 실행하게 한다.
+- **함수 배포**: `npx -y supabase@latest functions deploy <fn> [--no-verify-jwt] --remote=iopooykizpovoofzejbn --yes` — **한 번에 하나씩**(여러 개 묶으면 거부). `--yes` 없으면 에이전트 모드라 멈춘다.
+- **배포 확인**: 푸시 뒤 `curl https://gyeotae-lake.vercel.app/<파일>?v=$RANDOM | grep -c <새 문자열>`을 10초 간격 백그라운드 루프. Vercel MCP는 팀 범위 권한이 끊겨 쓰지 못한다.
+- **브라우저 테스트**: 미리보기 서버 `static`(5173). 루프백 원점 `127.0.0.N:5173`마다 **다른 익명 계정**이 된다 — 가족 여러 명 시나리오에 사용(허용된 N은 1~24 정도, 거부되면 localhost). 설치 안내 시트는 `[data-act=install-skip]` 클릭. 테스트 방은 `DB.ensureRoom()`·`DB.issueInvite()`로 만들고 끝나면 SQL로 삭제. 브라우저 창 캡처(screenshot)는 자주 멈춘다 — 시안은 헤드리스 크롬으로.
+- **헤드리스 렌더**: `"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --hide-scrollbars --no-first-run --user-data-dir=<임시> --virtual-time-budget=8000 --window-size=440,880 --screenshot=<png> "file:///<html>?only=<id>"`. 구글 폰트(Noto Emoji 등) 로드됨. 진입 애니메이션은 `*{animation:none!important}` 주입.
+- **패치 방식**: 한국어가 든 치환은 `node -e`보다 스크립트 파일(Write) + `edit(file,[[old,new]])` 패턴이 안전. index.html은 `<script>` 블록을 `new Function`으로 파싱 검사. 긴 문서 추가는 heredoc `cat >> file <<'EOF'`.
+- **Word 문서**: 스크래치패드 `docxbuild`(docx npm). 이미지 전달은 SendUserFile(ASCII 파일명이 안전).
+- 아티팩트 시안: 플랫 스타일이면 라이트 단일 테마로 발행해도 됨. `<title>`은 이름, 설명은 description.
+
+## 7. 디자인 원칙 (현재 확정안 기준)
+- 프로토타입 말투·구조 유지. 어르신 화면은 글자 크게, 그림 해석이 필요 없게. 평면(그림자·그라데이션 없음)이 R1 방향이었으나, 팀원 안의 하늘(그라데이션)을 쉼에 채용하는 시안이 나왔으므로 **최종은 사용자 선택 뒤 redesign.md에 기록된 것**을 따른다.
+- 할 일 종류 6종과 색: med #D9705F · meal #6FA86E · walk #3F9DB3 · hosp #C95F93 · sleep #6B66A6 · etc #A8935C. 아이콘은 기본형 이모지(💊🍚🚶🏥🌙📌)를 Noto Emoji 평면 글꼴로, 흰 바탕+색 테두리 동그라미.
+- 팀원 토큰(v2_3): accent #1E6B66, bg #F7F4EE, line #E7E1D6, warm #FFF6E4/#F0DDB4/#6B4A12. 팀원 안과 섞을 때는 **팀원 파라미터(색·슬라이더·하늘 그리기 코드)를 그대로** 쓴다 — 비슷하게 새로 그리면 이질감이 난다(2026-11-12 피드백).
+- 간병인 본인 상태 팝업: 가운데 카드, "본인의 상태는 어떤가요?" / 좋아요·안 좋아요 / 이대로 보내기, 건너뛰기 줄 작게.
+
+## 8. 미결 (사용자 결정 대기)
+- R1 조합 선택과 구현 시작 신호. `?demo` 처리(live만 권장). 도와주세요 완전 제거 확인(응급 흐름 사라짐). 가족의 일기 작성 허용.
+- 주 관리자 화면 방안(관리 카드 맨 위 / 4탭 / 표시 강화). 같은 번호 재가입 → 기존 행 붙이기. 익명 계정 30일 정리 cron. 당겨서 새로고침. 운영자 페이지(admin-design.md 빈칸 9개). 가족방 닫기→30일 뒤 삭제. Pro 플랜·백업. 동의서 원본(Docs)에 캘린더·푸시 문장.
+
+## 9. 문서 지도
+CLAUDE.md(규칙) → 이 문서 → brd.md(무엇·왜, 1차 변경 표·즉시 알림 표) → cps.md → design.md(데이터·화면·API·cron) → permissions.md(권한표) → redesign.md(R1) → plan.md/todo.md(단계·미결) → test.md(통과 기준) → adr.md(결정 이유) → log.md(날짜별). 참고: stack.md, device-test.md, admin-design.md, calendar-feed-design.md, privacy.html, docs/redesign-r1(시안·이미지), docs/team(팀원 프로토타입).
