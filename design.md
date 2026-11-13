@@ -42,7 +42,8 @@
 |---|---|---|---|
 | `rooms` | patient_name, patient_rel, needs text[], grade (`1~2등급`/`3~5등급`/`인지지원등급`/`아직 없어요`/`잘 몰라요` — 프로토타입 5값 그대로, `elig()`가 씀), rest_used int, **no_news_at time (KST, 기본 11:00)**, created_by | pt, pRel, needs, grade, restUsed, noNewsAt | 가족방. no_news_at은 2-7 무소식 1단계 시각: 주 간병인은 가족 탭 연락처 관리에서(06:00~13:00), 운영팀은 대시보드에서 바꾼다 (ADR-012) |
 | `members` | user_id (auth.uid), name, rel, phone, role (`primary` 주 간병인 / `admin` 주 관리자 / `family` 가족 / `helper` 간병인 / `daily` 일일 도우미), **expires_at** (daily 만료), app_less bool, sos_first bool, consent_at, last_seen_at | me, FAM, sosFirst, consent, S.role | 역할 5개(0018, 2026-11-05). 주 간병인은 방에 한 명(부분 유니크). 역할별 권한은 `permissions.md` |
-| `invites` | code, role (`family`/`helper`), expires_at, used_at, created_by | ?join= | 1회용·기한제 |
+| `invites` | code, role (`admin`/`family`/`helper`/`daily`), expires_at, used_at, created_by | ?join= | 1회용·기한제. R2: 가족 초대는 `admin`으로 발급(invite-issue), 체크 제약에 admin 포함(0023) |
+| `minds` | member_id, day date(KST), v numeric(0~1), note, share bool, created_at | S.minds(d,v,at,note,share), S.mindShare | R2(0023). 하루 1행 unique(room_id, day) → upsert. primary만 insert/update, 구성원 select. 화면은 **`minds_shared` 뷰(security_invoker)** 로 읽어 share=false 한 마디를 가린다(가족은 share=false 날의 값도 화면에서 숨김). 트리거 minds_push → share+note 있을 때만 'minds.insert' 푸시 |
 | `relink_codes` | code char(6), expires_at (10분), used_at, created_by | relink | 1회용 |
 | `moods` | kind (`ok`/`hard`), sent_at, member_id | pick, pickAt, news | 주 간병인만 insert. "보낸 소식" 목록 = moods ∪ sos (프로토타입은 도와주세요도 news에 넣음) |
 | `sos` | started_at, acked_by, acked_at, no_response bool, ended_at | sos, sosAck, sosAckBy | 주 간병인만 insert |
@@ -115,13 +116,13 @@ create policy primary_insert on sos   for insert with check (my_role(room_id) = 
 |---|---|---|
 | 시작·온보딩 | 주 간병인 | rooms+members insert. "가족은 링크를 누르면 바로 들어와요" 문구 수정. 동의 문구 수정(문자·방 삭제 제거) |
 | 오늘 탭 | 주 간병인 | moods insert→푸시, tasks realtime |
-| 쉼 탭 | 주 간병인 | rest_requests realtime (파일럿 중) |
-| 돌봄 카드 탭 | 주 간병인 | care_card, 공유 링크 생성 (파일럿 중) |
+| 쉼 탭 | 주 간병인 | rest_requests realtime. R2: 첫 화면은 마음 날씨(minds upsert, '보여 주기' 토글 = share), 쉬는 날 신청은 그 아래 |
+| 돌봄 카드 탭 | 주 간병인·가족 | care_card. R2: 하단 '돌봄 카드 저장하기' = 폰에서 캔버스로 한 장 이미지(`cardImage()`) → 'cardsave' 시트(미리보기·앨범에 저장·다른 앱으로). 앨범 저장은 안드로이드 `a[download]`, 아이폰은 `navigator.share({files})` 공유 창의 '이미지 저장'. 공유 링크는 작은 글자 '링크로 보내기 ›' |
 | 가족 탭 | 주 간병인 | members 읽기, 초대는 `invite-issue` 호출(가족·도우미). "설치하지 않아도" 문구 수정. 다시 시작 = 연결만 끊음 명시 |
 | 달력 시트 | 모두 | tasks(date)·rest·slots 모아 표시 (파일럿 중) |
 | 도와주세요 | 주 간병인 | sos insert → 서버 응답 후 성공. **전화 버튼(가족·119)은 즉시 표시.** 가족 없으면 119+초대 안내 |
 | 약 알림 | 주 간병인 | 푸시 클릭 → 화면. "10분 뒤" 처리 미결 |
-| 가족 화면 | 가족·돌봄 도우미 | sos ack, slots, tasks, cheers(글·말로 남기기), 재연결 코드 발급(`relink` issue), 도우미 초대(`invite-issue`, 도우미만), 처음부터 다시 시작(연결만 끊음, 재입장은 새 초대 링크) |
+| 가족 화면 (R2: 주 간병인과 **같은 4탭**, `FAMV()` 분기) | 가족(admin) | 오늘: "안녕하세요, 이름 님 / 주 간병인 님 오늘 할 일이에요", 마음 날씨 띠(공유된 날만), '나' 칩은 주 간병인 이름, **부탁하기 없음**, 부탁한 일에 '내가 할게요'(takeTask), 도와주세요 오면 맨 위 카드(확인했어요·전화). 쉼: 읽기 전용 마음 날씨 + '안부 남기기' + 대신 신청(쉼 신청 4단계). 돌봄 카드: 같음. 가족: 연락처·역할 관리(모든 가족, 역할 버튼은 [가족][주 간병인 넘기기][내보내기]), **보낸 안부**(읽음 표시)+안부 쓰기, 돕는 분 초대 없음, 알림 줄, 처음부터 다시 시작. 옛 자녀 화면 vChild 는 `?demo` 전용 |
 | 초대 링크 가입 | 가족·돌봄 도우미 | 설치 후에만 가입. invite-accept 호출 |
 | 돌봄 카드 공유 화면 | 링크 받은 사람 | `?card=코드` 읽기 전용 (파일럿 중) |
 | 가족방 다시 연결 | 주 간병인 | relink 확인 |
@@ -168,6 +169,9 @@ create policy primary_insert on sos   for insert with check (my_role(room_id) = 
 | members insert | primary | 시작 전 |
 | slots.done_day set, cheers insert | primary | 파일럿 중 |
 | rest_requests 단계 완료·확정 | primary + family | 파일럿 중 |
+| minds insert/update (share=true·note 있음) | admin(가족) 전원 | R2 (2026-11-14) |
+
+R2(2026-11-14) 뒤 역할은 primary·admin 둘이라 위 표의 family+helper 는 admin 전원으로 읽는다.
 
 ### 예약 작업 (pg_cron, UTC = KST−9)
 | 작업 | KST | cron | 시기 |

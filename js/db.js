@@ -138,7 +138,7 @@ window.DB = (() => {
     const prevRole = s.role;
     if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
     if (me && s.obDone && prevRole && prevRole !== s.role && (prevRole === 'carer') !== (s.role === 'carer')) {
-      s.screen = s.role === 'carer' ? null : 'child'; s.tab = 'home'; s.from = null; s.famEdit = false; s.fe = null;
+      s.screen = null; s.tab = 'home'; s.from = null; s.famEdit = false; s.fe = null;
       setTimeout(() => { const L = ROLE_LABEL[s.role] || '가족', j = (L.charCodeAt(L.length - 1) - 0xAC00) % 28; toast(s.role === 'carer' ? '이제 주 간병인이에요. 오늘 기분과 도와주세요를 보낼 수 있어요' : `이제 ${L}${j === 0 || j === 8 ? '로' : '으로'} 함께해요`); }, 0);
     }
 
@@ -197,6 +197,10 @@ window.DB = (() => {
       if (fresh) { fresh.anim = true; s.freshCheer = fresh; }
       else if (s.freshCheer && !s.cheers.some(c => c.id === s.freshCheer.id)) s.freshCheer = null;
     }
+    // 마음 날씨(R2, minds_shared 뷰 최근 7일): 가족에게는 주 간병인이 '보여 주기'를 켠 날만 v 가 보이고, 한 마디는 뷰가 가린다
+    { const carer = s.role === 'carer';
+      s.minds = (snap.minds || []).map(r => ({ id: r.id, d: r.day, v: (carer || r.share) ? Number(r.v) : null, at: Date.parse(r.created_at), note: r.note || '', share: !!r.share }));
+      if (carer) { const tm = s.minds.find(m => m.d === today); if (tm) s.mindShare = tm.share; } }
     // 돌봄 카드: 서버 행이 있으면 그걸로. 고치는 중(cardEdit)에는 덮어쓰지 않는다 (입력 중인 내용이 날아가지 않게)
     if (snap.card && !s.cardEdit) s.card = cardIn(snap.card, nameOf(snap.card.updated_by));
     // 오늘 기분 + 보낸 소식 (moods ∪ sos)
@@ -226,7 +230,7 @@ window.DB = (() => {
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
     const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
-    const [r, m, t, d, mo, so, sl, te, cc, ch, rr] = await Promise.all([
+    const [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().rpc('room_members'),   // 역할에 따라 전화번호를 가린 구성원 목록 (0018)
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
@@ -239,11 +243,12 @@ window.DB = (() => {
       sb().from('care_card').select('*').eq('room_id', room).maybeSingle(),
       sb().from('cheers').select('id, from_member, body, read_at, created_at').eq('room_id', room).order('created_at', { ascending: false }).limit(30),
       sb().from('rest_requests').select('*').eq('room_id', room).gte('date', isoDay(0)).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
     ]);
-    const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data, rest: rr.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data, rest: rr.data, minds: mi.data });
     return true;
   }
 
@@ -262,7 +267,7 @@ window.DB = (() => {
     /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
     try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
     /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
-    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers', 'rest_requests'].map(table =>
+    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers', 'rest_requests', 'minds'].map(table =>
       sb().channel('room:' + s.room + ':' + table)
         .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
         .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
@@ -386,6 +391,12 @@ window.DB = (() => {
     const body = String(text || '').trim().slice(0, 500); if (!body) return false;
     const { error } = await sb().from('cheers').insert({ room_id: s.room, from_member: s.memberId, body });
     if (error) { warn('cheer send', error); return false; }
+    return true;
+  }
+  async function saveMind(rec, share) {       // 주 간병인의 오늘 마음 날씨(0~1)·한 마디·보여 주기. 하루 한 행(room_id, day) upsert. 푸시는 트리거 minds_push 가 보낸다
+    const s = S(); if (!sb() || !s.room || !rec || rec.v == null) return false;
+    const { error } = await sb().from('minds').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, v: rec.v, note: rec.note || null, share: !!share }, { onConflict: 'room_id,day' });
+    if (error) { warn('saveMind', error); return false; }
     return true;
   }
   async function markCheersRead() {         // 주 간병인이 가족 탭을 열면 안 읽은 안부를 읽음으로
@@ -594,7 +605,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, saveMind, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

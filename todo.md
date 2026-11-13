@@ -120,13 +120,16 @@
 - [ ] 12/15 발표 자료 (시연 여부 결정)
 
 ## 개편 R2 역할 둘·팀원 v2_3 화면 (2026-11-13 결정, redesign-r2.md 기준) [P1, 파일럿 전]
-- [ ] R2-1 permissions.md 2역할 표 → 0023 적용(family→admin, minds 테이블·RLS·뷰·트리거, 무소식 기준)
-- [ ] R2-2 invite-issue 가족=admin, send-push minds.insert
-- [ ] R2-3 index.html 팀원 CSS·화면 이식 + live 분기 재적용
-- [ ] R2-4 가족 4탭 분기, vChild 제거
-- [ ] R2-5 db.js minds
-- [ ] R2-6 돌봄 카드 "저장하기": 카드 한 장 이미지 생성(캔버스) → 안드로이드 다운로드/아이폰 공유 시트 "이미지 저장", 저장 직후 팝업(B 미리보기 시트 기본, A/C 미정), 링크 공유는 작은 링크로
-- [ ] R2-7 문서(brd·design·test·adr·log·agent-notes)
+- [x] R2-1 permissions.md 2역할 표 → 0023 적용(family→admin, minds·RLS·뷰(security_invoker)·트리거, 무소식 기준, invites 역할 제약) (11/14)
+- [x] R2-2 invite-issue 가족=admin, send-push minds.insert 배포 (11/14)
+- [x] R2-3 index.html 3방향 병합(팀원 v2_3 + live 분기) + 잃은 훅 복구(설치 안내·sw 등록·개인정보 링크) (11/14)
+- [x] R2-4 가족 4탭 분기 `FAMV()`(부탁하기 없음·내가 할게요·마음 날씨 띠·도와주세요 카드·쉼 읽기 전용·보낸 안부), vChild 는 ?demo 전용 (11/14)
+- [x] R2-5 db.js minds 읽기(minds_shared)·saveMind·실시간 (11/14)
+- [x] R2-6 돌봄 카드 "저장하기": 캔버스 한 장 이미지 → B 미리보기 시트 → 앨범(안드로이드 다운로드/아이폰 공유 창)·다른 앱, 링크는 작은 링크 (11/14, 실기기 미확인)
+- [x] R2-7 문서(brd·design·test·adr ADR-016·log·agent-notes) (11/14)
+- [ ] R2-8 주 간병인 홈 도와주세요 **진입 버튼** — 팀원 v2_3 에 없음. 확인 시트·SOS 화면·가족 카드는 살아 있음. 위치는 사용자 결정(시안 필요)
+- [ ] R2-9 실기기 확인: 안드로이드 앨범 저장(다운로드 폴더), 아이폰 공유 창 '이미지 저장', 가족 4탭 아이폰 표시, 한 마디 공유 푸시 수신
+- [ ] R2-10 마음 날씨 '보여 주기' 끔 → 가족 화면 숨김, 한 마디 공유 푸시(notification_log minds.insert) 확인
 - [ ] 추후: 돌봄일기를 돌봄 카드 쪽에 작게(사용자 설명 대기)
 
 ## 개편 R1 메인·쉼 (R2로 보류) (2026-11-10~11 결정, redesign.md 기준) [P1, 파일럿 전]

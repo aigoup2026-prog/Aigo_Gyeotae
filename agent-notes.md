@@ -6,7 +6,7 @@
 ## 0. 지금 어디까지 와 있나 (2026-11-13)
 - **배포 중**: Vercel `https://gyeotae-lake.vercel.app` (main 푸시 = 자동 배포, 1분 안쪽). Supabase 프로젝트 `iopooykizpovoofzejbn`(서울). Phase 1·2 기능 전부 서버 연결 완료(가족방·할 일·당번·달력·돌봄 카드·공유 링크·안부·쉼·도와주세요·푸시·cron 6종·역할 5개·캘린더 구독·일일 도우미 기간 알림).
 - **테스트 가족방**: 김지성·영·박근수·송명재·김철수(사용자와 지인들). 테스트 방 삭제는 **사용자가 이름을 짚어 요청할 때만** SQL로(이름·id 둘 다 조건). 에이전트가 만든 테스트 방은 같은 턴에 반드시 지운다.
-- **개편 R2(2026-11-13, R1 화면 결정 보류)**: 역할은 주 간병인·가족 둘(가족=주 관리자 권한), 주 간병인 화면은 팀원 v2_3 그대로, 가족은 같은 4탭. 기준 문서 , 초안 , 시안 . **구현 전·시작 신호 없음.**
+- **개편 R2 적용됨(2026-11-14)**: 역할은 주 간병인(primary)·가족(admin) 둘. 주 간병인 화면 = 팀원 v2_3 그대로, 가족 = 같은 4탭을 `FAMV()`(= !DEMO && role!=='carer') 한 곳에서 분기(인사말·마음 날씨 띠·부탁하기 없음·'내가 할게요'·도와주세요 카드 vSOSFam·쉼 읽기 전용+안부 남기기+대신 신청·가족 탭 vSentCheers). vChild·돕는 분 초대·가입 역할 칩·'자녀 화면 보기'는 `?demo` 전용. 서버: minds 테이블 + minds_shared 뷰(security_invoker) + minds_push 트리거, 무소식 기준 = 오늘 minds 없음, invites.role 에 admin. 돌봄 카드 하단은 '저장하기'(`cardImage()` 캔버스 → cardsave 시트). 기준 `redesign-r2.md`, ADR-016, permissions.md 2역할 표. **미결**: 주 간병인 홈 도와주세요 진입 버튼(v2_3 에 없음), 실기기 앨범 저장·푸시 확인(todo R2-8~10).
 - **개편 R1(메인·쉼)**: 시안 결정은 됐으나 R2로 보류. 기준 문서 `redesign.md`, 미적용 마이그레이션 초안 `supabase/drafts/0022_redesign_r1.sql`, 팀 공유 이미지 `docs/redesign-r1/`. 팀원 프로토타입 v2_3(`docs/team/`)의 하늘·슬라이더를 쉼에 채용하는 안까지 시안으로 나옴. **어느 조합으로 갈지·시작 신호는 아직 없음.** 사용자가 "구현 시작"이라고 말하기 전에는 index.html·서버를 바꾸지 않는다.
 - 파일럿: 3가족·최소 2주, 2026-12-01 시작 목표, 12-15 발표. 시작 전 체크(CLAUDE.md 리마인드·동의서 빈칸·도와주세요 실전송)는 그대로 유효.
 
@@ -53,6 +53,9 @@
 | rest 단계 덮어쓰기 | 배열 통째 update 경쟁 | `rest_set_step` jsonb_set RPC |
 | 토스트에 이름이 바뀌어 보임 | esc()를 안 거치는 문장에서 '순자'·'영수'가 호칭 치환됨(프로토타입 규칙) | 알려진 한계, 파일럿 가족 이름에 해당하면 손봄 |
 | 테스트 이름 | '영수'·'순자'·'엄마'·'아빠'가 들어간 이름은 치환되니 테스트 데이터에 쓰지 않는다 | |
+| 뷰가 다른 가족방 행까지 돌려줌 | `create view` 기본은 소유자(postgres) 권한이라 RLS 우회 | 뷰는 반드시 `security_invoker=true` + anon 권한 회수 (0023 7번) |
+| 새 핸들러가 안 먹음 | 같은 `case '이름'`이 이미 있어 뒤 것이 죽은 코드 (card-save) | 새 data-act 는 grep 으로 겹침 확인 뒤 붙인다 |
+| 초대 발급 실패 invites_role_check | role 체크 제약에 새 값이 없음 | 값 추가는 제약도 같이 (0023 6번) |
 
 ## 5. 서버 구조 요점 (헤매지 않기)
 - 테이블: rooms, members(role·expires_at·last_seen_at·sos_first), tasks, task_done, moods, sos, slots, care_card, cheers, rest_requests, push_subscriptions(endpoint 유니크, member_id cascade), notification_log(dedupe_key), invites, relink_codes, card_links, calendar_feeds. 모두 room_id·uuid·timestamptz.
@@ -60,26 +63,28 @@
 - Edge: invite-issue, invite-accept(이름 구분·ask_move·move·구독 행 정리·로그), relink(peek는 무인증), card-share, calendar-feed(no-verify-jwt, `/<code>.ics`), send-push(no-verify-jwt, `x-push-secret`, 이벤트별 수신자·문구·dedupe, `alive()`).
 - 푸시 경로: DB 트리거 → `notify_push(event, room, record)` → pg_net(Vault 비밀) → send-push → notification_log(결과: sent / no_subscription / duplicate / failed:코드). 진단은 `notification_log`와 `net._http_response`로 한다(Edge 로그는 MCP 권한 없음, 대시보드에서만).
 - cron(UTC): sos-no-response(1분), task-alarm(*/5), no-news-first(*/5), no-news-second(0 5=KST14), day-roll(0 15=KST0), cleanup(0 19=KST4, 90일 로그·dead 구독·만료 코드·cron 기록 7일), daily-expiry(*/5). "오늘"은 `(now() at time zone 'Asia/Seoul')::date`.
-- Realtime: 테이블마다 채널 하나(한 채널에 여러 바인딩 묶으면 이벤트가 안 온다). 토큰 갱신 시 `realtime.setAuth`.
+- Realtime: 테이블마다 채널 하나(한 채널에 여러 바인딩 묶으면 이벤트가 안 온다). 토큰 갱신 시 `realtime.setAuth`. minds 도 채널에 포함.
+- R2 추가: `minds`(room_id, member_id, day, v 0~1, note, share; unique(room_id, day), primary 만 insert/update) → 화면은 `minds_shared` 뷰(security_invoker, share=false 한 마디 가림)로만 읽는다. 트리거 `minds_push` → 'minds.insert'(share+note 때만) → 가족 전원. `push_no_news` 는 오늘 minds 없음 기준. invites.role 체크에 admin.
 
 ## 6. 작업 도구와 방법 (검증된 것)
 - **DB**: 스크래치패드 `dbtool/run.js "C:/github_Gyeotae" sql "<쿼리>"` / `apply <파일>`. 여러 문장은 한 트랜잭션이라 pg_net 응답·트리거 결과는 **다음 호출**에서 본다. `format('… %s', …) as line` + `grep '"line"'`로 읽기 좋게. SQL 쓰기 중 분류기가 막으면(공유 자원 수정) 사용자에게 SQL을 주고 직접 실행하게 한다.
 - **함수 배포**: `npx -y supabase@latest functions deploy <fn> [--no-verify-jwt] --remote=iopooykizpovoofzejbn --yes` — **한 번에 하나씩**(여러 개 묶으면 거부). `--yes` 없으면 에이전트 모드라 멈춘다.
 - **배포 확인**: 푸시 뒤 `curl https://gyeotae-lake.vercel.app/<파일>?v=$RANDOM | grep -c <새 문자열>`을 10초 간격 백그라운드 루프. Vercel MCP는 팀 범위 권한이 끊겨 쓰지 못한다.
-- **브라우저 테스트**: 미리보기 서버 `static`(5173). 루프백 원점 `127.0.0.N:5173`마다 **다른 익명 계정**이 된다 — 가족 여러 명 시나리오에 사용(허용된 N은 1~24 정도, 거부되면 localhost). 설치 안내 시트는 `[data-act=install-skip]` 클릭. 테스트 방은 `DB.ensureRoom()`·`DB.issueInvite()`로 만들고 끝나면 SQL로 삭제. 브라우저 창 캡처(screenshot)는 자주 멈춘다 — 시안은 헤드리스 크롬으로.
+- **브라우저 테스트**: 미리보기 서버 `static`(5173). 2026-11-14 에는 `localhost`(주 간병인)+`127.0.0.2`(가족) 조합이 됐고 `127.0.0.1` 은 거부됐다. 루프백 원점 `127.0.0.N:5173`마다 **다른 익명 계정**이 된다 — 가족 여러 명 시나리오에 사용(허용된 N은 1~24 정도, 거부되면 localhost). 설치 안내 시트는 `[data-act=install-skip]` 클릭. 테스트 방은 `DB.ensureRoom()`·`DB.issueInvite()`로 만들고 끝나면 SQL로 삭제. 브라우저 창 캡처(screenshot)는 자주 멈춘다 — 시안은 헤드리스 크롬으로.
 - **헤드리스 렌더**: `"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --hide-scrollbars --no-first-run --user-data-dir=<임시> --virtual-time-budget=8000 --window-size=440,880 --screenshot=<png> "file:///<html>?only=<id>"`. 구글 폰트(Noto Emoji 등) 로드됨. 진입 애니메이션은 `*{animation:none!important}` 주입.
 - **패치 방식**: 한국어가 든 치환은 `node -e`보다 스크립트 파일(Write) + `edit(file,[[old,new]])` 패턴이 안전. index.html은 `<script>` 블록을 `new Function`으로 파싱 검사. 긴 문서 추가는 heredoc `cat >> file <<'EOF'`.
 - **Word 문서**: 스크래치패드 `docxbuild`(docx npm). 이미지 전달은 SendUserFile(ASCII 파일명이 안전).
 - 아티팩트 시안: 플랫 스타일이면 라이트 단일 테마로 발행해도 됨. `<title>`은 이름, 설명은 description.
 
 ## 7. 디자인 원칙 (현재 확정안 기준)
+- **R2 뒤 기준은 팀원 v2_3 토큰·화면 그대로.** 가족 화면을 따로 그리지 않는다 — 같은 함수 안에서 `FAMV()`로 문구·버튼만 바꾼다. 저장 이미지는 시안 `docs/redesign-r1/card-save/review4.html` 5번 모양(머리 띠·구역·119 바닥), 미리보기 시트는 B.
 - 프로토타입 말투·구조 유지. 어르신 화면은 글자 크게, 그림 해석이 필요 없게. 평면(그림자·그라데이션 없음)이 R1 방향이었으나, 팀원 안의 하늘(그라데이션)을 쉼에 채용하는 시안이 나왔으므로 **최종은 사용자 선택 뒤 redesign.md에 기록된 것**을 따른다.
 - 할 일 종류 6종과 색: med #D9705F · meal #6FA86E · walk #3F9DB3 · hosp #C95F93 · sleep #6B66A6 · etc #A8935C. 아이콘은 기본형 이모지(💊🍚🚶🏥🌙📌)를 Noto Emoji 평면 글꼴로, 흰 바탕+색 테두리 동그라미.
 - 팀원 토큰(v2_3): accent #1E6B66, bg #F7F4EE, line #E7E1D6, warm #FFF6E4/#F0DDB4/#6B4A12. 팀원 안과 섞을 때는 **팀원 파라미터(색·슬라이더·하늘 그리기 코드)를 그대로** 쓴다 — 비슷하게 새로 그리면 이질감이 난다(2026-11-12 피드백).
 - 간병인 본인 상태 팝업: 가운데 카드, "본인의 상태는 어떤가요?" / 좋아요·안 좋아요 / 이대로 보내기, 건너뛰기 줄 작게.
 
 ## 8. 미결 (사용자 결정 대기)
-- R1 조합 선택과 구현 시작 신호. `?demo` 처리(live만 권장). 도와주세요 완전 제거 확인(응급 흐름 사라짐). 가족의 일기 작성 허용.
+- R1 은 R2 로 대체(보류). **주 간병인 홈 도와주세요 버튼 위치**(v2_3 에 없음 — 확인 시트·SOS 화면·가족 카드는 살아 있고 진입만 없음, 시안 필요). 돌봄일기(돌봄 카드 쪽에 작게, 사용자 설명 대기). `?demo` 처리(live만 권장).
 - 주 관리자 화면 방안(관리 카드 맨 위 / 4탭 / 표시 강화). 같은 번호 재가입 → 기존 행 붙이기. 익명 계정 30일 정리 cron. 당겨서 새로고침. 운영자 페이지(admin-design.md 빈칸 9개). 가족방 닫기→30일 뒤 삭제. Pro 플랜·백업. 동의서 원본(Docs)에 캘린더·푸시 문장.
 
 ## 9. 문서 지도

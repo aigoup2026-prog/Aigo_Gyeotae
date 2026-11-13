@@ -164,3 +164,8 @@
 
 ## 2026-11-14
 - 사용자 "구현 전에 이미지로": R2 최종 10장(주 간병인 5: 오늘·쉼·돌봄 카드(저장하기)·저장 시트 B·가족 / 가족 4 / 앨범 저장 이미지 1) docs/redesign-r2/final. 생성기 make_r2b.js. 구현 미착수.
+- R2 구현(사용자 "시작해줘" → "잠시만" → "가족 홈 부탁하기 없애고 가족 탭은 보낸 안부, 이 둘만 바꿔 그대로 진행"): 0023 적용(family→admin, minds·minds_shared·minds_push·push_no_news 교체·realtime), invite-issue(가족=admin)·send-push(minds.insert) 배포. index.html 은 첫 커밋(a04c6da)을 기준으로 3방향 병합(merge-file --diff3, 충돌 25곳 규칙 스크립트) → 팀원 v2_3 화면 + 우리 live 분기. 병합에서 빠진 설치 안내 상수·sw 등록·개인정보 링크 복구. 가족은 `FAMV()` 분기로 같은 4탭(vChild·돕는 분 초대·가입 역할 칩은 ?demo 전용). db.js: minds_shared 읽기·saveMind upsert·채널 minds.
+- 적용 중 발견 ①: `invites.role` 체크 제약(family/helper/daily)이 admin 발급을 막음 → 0023 6번에서 admin 추가. ② `minds_shared` 뷰가 기본값(소유자 postgres 권한)이라 RLS 를 우회해 다른 가족방 minds 까지 읽힘 → `security_invoker=true` + anon/authenticated 권한 정리(0023 7번). ③ db.js 의 minds 매핑이 주 간병인 전용 블록 안에 들어가 가족에게 빈 배열 → 블록 밖으로. ④ `case 'card-save'`(카드 구역 저장)가 이미 있어 새 핸들러가 죽은 코드 → `card-img` 로 이름 변경.
+- 돌봄 카드 저장하기: `cardImage()`(캔버스 2배, 시안 review4.html 5번 모양: 머리 띠·약·일과·불안·좋아요/피해요 상자·연락처·119 바닥) → 'cardsave' 시트(앨범에 저장·다른 앱으로·닫기). 앨범 저장은 안드로이드 `a[download]`, 아이폰은 `navigator.share({files})` 공유 창 '이미지 저장'(터치 직후 호출). 공유 링크는 '링크로 보내기 ›' 작은 링크.
+- 브라우저 확인(localhost=주 간병인, 127.0.0.2=가족; 127.0.0.1 은 거부됨): 가족 홈 인사말·마음 날씨 띠·부탁하기 없음·'내가 할게요'→주 간병인 "맡았어요", 가족 쉼 읽기 전용·안부 남기기·대신 신청(뒤로=쉼), 가족 탭 보낸 안부→주 간병인 배지→읽음 표시, 역할 버튼 [가족][주 간병인 넘기기][내보내기], 도와주세요→가족 카드→확인했어요→주 간병인 표시→괜찮아졌어요, 저장 이미지 760×1428 생성·시트, ?demo 는 v2_3 그대로. 테스트 방(박정자·김성희) 삭제.
+- 미결로 남김: 주 간병인 홈 도와주세요 진입 버튼(v2_3 에 없음), 실기기 앨범 저장·푸시 수신, 보여 주기 끔 동작. 문서: brd(1차 변경 3줄·즉시 알림 표)·design(minds·화면 표·알림 표)·test(R2 절·4장)·adr ADR-016·todo R2 체크·agent-notes §0·4·5·6·7·8·CLAUDE.md.

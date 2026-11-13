@@ -1,6 +1,7 @@
 // invite-issue — 초대 코드 발급 (design.md §4)
 // 입력: { role: 'family' | 'helper' | 'daily', days?: 1|3|7 (daily 만) }
 // 권한(역할 5개, 2026-11-05): 관리자(primary·admin) → 전부, family → helper·daily, helper·daily → 불가
+// R2(2026-11-14): 가족 초대(role 'family')는 'admin' 값으로 저장한다 — 가족 전원이 관리 권한. helper·daily는 화면에서 빠졌지만 함수는 그대로
 // 출력: { code, expires_at, link }
 // 상태: 2026-11-03 초안, 배포·테스트 안 됨
 import { admin, callerUid, code6, cors, json } from "../_shared/supabase.ts";
@@ -36,7 +37,7 @@ Deno.serve(async (req) => {
   for (let i = 0; i < 5; i++) {
     const code = code6();
     const expires_at = new Date(Date.now() + TTL_HOURS * 3600 * 1000).toISOString();
-    const { error } = await db.from("invites").insert({ room_id: me.room_id, code, role, expires_at, created_by: uid, member_until });
+    const { error } = await db.from("invites").insert({ room_id: me.room_id, code, role: role === "family" ? "admin" : role, expires_at, created_by: uid, member_until });
     if (!error) {
       const base = Deno.env.get("APP_URL") ?? "";
       return json({ code, expires_at, member_until, link: `${base}/?join=${code}${role === "family" ? "" : "&as=" + role}` });
