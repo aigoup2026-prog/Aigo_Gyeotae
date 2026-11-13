@@ -125,8 +125,9 @@
 - [ ] R2-3 index.html 팀원 CSS·화면 이식 + live 분기 재적용
 - [ ] R2-4 가족 4탭 분기, vChild 제거
 - [ ] R2-5 db.js minds
-- [ ] R2-6 문서(brd·design·test·adr·log·agent-notes)
-- [ ] 결정 대기: 한 마디 vs 돌봄일기, 도와주세요 유지 확인, 돌봄 카드 공유/저장
+- [ ] R2-6 돌봄 카드 "저장하기": 카드 한 장 이미지 생성(캔버스) → 안드로이드 다운로드/아이폰 공유 시트 "이미지 저장", 저장 직후 팝업(B 미리보기 시트 기본, A/C 미정), 링크 공유는 작은 링크로
+- [ ] R2-7 문서(brd·design·test·adr·log·agent-notes)
+- [ ] 추후: 돌봄일기를 돌봄 카드 쪽에 작게(사용자 설명 대기)
 
 ## 개편 R1 메인·쉼 (R2로 보류) (2026-11-10~11 결정, redesign.md 기준) [P1, 파일럿 전]
 - [ ] R1-1 0022 마이그레이션: tasks.kind/slot/paused, diaries·diary_reads, RLS(permissions.md 줄 추가 후), diary 푸시 트리거, 무소식 cron 기준을 일기로, sos-no-response cron 중지
