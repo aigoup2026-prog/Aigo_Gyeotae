@@ -337,7 +337,7 @@ nav button.bump svg{animation:bump .35s cubic-bezier(.3,1.6,.5,1)}
 button.say:active .say-b{transform:scale(.98)}
 .glabel{display:flex;align-items:center;gap:10px;margin-bottom:-6px;font-size:17px;font-weight:800;color:var(--ink2)}
 .glabel::after{content:'';flex:1;height:1px;background:var(--line)}
-.link-btn{align-self:center;padding:8px 10px;font-size:16px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
+.link-btn{align-self:center;padding:8px 10px;font-size:16px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:4px;text-align:center;line-height:1.4}
 .notice{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:17px;color:var(--ink2);line-height:1.4}
 .notice .fmark{width:52px;flex:none}
 .notice .nsky{flex:none;width:44px;height:44px;border-radius:14px;overflow:hidden;display:block}.notice .nsky svg{width:100%;height:100%;display:block}
@@ -691,6 +691,7 @@ a.btn,a.sos-btn{text-decoration:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
 .mini{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid #D3CCBF;background:#fff;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none}
 .mini.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.mini.step-go{flex:1;justify-content:center;min-height:48px;font-size:16px}
 .prog{display:flex;gap:4px}.prog i{flex:1;height:8px;border-radius:4px;background:var(--line)}.prog i.on{background:var(--accent)}
 .rest-go{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left}
 .empty-note{font-size:15px;color:var(--faint)}
@@ -1376,7 +1377,7 @@ function vHome(){
 }
 /* 할 일 넣기 상자 — 할머니 홈과 자녀 화면이 함께 써요 */
 function taskAddBox(label){return `${S.adding?`<div class="white add-box">
-        <div class="who-pick" role="radiogroup" aria-label="누구 일인가요">${[['pt',`${esc(S.pt||'돌보시는 분')} 님 일`],['me',S.screen==='child'||FAMV()?'엄마 일':'내 일']].map(([k,l])=>`<button class="${(S.draftWho||'pt')===k?'on':''}" data-act="draft-who" data-v="${k}" role="radio" aria-checked="${(S.draftWho||'pt')===k}">${l}</button>`).join('')}</div>
+        <div class="who-pick" role="radiogroup" aria-label="누구 일인가요">${[['pt',`${esc(S.pt||'돌보시는 분')} 님 일`],['me',FAMV()?`${esc(S.me)} 님 일`:S.screen==='child'?'엄마 일':'내 일']].map(([k,l])=>`<button class="${(S.draftWho||'pt')===k?'on':''}" data-act="draft-who" data-v="${k}" role="radio" aria-checked="${(S.draftWho||'pt')===k}">${l}</button>`).join('')}</div>
         <div style="font-size:17px;font-weight:700">어떤 일을 넣을까요?</div>
         <div class="sugs">${SUGGEST.map(x=>`<button class="sug ${S.draft===x?'on':''}" data-act="draft" data-v="${x}">${x}</button>`).join('')}</div>
         <input class="add-input" id="draftInput" placeholder="직접 쓰기 (예: 약국 들르기)" value="${S.draft}" aria-label="할 일 직접 쓰기">
@@ -1421,7 +1422,7 @@ function restStatus(){const q=S.restReq;if(!q)return '';const n=q.steps.filter(B
   return `<div class="white" role="status" style="gap:8px;border:2px solid var(--accent)"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px">${title}</b><span class="small">${n}/4</span></div>${progBar(q)}
     <span class="small">${n>=4?'그날 돌봄은 기관이 맡아요. 푹 쉬세요.':`지금은 ‘${STEPS[n].t}’ 단계예요. ${esc(q.dateLabel)} · ${KIND_SHORT[q.kind]}`}</span></div>`;}
 function vRestSteps(){const q=S.restReq;const n=q.steps.filter(Boolean).length;
-  return `<div class="white" style="gap:8px"><span class="small">엄마가 쉬고 싶은 날</span><b style="font-size:22px">${esc(q.dateLabel)} · ${KIND_SHORT[q.kind]}</b>
+  return `<div class="white" style="gap:8px"><span class="small">${FAMV()?esc(S.me)+' 님이 쉬고 싶은 날':'엄마가 쉬고 싶은 날'}</span><b style="font-size:22px">${esc(q.dateLabel)} · ${KIND_SHORT[q.kind]}</b>
       ${q.by?`<span class="small">${esc(q.by)} 님이 맡아서 진행하고 있어요. 진행 상황은 가족 모두가 같이 봐요.</span>`:'<span class="small">아직 맡은 사람이 없어요. 첫 단계를 마치면 내가 맡게 돼요.</span>'}${progBar(q)}</div>
     <div class="steps">${STEPS.map((st,i)=>{const done=q.steps[i],now=!done&&i===n;
       return `<div class="step ${done?'done':''} ${now?'now':''}"><span class="n">${done?ICON.check:i+1}</span><div class="b"><b>${st.t}</b><span>${st.d}</span>
@@ -1429,7 +1430,7 @@ function vRestSteps(){const q=S.restReq;const n=q.steps.filter(Boolean).length;
         ${i===0&&done&&q.org?`<span class="memo">${esc(q.org)}</span>`:''}
         ${i===0&&!done?`<div class="acts"><a class="mini" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">기관 찾기 사이트 ↗</a>${telBtn('mini','15771000','공단 1577-1000','data-act="sos-call" data-v="nhis"')}</div>
           <input class="add-input" id="orgInput" placeholder="찾은 기관 이름·전화 (메모)" value="${esc(q.org||'')}" aria-label="찾은 기관 메모">`:''}
-        ${now?`<div class="acts"><button class="mini pri" data-act="step-done" data-v="${i}">${i===3?'쉬는 날 확정했어요':'이 단계 마쳤어요'}</button></div>`:''}
+        ${now?`<div class="acts"><button class="mini pri step-go" data-act="step-done" data-v="${i}">${i===3?'쉬는 날 확정했어요':'이 단계 마쳤어요'}</button></div>`:''}
         ${done&&i===n-1?`<div class="acts"><button class="mini" data-act="step-undo" data-v="${i}">되돌리기</button></div>`:''}
       </div></div>`;}).join('')}</div>`;}
 function restNo(){return `${(()=>{const e=elig();const ask=S.gradeAsked;
@@ -1502,7 +1503,7 @@ function vCard(){
    TODO(Supabase): 링크 코드·만료일을 서버에 저장하고, ?card=코드로 열면 그 가족 카드만 읽기 전용으로 보여 주세요. */
 function untilLabel(days){const d=new Date();d.setDate(d.getDate()+(+days)-1);return `${d.getMonth()+1}월 ${d.getDate()}일`;}
 function vCardShare(){const cs=S.cardShare;
-  return `<div class="white" style="border:2px solid var(--accent)"><h2 style="font-size:18px">돌봄 카드 공유하기</h2>
+  return `<div class="white cshare" style="border:2px solid var(--accent)"><h2 style="font-size:18px">돌봄 카드 공유하기</h2>
     ${cs.link?`<div class="status-msg">${cs.until}까지 볼 수 있는 링크를 복사했어요. 문자나 카톡에 붙여 넣어 보내 주세요.</div>
       <div class="acts">${navigator.share?'<button class="mini pri" data-act="card-share-send">다른 앱으로 보내기</button>':''}<button class="mini" data-act="card-share-copy">링크 다시 복사</button>${DEMO?'<button class="mini" data-act="demo-cardview">받는 분 화면 보기</button>':''}<button class="mini" data-act="card-share-close">닫기</button></div>`
     :`<span class="small">가족은 이미 같은 카드를 보고 있어요. 요양보호사처럼 대신 돌봐 주실 분께 보낼 때 써요. 정해 둔 날이 지나면 링크가 닫혀요.</span>
@@ -1592,10 +1593,10 @@ function vInstall(){
 /* 가족 연락처 관리 — '도와주세요'를 누르면 맨 위 사람에게 먼저 전화해요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요 */
 function vFamEdit(){const ns=Object.keys(FAM).sort((a,b)=>(b===S.sosFirst)-(a===S.sosFirst));
   return `<div class="white" style="border:2px solid var(--accent);gap:6px"><h2 style="font-size:18px">‘도와주세요’ 때 전화할 가족</h2>
-    <span class="small">‘먼저 전화’ 표시된 가족에게 먼저 전화가 걸려요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요.${DEMO?'':' 이름 아래 버튼으로 주 관리자·가족·간병인 역할을 바꾸거나 주 간병인을 넘길 수 있어요.'}</span>
+    <span class="small">‘먼저 전화’ 표시된 가족에게 먼저 전화가 걸려요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요.${DEMO?'':' 이름 아래 버튼으로 주 간병인을 넘기거나 가족방에서 내보낼 수 있어요.'}</span>
     ${ns.map(n=>{const first=(S.sosFirst||ns[0])===n;const r=FAM[n].role||'family';return `<div class="fe-row"><div class="fe-n">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}${first?'<span class="fe-first">먼저 전화</span>':''}${DEMO?'':`<span class="fe-role">${ROLE_LABEL[r]||'가족'}${r==='daily'?(FAM[n].expired?' · 기간 끝남':' · '+untilLabelOf(FAM[n].until)):''}</span>`}</div>
       ${DEMO?'':(S.confirm&&S.confirm.name===n?`<div class="small" style="color:#8E2F1F">${S.confirm.act==='role-primary'?`${esc(n)} 님에게 주 간병인을 넘길까요? 지금 주 간병인은 가족이 돼요.`:`${esc(n)} 님을 가족방에서 내보낼까요? 기록은 남아요.`}</div><div class="sugs"><button class="sug on" data-act="confirm-yes">네</button><button class="sug" data-act="confirm-no">아니요</button></div>`
-      :FAM[n].appLess?'':`<div class="sugs">${[['admin','가족']].map(([k,l])=>`<button class="sug ${r===k?'on':''}" data-act="role-set" data-v="${esc(n)}|${k}">${l}</button>`).join('')}<button class="sug" data-act="role-primary" data-v="${esc(n)}">주 간병인 넘기기</button><button class="sug" data-act="member-remove" data-v="${esc(n)}">내보내기</button></div>`)}
+      :FAM[n].appLess?'':`<div class="sugs"><button class="sug" data-act="role-primary" data-v="${esc(n)}">주 간병인 넘기기</button><button class="sug" data-act="member-remove" data-v="${esc(n)}">내보내기</button></div>`)}
       <input class="add-input fe-ph" data-name="${esc(n)}" type="tel" inputmode="numeric" value="${esc(FAM[n].phone||'')}" placeholder="010-0000-0000" aria-label="${esc(n)} 전화번호">
       ${first?'':`<button class="mini" style="align-self:flex-start" data-act="fam-first" data-v="${esc(n)}">이 사람에게 먼저 전화하기</button>`}</div>`;}).join('')}
     <div class="fe-row"><div class="fe-n">+ 가족 연락처 더하기</div>
@@ -1641,7 +1642,7 @@ function vFamily(){
     <div class="white"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 돌봄 팀</h2>
       <div class="small">${DEMO?'링크를 받은 자녀는 앱을 설치하지 않아도 엄마 소식을 보고 안부를 전할 수 있어요.':'링크를 받은 가족은 홈 화면에 앱을 놓고 초대 코드를 넣으면 엄마 소식을 보고 안부를 전할 수 있어요.'}</div>
       <div class="members">${Object.keys(FAM).length?Object.keys(FAM).map(n=>`<span class="member">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</span>`).join(''):'<span class="empty-note">아직 들어온 가족이 없어요</span>'}</div>
-      ${S.famEdit?vFamEdit():`<button class="link-btn" data-act="fam-edit">가족 연락처·역할 관리 · ‘도와주세요’ 때 전화할 사람</button>`}
+      ${S.famEdit?vFamEdit():`<button class="link-btn" data-act="fam-edit">${DEMO?'가족 연락처·역할 관리 · ‘도와주세요’ 때 전화할 사람':'가족 연락처·역할 관리'}</button>`}
       <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
       ${DEMO?`<button class="btn line" data-act="invite-helper">돌봄을 돕는 분 초대하기</button>`:''}
       ${!DEMO&&S.inviteKind?vInviteKind():''}
@@ -2077,7 +2078,7 @@ document.addEventListener('click',e=>{
     case 'confirm-yes':{const c=S.confirm;S.confirm=null;if(!c)break;S._keep=true;S._busy=c.act==='role-primary'?'주 간병인을 넘기는 중이에요':'내보내는 중이에요';render();
       (c.act==='role-primary'?DB.transferPrimary(c.name):DB.removeMember(c.name)).then(r=>{S._busy=null;toast(r.ok?(c.act==='role-primary'?`${c.name} 님이 주 간병인이 됐어요`:`${c.name} 님을 내보냈어요`):(r.error||'처리하지 못했어요'));DB.reload();render();});return;}
       copyText(inviteLink('helper'));toast('돌봄 도우미 초대 링크를 복사했어요');S._keep=true;break;
-    case 'card-share-open':S.cardShare={days:'3'};S._keep=true;break;
+    case 'card-share-open':S.cardShare={days:'3'};S._keep=true;setTimeout(()=>{const sc=document.querySelector('.scroll');if(sc)sc.scrollTop=sc.scrollHeight;},80);break;
     /* 돌봄 카드 저장하기: 폰 안에서 한 장 이미지를 그려 미리보기 시트로. 앨범 저장은 안드로이드=내려받기, 아이폰=공유 창의 ‘이미지 저장’ */
     case 'card-img':S._keep=true;S._busy='돌봄 카드를 한 장으로 만드는 중이에요';render();
       cardImage().then(img=>{S._busy=null;S._cardImg=img;S.sheet='cardsave';render();}).catch(()=>{S._busy=null;toast('이미지를 만들지 못했어요. 다시 눌러 주세요');render();});return;

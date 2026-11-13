@@ -18,7 +18,7 @@
 | 가족방 정보·쉬는 날 수·무소식 시각 | 고치기 | O/O | RLS rooms_update, 함수 set_no_news_at | |
 | 구성원 목록·관계·역할·전화번호 | 보기 | O/O | RLS, 함수 room_members() | 전원 번호 보임(간병인 가림 규칙은 보류) |
 | 남의 전화번호·먼저 전화·번호만 가족 추가 | 고치기 | O/O | 함수 3개(my_primary_room) | |
-| 역할 바꾸기 | 고치기 | O/O | 함수 set_member_role | 화면에는 [가족] 하나(=admin). 주 간병인은 대상 불가 |
+| 역할 바꾸기 | 고치기 | O/O | 함수 set_member_role | R2 화면에는 역할 버튼 없음(가족 하나뿐, 11/14 다듬기에서 혼자 켜진 [가족] 버튼 제거). 함수는 그대로 |
 | 주 간병인 넘기기 | 고치기 | O/O | 함수 transfer_primary | 이전 주 간병인은 가족(admin)이 됨 |
 | 구성원 내보내기 | 지우기 | O/O | 함수 remove_member | 주 간병인·본인 불가 |
 | 가족 초대 | 발급 | O/O | Edge invite-issue | role=admin 으로 발급 |
