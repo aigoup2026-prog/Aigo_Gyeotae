@@ -115,7 +115,7 @@ create policy primary_insert on sos   for insert with check (my_role(room_id) = 
 | 화면 | 보는 사람 | 1차 변경 |
 |---|---|---|
 | 시작·온보딩 | 주 간병인 | rooms+members insert. "가족은 링크를 누르면 바로 들어와요" 문구 수정. 동의 문구 수정(문자·방 삭제 제거) |
-| 오늘 탭 | 주 간병인 | moods insert→푸시, tasks realtime |
+| 오늘 탭 | 주 간병인 | moods insert→푸시, tasks realtime. 할 일 넣기 시간: 아침·점심·저녁(TIME_AT) 또는 **시간 정하기**(`<input type=time>`, S.draftAt HH:MM → time_desc "오후 3시 30분", alarm_at 그 시각). 약 알림 cron 은 alarm_at 이면 어느 시각이든 보낸다 |
 | 쉼 탭 | 주 간병인 | rest_requests realtime. R2: 첫 화면은 마음 날씨(minds upsert, '보여 주기' 토글 = share), 쉬는 날 신청은 그 아래 |
 | 돌봄 카드 탭 | 주 간병인·가족 | care_card. R2: 하단 '돌봄 카드 저장하기' = 폰에서 캔버스로 한 장 이미지(`cardImage()`) → 'cardsave' 시트(미리보기·앨범에 저장·다른 앱으로). 앨범 저장은 안드로이드 `a[download]`, 아이폰은 `navigator.share({files})` 공유 창의 '이미지 저장'. 공유 링크는 작은 글자 '링크로 보내기 ›' |
 | 가족 탭 | 주 간병인 | members 읽기, 초대는 `invite-issue` 호출(가족·도우미). "설치하지 않아도" 문구 수정. 다시 시작 = 연결만 끊음 명시 |

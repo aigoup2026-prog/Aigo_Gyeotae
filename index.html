@@ -950,6 +950,11 @@ const WEEK=['월','화','수','목','금','토','일'];
 const REP_ICON='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
 const TIMES=['아침','점심','저녁'];
 const TIME_AT={'아침':'08:00','점심':'12:00','저녁':'18:00'};
+/* 시간 정하기(2026-11-14): 칩 '시간 정하기'를 누르면 시각 입력이 열리고, 고른 시각이 할 일의 시간·알림이 된다 */
+const TIME_PICK='시간 정하기';
+const timeLabel=t=>{if(!t)return '';const [h,m]=String(t).split(':').map(Number);return `${h<12?'오전':'오후'} ${h%12||12}시${m?' '+m+'분':''}`;};
+const draftAlarmAt=()=>S.draftTime===TIME_PICK?(S.draftAt||''):(TIME_AT[S.draftTime]||'');   /* 알림이 울릴 시각 HH:MM */
+const draftTimeDesc=()=>S.draftTime===TIME_PICK?timeLabel(S.draftAt):(S.draftTime||'');       /* 할 일에 적히는 시간 글 */
 const KINDS=[{t:'시설에서 하룻밤 맡기기',d:'단기보호 · 영수 님이 기관에서 지내시는 동안 푹 쉬세요. 하루에 1일씩 써요.'},{t:'집으로 요양보호사 부르기',d:'종일 방문요양 · 한 번에 12시간, 집에서 대신 돌봐드려요. 2번에 1일씩 써요.'}];
 let DATES=[dayAfter(1),dayAfter(2),dayAfter(3),dayAfter(4)];
 /* 고른 쉬는 날: 앞의 4일 중 하나, 또는 달력에서 고른 '다른 날' */
@@ -1032,6 +1037,7 @@ function phoneInput(el){const m=el.id.match(/^(ob|jn)-ph([12])$/);if(!m)return f
   if(m[2]==='1'&&v.length===4)document.getElementById(m[1]+'-ph2').focus();
   return true;}
 document.addEventListener('change',e=>{if(e.target.id==='draftDateIn'){S.draftDate=e.target.value;return;}
+  if(e.target.id==='draftTimeIn'){S.draftAt=e.target.value;S._keep=true;render();return;}
   if(e.target.id==='orgInput'){if(!DEMO&&S.restReq&&S.restReq.id)DB.restOrg(S.restReq.id,e.target.value);return;} /* 기관 메모는 입력을 마칠 때 서버에 */if(e.target.id!=='restDateIn'||!e.target.value)return;
   const [y,m,d]=e.target.value.split('-').map(Number);const x=new Date(y,m-1,d);x.setHours(0,0,0,0);
   S.rest.custom={w:KD[x.getDay()],d:`${m}/${d}`,ts:x.getTime(),iso:e.target.value};S.rest.date=4;S.rest.showDateIn=false;S.rest.asked=false;S._keep=true;persist();render();});
@@ -1361,7 +1367,7 @@ function vHome(){
       ${(()=>{
         /* 해야 할 일은 크게, 다 한 일은 접고, 가족이 맡은 일은 한 줄로 */
         const fixed=t=>t.r==='매일'||t.self, taken=t=>t.ask&&t.ask!=='open';
-        const meta=t=>(t.self||t.mine?`<span class="who me">${FAMV()?esc(S.me)+' 님':'나'}</span>`:t.pt?`<span class="who">${esc(S.pt||'돌보시는 분')} 님</span>`:'')+[t.s,t.r,t.alarm?'알림 '+t.alarm:''].filter(Boolean).map(esc).join(' · ');
+        const meta=t=>(t.self||t.mine?`<span class="who me">${FAMV()?esc(S.me)+' 님':'나'}</span>`:t.pt?`<span class="who">${esc(S.pt||'돌보시는 분')} 님</span>`:'')+[t.s,t.r,t.alarm?(timeLabel(t.alarm)===t.s?'알림 켬':'알림 '+timeLabel(t.alarm)):''].filter(Boolean).map(esc).join(' · ');
         const row=(t,i)=>{const pill=!FAMV()&&!fixed(t)&&!t.ask&&!S.done[i],take=FAMV()&&t.ask==='open';return `<div class="t3-row"><button class="task t3 ${pill?'hasask':''} ${S.done[i]?'done':''} ${S._justDone==i&&S.done[i]?'just-checked':''}" data-act="task" data-v="${i}" aria-pressed="${!!S.done[i]}">${S._justDone==i&&S.done[i]?BURST:''}<span class="box">${S.done[i]?`<span style="color:#fff">${ICON.check}</span>`:''}</span><span class="t3-txt"><span class="t">${esc(t.l)}</span><span class="s">${t.ask==='open'?(FAMV()?`<span class="asked">${esc(S.me)} 님이 부탁했어요</span>`:'<span class="asked">부탁했어요 · 기다리는 중</span>'):meta(t)}</span></span></button>${pill?`<button class="t3-ask" data-act="ask" data-v="${i}" aria-label="${esc(t.l)} 가족에게 부탁하기">부탁하기</button>`:take?`<button class="t3-ask" data-act="task-take" data-v="${i}" aria-label="${esc(t.l)} 내가 맡기">내가 할게요</button>`:''}</div>`;};
         const stay=i=>S._stay===i&&Date.now()-S._stayAt<1500;
         const todo=idx.filter(i=>!taken(S.tasks[i])&&(!S.done[i]||stay(i))), done=idx.filter(i=>!taken(S.tasks[i])&&S.done[i]&&!stay(i)), tk=idx.filter(i=>taken(S.tasks[i]));
@@ -1381,8 +1387,9 @@ function taskAddBox(label){return `${S.adding?`<div class="white add-box">
         <div style="font-size:17px;font-weight:700">어떤 일을 넣을까요?</div>
         <div class="sugs">${SUGGEST.map(x=>`<button class="sug ${S.draft===x?'on':''}" data-act="draft" data-v="${x}">${x}</button>`).join('')}</div>
         <input class="add-input" id="draftInput" placeholder="직접 쓰기 (예: 약국 들르기)" value="${S.draft}" aria-label="할 일 직접 쓰기">
-        <div class="sugs">${TIMES.map(x=>`<button class="sug ${S.draftTime===x?'on':''}" data-act="draft-time" data-v="${x}">${x}</button>`).join('')}</div>
-        ${S.draftTime?`<div class="sugs"><button class="sug ${S.draftAlarm?'on':''}" data-act="draft-alarm">${ICON.bell} ${TIME_AT[S.draftTime]}에 알려 주기</button></div>`:''}
+        <div class="sugs">${TIMES.concat([TIME_PICK]).map(x=>`<button class="sug ${S.draftTime===x?'on':''}" data-act="draft-time" data-v="${x}">${x===TIME_PICK&&S.draftAt?timeLabel(S.draftAt):x}</button>`).join('')}</div>
+        ${S.draftTime===TIME_PICK?`<input class="date-in" id="draftTimeIn" type="time" value="${S.draftAt||''}" aria-label="시각 고르기">`:''}
+        ${draftAlarmAt()?`<div class="sugs"><button class="sug ${S.draftAlarm?'on':''}" data-act="draft-alarm">${ICON.bell} ${timeLabel(draftAlarmAt())}에 알려 주기</button></div>`:''}
         <div style="font-size:15px;color:var(--sub)">얼마나 자주 할까요?</div>
         <div class="sugs">${REPEATS.map(([k,l])=>`<button class="sug ${S.draftRep===k?'on':''}" data-act="draft-rep" data-v="${k}">${l}</button>`).join('')}</div>
         ${S.draftRep==='date'?`<input class="date-in" id="draftDateIn" type="date" min="${isoDay(0)}" value="${S.draftDate||''}" aria-label="날짜 고르기">`:''}
@@ -1705,7 +1712,7 @@ function vChild(){
     <div class="kgrid"><button class="ktile" data-act="kid-add"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M7 7l7 7"/></svg><b>약·할 일<br>넣기</b></button><button class="ktile" data-act="cal-open"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><b>병원·일정<br>보기</b></button><button class="ktile" data-act="child-card"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg><b>돌봄 카드<br>채우기</b></button><button class="ktile" data-act="contacts-open"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M8 17a4 4 0 0 1 8 0"/></svg><b>가족 연락처<br>고치기</b></button><button class="ktile" data-act="invite-helper"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg><b>돌봄 도우미<br>초대</b></button><button class="ktile" data-act="kid-momset"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><b>엄마 화면<br>설정</b></button></div>
     ${!S.kidTasks?'':(()=>{const ts=S.tasks.map((t,i)=>[t,i]).filter(([t])=>!t.gone);
       return `<div class="white kid-tasks" style="gap:8px"><button data-act="kid-tasks" style="display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left"><span><b style="font-size:17px;display:block">엄마 할 일 ${ts.length}개</b><span class="small">약 시간·병원 일정을 대신 넣어 드릴 수 있어요</span></span><span style="font-size:15px;font-weight:700;color:var(--accent);flex:none">${S.kidTasks?'접기 ⌃':'관리 ›'}</span></button>
-        ${S.kidTasks?ts.map(([t,i])=>`<div class="li"><span>${esc(t.l)}<small>${t.date?mdOf(t.date)+' · ':''}${esc(t.s)}${t.r?' · '+esc(t.r):''}${t.alarm?' · 알림 '+t.alarm:''}</small></span><button class="mini" data-act="task-del" data-v="${i}">빼기</button></div>`).join('')+taskAddBox('+ 엄마 할 일 넣기'):''}</div>`;})()}
+        ${S.kidTasks?ts.map(([t,i])=>`<div class="li"><span>${esc(t.l)}<small>${t.date?mdOf(t.date)+' · ':''}${esc(t.s)}${t.r?' · '+esc(t.r):''}${t.alarm?(timeLabel(t.alarm)===t.s?' · 알림 켬':' · 알림 '+timeLabel(t.alarm)):''}</small></span><button class="mini" data-act="task-del" data-v="${i}">빼기</button></div>`).join('')+taskAddBox('+ 엄마 할 일 넣기'):''}</div>`;})()}
 
     ${rq?`<button class="white rest-go" data-act="child-rest"><span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px">엄마 쉬는 날 신청 · ${esc(rq.dateLabel)}</b><span class="small">${rn}/4</span></span>${progBar(rq)}
       <span class="small">${rn>=4?'쉬는 날이 확정됐어요':(rq.by?esc(rq.by)+' 님이 진행 중 · ':'아직 맡은 사람이 없어요 · ')+`다음은 ‘${STEPS[rn].t}’`}</span><span style="font-size:15px;font-weight:700;color:var(--accent)">${rn>=4?'자세히 보기 ›':'눌러서 이어서 하기 ›'}</span></button>`:''}
@@ -1995,7 +2002,7 @@ document.addEventListener('click',e=>{
     case 'sos-cancel':{const id=S.sos?.id;S.sos=null;S.pick=null;S.sosHidden=null;S._keep=true;toast('가족에게 “괜찮아졌어요”를 보냈어요');
       if(!DEMO&&id)DB.sosEnd(id).then(ok=>{if(!ok)toast('“괜찮아졌어요”를 보내지 못했어요. 인터넷을 확인해 주세요');});break;}
     case 'task':S.done[v]=!S.done[v];S._justDone=v;S._keep=true;if(!DEMO&&S.tasks[v]?.id)DB.setDone(S.tasks[v].id,!!S.done[v]);if(S.done[v]){S._stay=+v;S._stayAt=Date.now();clearTimeout(window._stayT);window._stayT=setTimeout(()=>{S._stay=null;S._leaving=+v;render();S._leaving=null;},1100);}break;
-    case 'add-open':S.draftWho='pt';S.adding=true;S.draft='';S.draftTime='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;break;
+    case 'add-open':S.draftWho='pt';S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;break;
     case 'alarm-done':{const i=S.alarmTask;S.alarmTask=null;if(i!=null){S.done[i]=true;S._justDone=i;if(!DEMO&&S.tasks[i]?.id)DB.setDone(S.tasks[i].id,true);}S._keep=true;toast('잘하셨어요');break;}
     case 'alarm-later':{const t=S.tasks[S.alarmTask];if(t){t._snooze=Date.now()+600000;if(S.alarmSeen)delete S.alarmSeen[S.alarmTask];}S.alarmTask=null;S._keep=true;toast('10분 뒤에 다시 알려 드릴게요');break;}
     case 'demo-alarm':{S.sheet=null;S.screen=null;S.tab='home';const i=S.tasks.findIndex(t=>t.alarm&&!t.gone);S.alarmTask=i<0?0:i;break;}
@@ -2007,15 +2014,17 @@ document.addEventListener('click',e=>{
     case 'draft':S.draft=v;if(v==='약 먹기')S.draftRep='daily';S._keep=true;break;
     case 'draft-rep':S.draftRep=v;if(v==='weekly'&&!S.draftDays.length)S.draftDays=[TD];S._keep=true;break;
     case 'draft-day':S.draftDays=S.draftDays.includes(v)?S.draftDays.filter(x=>x!==v):[...S.draftDays,v].sort((a,b)=>WEEK.indexOf(a)-WEEK.indexOf(b));S._keep=true;break;
-    case 'draft-time':S.draftTime=S.draftTime===v?'':v;S._keep=true;break;
+    case 'draft-time':S.draftTime=S.draftTime===v?'':v;if(S.draftTime!==TIME_PICK)S.draftAt='';S._keep=true;
+      if(S.draftTime===TIME_PICK)setTimeout(()=>{const el=document.getElementById('draftTimeIn');if(!el)return;try{if(el.showPicker)el.showPicker();else el.focus();}catch(_){el.focus();}},80);break;
     case 'add-save':{const t=(S.draft||'').trim();if(!t){toast('할 일을 골라 주세요');S._keep=true;break;}
       if(S.draftRep==='weekly'&&!S.draftDays.length){toast('요일을 골라 주세요');S._keep=true;break;}
+      if(S.draftTime===TIME_PICK){S.draftAt=S.draftAt||(document.getElementById('draftTimeIn')||{}).value||'';if(!S.draftAt){toast('시간을 골라 주세요');S._keep=true;break;}}
       if(S.draftRep==='date'){const dv=S.draftDate||(document.getElementById('draftDateIn')||{}).value;if(!dv){toast('날짜를 골라 주세요');S._keep=true;break;}
-        S.tasks.push(Object.assign({l:t,s:S.draftTime||'',r:'',date:dv},(S.draftWho||'pt')==='me'?{mine:1}:{pt:1},S.draftTime&&S.draftAlarm?{alarm:TIME_AT[S.draftTime]}:{}));S.adding=false;S._keep=true;
+        S.tasks.push(Object.assign({l:t,s:draftTimeDesc(),r:'',date:dv},(S.draftWho||'pt')==='me'?{mine:1}:{pt:1},draftAlarmAt()&&S.draftAlarm?{alarm:draftAlarmAt()}:{}));S.adding=false;S._keep=true;
         if(!DEMO)DB.addTask(S.tasks[S.tasks.length-1]).then(ok=>{if(!ok)toast('서버에 저장하지 못했어요. 인터넷을 확인해 주세요');});
         toast(dv===isoDay(0)?'오늘 할 일에 넣었어요':`${mdOf(dv)} 일정으로 넣었어요. 달력에서 볼 수 있어요`);break;}
       const rep=S.draftRep==='daily'?'매일':S.draftRep==='weekly'?'매주 '+S.draftDays.join('·'):'';
-      S.tasks.push(Object.assign({l:t,s:S.draftTime||'오늘 안에',r:rep},(S.draftWho||'pt')==='me'?{mine:1}:{pt:1},S.draftTime&&S.draftAlarm?{alarm:TIME_AT[S.draftTime]}:{}));S.adding=false;S._keep=true;
+      S.tasks.push(Object.assign({l:t,s:draftTimeDesc()||'오늘 안에',r:rep},(S.draftWho||'pt')==='me'?{mine:1}:{pt:1},draftAlarmAt()&&S.draftAlarm?{alarm:draftAlarmAt()}:{}));S.adding=false;S._keep=true;
       if(!DEMO)DB.addTask(S.tasks[S.tasks.length-1]).then(ok=>{if(!ok)toast('서버에 저장하지 못했어요. 인터넷을 확인해 주세요');});
       toast(rep?rep+' 할 일로 넣었어요. 다시 넣지 않아도 돼요':'오늘 할 일에 넣었어요');break;}
     case 'kind':S.rest.kind=+v;S.rest.sent=false;S._keep=true;break;
@@ -2215,7 +2224,7 @@ document.addEventListener('click',e=>{
     case 'cal-open':S.sheet='cal';S.calOff=0;S.calSel=isoDay(0);S._calNew=true;S._keep=true;break;
     case 'cal-mon':{S.calOff=(S.calOff||0)+(+v);const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+S.calOff);S.calSel=S.calOff===0?isoDay(0):isoOf(b);S._keep=true;break;}
     case 'cal-day':S.calSel=v;S._keep=true;break;
-    case 'cal-add':S.sheet=null;S.adding=true;S.draft='';S.draftTime='';S.draftRep='date';S.draftDays=[];S.draftAlarm=false;S.draftDate=v;if(S.screen==='child')S.kidTasks=true;S._keep=true;S._scrollAdd=true;break;
+    case 'cal-add':S.sheet=null;S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='date';S.draftDays=[];S.draftAlarm=false;S.draftDate=v;if(S.screen==='child')S.kidTasks=true;S._keep=true;S._scrollAdd=true;break;
     case 'demo-cheer':S.sheet=null;S.tab='home';S.screen=null;receiveCheer('지수','엄마, 오늘 날씨 좋아요. 아빠 센터 가 계신 동안 잠깐 산책 다녀오세요!');toast('지수가 안부를 보냈어요','family');break;
     case 'reset-ask':S.resetAsk=true;S._keep=true;break;
     case 'reset-no':S.resetAsk=false;S._keep=true;break;
@@ -2249,7 +2258,7 @@ document.addEventListener('click',e=>{
     case 'cal-open-day':{const [y,m]=v.split('-').map(Number),n=new Date();S.calOff=(y-n.getFullYear())*12+(m-1-n.getMonth());S.calSel=v;S.sheet='cal';S._calNew=true;S._keep=true;break;}
     case 'cheers-all':S.cheersAll=!S.cheersAll;S._keep=true;break;
     /* 자녀가 엄마 대신 챙겨 드리기 */
-    case 'kid-add':S.kidTasks=true;S.adding=true;S.draft='';S.draftTime='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;S._scrollAdd=true;break;
+    case 'kid-add':S.kidTasks=true;S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;S._scrollAdd=true;break;
     case 'kid-order':S.sheet='order';S._keep=true;break;
     case 'order-pick':S.sosFirst=v;S.sheet=null;S._keep=true;toast(`‘도와주세요’ 때 ${josa(v)} 먼저 전화를 받아요`);break;
     case 'kid-momset':S.sheet='momset';S._keep=true;break;
