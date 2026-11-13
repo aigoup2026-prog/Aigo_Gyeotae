@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>곁에 돌봄 카드 저장하기 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap">
+<style>
+:root{--bg:#F7F4EE;--ink:#1F2A2E;--ink2:#3A4549;--sub:#5B6569;--faint:#8C9396;--line:#E7E1D6;--accent:#1E6B66;--accent-soft:#E3F0EE;--warm:#FFF6E4;--warm-line:#F0DDB4;--warm-ink:#6B4A12;--paper:#FFFDF8}
+*{box-sizing:border-box}html,body{margin:0;background:#DCD6CA;color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.shot{width:440px;padding:18px 30px 24px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.cap{font-size:15px;font-weight:900;color:#3B4440;text-align:center}.cap small{display:block;font-size:12px;font-weight:600;color:#6B7470;margin-top:2px}
+.phone{width:380px;height:800px;background:var(--bg);border-radius:34px;border:4px solid #1F2A2E;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sb{height:28px;display:flex;justify-content:space-between;padding:8px 20px 0;font-size:12px;font-weight:700}
+.scroll{flex:1;overflow:hidden;padding:10px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.nav{height:60px;border-top:1px solid var(--line);background:#fff;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--sub)}
+.nav i{display:block;width:22px;height:22px;border-radius:7px;border:2px solid #C9CFCC;margin:0 auto 3px}.nav .on{color:var(--accent);font-weight:800}.nav .on i{border-color:var(--accent);background:var(--accent)}
+.head{display:flex;align-items:center;gap:10px}.head .bk{width:30px;height:30px;border-radius:15px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--sub);flex:none}.head h1{font-size:22px;margin:0;font-weight:900}.head .small{font-size:12px;color:var(--sub)}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.sec h2{font-size:14px;margin:0 0 6px;color:var(--accent);font-weight:900;display:flex;align-items:center;gap:6px}.sec h2 .pen{margin-left:auto;font-size:12px;color:var(--faint);font-weight:600}
+.li{display:flex;justify-content:space-between;font-size:15px;padding:5px 0;border-bottom:1px dashed var(--line)}.li:last-child{border-bottom:0}.li span:last-child{color:var(--sub)}
+.rt{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}.rt span:nth-child(odd){color:var(--sub);font-weight:700}
+.txt{font-size:15px;line-height:1.55;color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid2 .sec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.foot{padding:10px 16px 14px;display:flex;gap:8px;background:var(--bg)}
+.btn{flex:1;border-radius:14px;padding:14px;text-align:center;font-weight:800;font-size:16px}.pri{background:var(--accent);color:#fff}.line{border:2px solid var(--accent);color:var(--accent)}
+.linkbtn{text-align:center;font-size:13px;color:var(--sub);font-weight:700;padding:4px}
+.dim{position:absolute;inset:0;background:rgba(31,42,46,.22)}
+/* A 스크린샷식 썸네일 */
+.snap{position:absolute;left:16px;bottom:84px;width:132px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:6px}
+.snap .thumb{border:2px solid #fff;border-radius:10px;overflow:hidden;outline:2px solid var(--accent)}
+.snap .thumb svg{display:block;width:100%}
+.snap b{font-size:12px;line-height:1.3}.snap small{font-size:11px;color:var(--accent);font-weight:800}
+/* B 하단 시트 미리보기 */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:12px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.sheet .hd{width:44px;height:4px;border-radius:2px;background:#D5D0C6;margin:0 auto 2px}
+.sheet .big{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}.sheet .big svg{display:block;width:100%}
+.sheet h3{margin:0;font-size:18px;font-weight:900}.sheet p{margin:0;font-size:13px;color:var(--sub);line-height:1.45}
+/* C 가운데 작은 카드 */
+.toastcard{position:absolute;left:34px;right:34px;top:42%;background:#fff;border-radius:20px;padding:16px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.toastcard .thumb{width:72px;flex:none;border-radius:10px;overflow:hidden;outline:2px solid var(--accent)}.toastcard .thumb svg{display:block;width:100%}
+.toastcard b{font-size:16px;display:block}.toastcard span{font-size:13px;color:var(--sub);display:block;margin-top:3px}.toastcard .ok{width:28px;height:28px;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+/* 저장 이미지 */
+.img{width:380px;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.img .top{background:var(--accent);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px}.img .top b{font-size:20px}.img .top small{font-size:12px;opacity:.85;display:block}
+.img .body{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.img .ft{padding:10px 18px 14px;font-size:11px;color:var(--faint);display:flex;justify-content:space-between;border-top:1px dashed var(--line)}
+</style></head><body>
+<script>
+/* 저장 이미지 축소판(SVG) — 미리보기용 */
+function thumb(w){return `<svg viewBox="0 0 300 420" width="${w}"><rect width="300" height="420" fill="#FFFDF8"/><rect width="300" height="54" fill="#1E6B66"/><text x="16" y="34" font-size="18" font-weight="800" fill="#fff" font-family="Noto Sans KR">영수 님 돌봄 카드</text>
+<text x="16" y="86" font-size="12" font-weight="800" fill="#1E6B66" font-family="Noto Sans KR">꼭 드려야 할 약</text><line x1="16" y1="96" x2="284" y2="96" stroke="#E7E1D6"/>
+<text x="16" y="114" font-size="11" fill="#1F2A2E" font-family="Noto Sans KR">혈압약 · 아침 7시</text><text x="16" y="132" font-size="11" fill="#1F2A2E" font-family="Noto Sans KR">당뇨약 · 점심 12시 반</text><text x="16" y="150" font-size="11" fill="#1F2A2E" font-family="Noto Sans KR">수면제 · 밤 9시</text>
+<text x="16" y="182" font-size="12" font-weight="800" fill="#1E6B66" font-family="Noto Sans KR">하루 일과</text><line x1="16" y1="192" x2="284" y2="192" stroke="#E7E1D6"/>
+<text x="16" y="210" font-size="11" fill="#1F2A2E" font-family="Noto Sans KR">7시 기상 · 8시 아침 · 10시 산책 · 12시 점심</text><text x="16" y="228" font-size="11" fill="#1F2A2E" font-family="Noto Sans KR">15시 낮잠 · 18시 저녁 · 21시 취침</text>
+<text x="16" y="260" font-size="12" font-weight="800" fill="#1E6B66" font-family="Noto Sans KR">불안해하실 때</text><line x1="16" y1="270" x2="284" y2="270" stroke="#E7E1D6"/>
+<text x="16" y="288" font-size="11" fill="#1F2A2E" font-family="Noto Sans KR">손을 잡고 옛날 노래를 틀어 드리면 가라앉아요</text>
+<rect x="16" y="306" width="128" height="44" rx="8" fill="#fff" stroke="#E7E1D6"/><text x="26" y="324" font-size="10" font-weight="800" fill="#1E6B66" font-family="Noto Sans KR">좋아하세요</text><text x="26" y="340" font-size="10" fill="#1F2A2E" font-family="Noto Sans KR">단팥빵, 트로트</text>
+<rect x="156" y="306" width="128" height="44" rx="8" fill="#fff" stroke="#E7E1D6"/><text x="166" y="324" font-size="10" font-weight="800" fill="#1E6B66" font-family="Noto Sans KR">피해 주세요</text><text x="166" y="340" font-size="10" fill="#1F2A2E" font-family="Noto Sans KR">큰 소리, 찬 음식</text>
+<text x="16" y="376" font-size="12" font-weight="800" fill="#1E6B66" font-family="Noto Sans KR">연락처</text><line x1="16" y1="386" x2="284" y2="386" stroke="#E7E1D6"/>
+<text x="16" y="404" font-size="11" fill="#1F2A2E" font-family="Noto Sans KR">딸 지수 010-1234-5678 · 세종충남대병원 044-995-1000</text></svg>`;}
+</script>
+
+<!-- 1 돌봄 카드 화면: 저장하기 버튼 -->
+<div class="shot" id="s1"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll">
+  <div class="head"><span class="bk">‹</span><div><h1>영수 님 돌봄 카드</h1><span class="small">가족 모두가 같이 보고 고칠 수 있어요</span></div></div>
+  <div class="paper">
+    <div class="sec"><h2>꼭 드려야 할 약<span class="pen">✎</span></h2><div class="li"><span>혈압약</span><span>아침 7시</span></div><div class="li"><span>당뇨약</span><span>점심 12시 반</span></div><div class="li"><span>수면제</span><span>밤 9시</span></div></div>
+    <div class="sec"><h2>하루 일과<span class="pen">✎</span></h2><div class="rt"><span>7시</span><span>기상·혈압약</span><span>8시</span><span>아침 식사</span><span>10시</span><span>산책 또는 TV</span><span>12시</span><span>점심·당뇨약</span><span>15시</span><span>낮잠</span><span>21시</span><span>수면제·취침</span></div></div>
+    <div class="sec"><h2>불안해하실 때<span class="pen">✎</span></h2><div class="txt">손을 잡고 옛날 노래(나훈아)를 틀어 드리면 10분쯤 뒤 가라앉아요. 큰 소리로 말하지 않기.</div></div>
+    <div class="grid2"><div class="sec"><h2>좋아하세요</h2><div class="txt">단팥빵, 트로트, 햇볕 드는 창가</div></div><div class="sec"><h2>피해 주세요</h2><div class="txt">큰 소리, 찬 음식, 낯선 사람 여럿</div></div></div>
+    <div class="sec"><h2>연락처<span class="pen">✎</span></h2><div class="li"><span>딸 지수</span><span>010-1234-5678</span></div><div class="li"><span>세종충남대병원</span><span>044-995-1000</span></div></div>
+  </div>
+</div><div class="foot"><div class="btn pri">돌봄 카드 저장하기</div></div><div class="linkbtn">링크로 보내기 ›</div><div class="nav"><span><i></i>오늘</span><span><i></i>쉼</span><span class="on"><i></i>돌봄 카드</span><span><i></i>가족</span></div></div><div class="cap">1. 돌봄 카드 화면<small>"공유하기" 자리에 "저장하기". 링크 공유는 작은 글자 링크로 남김(뺄 수도 있음)</small></div></div>
+
+<!-- 2 A 스크린샷식 썸네일 -->
+<div class="shot" id="s2"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll" style="opacity:.6">
+  <div class="head"><span class="bk">‹</span><div><h1>영수 님 돌봄 카드</h1><span class="small">가족 모두가 같이 보고 고칠 수 있어요</span></div></div>
+  <div class="paper"><div class="sec"><h2>꼭 드려야 할 약</h2><div class="li"><span>혈압약</span><span>아침 7시</span></div><div class="li"><span>당뇨약</span><span>점심 12시 반</span></div><div class="li"><span>수면제</span><span>밤 9시</span></div></div>
+    <div class="sec"><h2>하루 일과</h2><div class="rt"><span>7시</span><span>기상·혈압약</span><span>8시</span><span>아침 식사</span><span>10시</span><span>산책 또는 TV</span><span>12시</span><span>점심·당뇨약</span></div></div>
+    <div class="sec"><h2>불안해하실 때</h2><div class="txt">손을 잡고 옛날 노래를 틀어 드리면 10분쯤 뒤 가라앉아요.</div></div></div>
+</div><div class="foot" style="opacity:.6"><div class="btn pri">돌봄 카드 저장하기</div></div><div class="nav" style="opacity:.6"><span><i></i>오늘</span><span><i></i>쉼</span><span class="on"><i></i>돌봄 카드</span><span><i></i>가족</span></div>
+  <div class="snap"><div class="thumb" id="tA"></div><b>돌봄 카드를<br>앨범에 저장했어요</b><small>앨범에서 보기 ›</small></div>
+</div><div class="cap">2. 저장 직후 A · 스크린샷식<small>왼쪽 아래에서 썸네일이 떠올라 3초 뒤 사라짐</small></div></div>
+
+<!-- 3 B 하단 시트 미리보기 -->
+<div class="shot" id="s3"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll" style="opacity:.5">
+  <div class="head"><span class="bk">‹</span><div><h1>영수 님 돌봄 카드</h1><span class="small">가족 모두가 같이 보고 고칠 수 있어요</span></div></div>
+  <div class="paper"><div class="sec"><h2>꼭 드려야 할 약</h2><div class="li"><span>혈압약</span><span>아침 7시</span></div><div class="li"><span>당뇨약</span><span>점심 12시 반</span></div></div></div>
+</div><div class="nav" style="opacity:.5"><span><i></i>오늘</span><span><i></i>쉼</span><span class="on"><i></i>돌봄 카드</span><span><i></i>가족</span></div>
+  <div class="dim"></div>
+  <div class="sheet"><div class="hd"></div><h3>돌봄 카드 한 장으로 만들었어요</h3><p>이대로 앨범에 저장하거나 다른 앱으로 보낼 수 있어요.</p>
+    <div class="big" id="tB"></div>
+    <div style="display:flex;gap:8px"><div class="btn pri">앨범에 저장</div><div class="btn line">다른 앱으로</div></div>
+    <div class="linkbtn">닫기</div></div>
+</div><div class="cap">3. 저장 직후 B · 미리보기 시트<small>만든 이미지를 크게 보여 주고 "앨범에 저장"을 한 번 더 누름(아이폰 기본 흐름)</small></div></div>
+
+<!-- 4 C 가운데 작은 카드 -->
+<div class="shot" id="s4"><div class="phone"><div class="sb"><span>9:41</span><span>●●● ⌔ ▮</span></div><div class="scroll" style="opacity:.6">
+  <div class="head"><span class="bk">‹</span><div><h1>영수 님 돌봄 카드</h1><span class="small">가족 모두가 같이 보고 고칠 수 있어요</span></div></div>
+  <div class="paper"><div class="sec"><h2>꼭 드려야 할 약</h2><div class="li"><span>혈압약</span><span>아침 7시</span></div><div class="li"><span>당뇨약</span><span>점심 12시 반</span></div><div class="li"><span>수면제</span><span>밤 9시</span></div></div>
+    <div class="sec"><h2>하루 일과</h2><div class="rt"><span>7시</span><span>기상·혈압약</span><span>8시</span><span>아침 식사</span><span>10시</span><span>산책 또는 TV</span></div></div>
+    <div class="sec"><h2>불안해하실 때</h2><div class="txt">손을 잡고 옛날 노래를 틀어 드리면 10분쯤 뒤 가라앉아요.</div></div></div>
+</div><div class="foot" style="opacity:.6"><div class="btn pri">돌봄 카드 저장하기</div></div><div class="nav" style="opacity:.6"><span><i></i>오늘</span><span><i></i>쉼</span><span class="on"><i></i>돌봄 카드</span><span><i></i>가족</span></div>
+  <div class="toastcard"><div class="thumb" id="tC"></div><div style="flex:1"><b>앨범에 저장했어요</b><span>영수 님 돌봄 카드 · 11월 13일</span></div><div class="ok">✓</div></div>
+</div><div class="cap">4. 저장 직후 C · 가운데 작은 카드<small>썸네일 + 체크, 2초 뒤 사라짐</small></div></div>
+
+<!-- 5 저장되는 이미지 -->
+<div class="shot" id="s5"><div class="img">
+  <div class="top"><div><b>영수 님 돌봄 카드</b><small>곁에 · 2026년 11월 13일 · 가족이 함께 쓴 카드</small></div></div>
+  <div class="body">
+    <div class="sec"><h2>꼭 드려야 할 약</h2><div class="li"><span>혈압약</span><span>아침 7시</span></div><div class="li"><span>당뇨약</span><span>점심 12시 반</span></div><div class="li"><span>수면제</span><span>밤 9시</span></div><div class="txt" style="font-size:13px;color:var(--sub)">약은 냉장고 옆 서랍 첫 칸</div></div>
+    <div class="sec"><h2>하루 일과</h2><div class="rt"><span>7시</span><span>기상·혈압약</span><span>8시</span><span>아침 식사</span><span>10시</span><span>산책 또는 TV</span><span>12시</span><span>점심·당뇨약</span><span>15시</span><span>낮잠</span><span>18시</span><span>저녁 식사</span><span>21시</span><span>수면제·취침</span></div></div>
+    <div class="sec"><h2>불안해하실 때</h2><div class="txt">손을 잡고 옛날 노래(나훈아)를 틀어 드리면 10분쯤 뒤 가라앉아요. 큰 소리로 말하지 않기.</div></div>
+    <div class="grid2"><div class="sec"><h2>좋아하세요</h2><div class="txt">단팥빵, 트로트, 햇볕 드는 창가</div></div><div class="sec"><h2>피해 주세요</h2><div class="txt">큰 소리, 찬 음식, 낯선 사람 여럿</div></div></div>
+    <div class="sec"><h2>연락처</h2><div class="li"><span>딸 지수</span><span>010-1234-5678</span></div><div class="li"><span>아들 민수</span><span>010-2345-6789</span></div><div class="li"><span>세종충남대병원</span><span>044-995-1000</span></div></div>
+  </div>
+  <div class="ft"><span>위급할 때는 119</span><span>곁에 · gyeotae-lake.vercel.app</span></div>
+</div><div class="cap">5. 앨범에 저장되는 이미지 (한 장)<small>세로 한 장, 글자 크게, 맨 위 이름·날짜, 맨 아래 119 안내</small></div></div>
+
+<script>
+for(const [id,w] of [['tA',116],['tB',344],['tC',72]]){const el=document.getElementById(id);if(el)el.innerHTML=thumb(w);}
+const only=new URLSearchParams(location.search).get('only');if(only){document.querySelectorAll('.shot').forEach(s=>{if(s.id!==only)s.remove();});}
+</script>
+</body></html>
