@@ -64,6 +64,12 @@ const D=(open)=>`const N=${N};const p=document.querySelector('.paper');
  if(${open}){const ph=document.querySelector('.phone');ph.insertAdjacentHTML('beforeend',\`<div class="n-sheet-scrim"></div><div class="n-sheet"><h3>특이사항 이력</h3><span class="small">최근 것이 위예요 · 4건</span>
    <div class="n-month">11월</div>${hist}<button class="n-fold">닫기</button></div>\`);}`;
 
+/* E: 기본은 B(종이 위 별도 카드·날짜 블록 줄·이력 보기 알약), 이력은 A(같은 자리에서 세로 타임라인) — 2026-11-14 사용자 선택 */
+const E=(open)=>`const N=${N};const p=document.querySelector('.paper');
+ p.insertAdjacentHTML('beforebegin',\`<div class="white" style="gap:10px"><div class="n-head"><b>특이사항</b><span style="display:flex;gap:6px;align-items:center"><button class="cal-btn">\${${open}?'접기':'이력 보기 (4)'}</button>${PEN}</span></div>
+   \${${open}?\`${hist}\`:\`${rows(false)}\`}
+   \${${open}?'':'<span class="small">가족이 같이 보는 메모예요. 병원·약·컨디션 변화를 적어 두세요.</span>'}</div>\`);`;
+
 const mk=(name,js)=>{
   let s=src.replace('<head>',`<head><base href="file:///${ROOT.replace(/\\/g,'/')}/">`)
     .replace('</head>',FONT+NOANIM+`<style>${CSS}</style>`+'</head>')
@@ -71,9 +77,9 @@ const mk=(name,js)=>{
     .replace('</body>','<script>setTimeout(()=>{try{S.obDone=true;S.screen=null;S.from=null;S.tab="card";render();'+js+'}catch(e){document.title="ERR "+e.message;document.body.insertAdjacentHTML("afterbegin","<pre style=\\"position:fixed;z-index:99;background:#fff\\">"+e.stack+"</pre>");}},700);</script></body>');
   fs.writeFileSync(path.join(OUT,name+'.html'),s);
 };
-const V={a:A,b:B,c:C,d:D};
+const V={a:A,b:B,c:C,d:D,e:E};
 for(const k of Object.keys(V)){mk(k+'-1',V[k](false));mk(k+'-2',V[k](true));}
-const TITLE={a:'A · 카드 맨 위 구역 — 최근 1건, 펼치면 타임라인',b:'B · 종이 바깥 별도 카드 — 오늘 \'이번 주\' 상자처럼, 이력 보기 알약',c:'C · 카드 맨 아래 메모 — 바로 적는 칸이 보임',d:'D · 종이 아래 카드 + 이력은 시트로'};
+const TITLE={a:'A · 카드 맨 위 구역 — 최근 1건, 펼치면 타임라인',b:'B · 종이 바깥 별도 카드 — 오늘 \'이번 주\' 상자처럼, 이력 보기 알약',c:'C · 카드 맨 아래 메모 — 바로 적는 칸이 보임',d:'D · 종이 아래 카드 + 이력은 시트로',e:'E · 기본은 B(별도 카드·날짜 블록) + 이력은 A(같은 자리 타임라인) — 2026-11-14 선택'};
 for(const k of Object.keys(V)){
   fs.writeFileSync(path.join(OUT,k+'.html'),`<!doctype html><html lang="ko"><head><meta charset="utf-8">${FONT}<style>body{margin:0;background:#F4F3EE;font-family:'Noto Sans KR',sans-serif;color:#1F2A2E}
   .wrap{padding:22px 26px 26px}h1{font-size:22px;margin:0 0 4px;font-weight:800}p{margin:0 0 16px;font-size:14px;color:#5B6569}.row{display:flex;gap:22px}.row img{width:430px;display:block;border-radius:28px;box-shadow:0 14px 36px rgba(0,0,0,.14)}
