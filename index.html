@@ -1371,6 +1371,10 @@ html.pwa body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!impo
 /* 2) 작은 폰(360~390px)에서 한 낱말만 다음 줄로 떨어지던 것("…골라 / 주세요", "…권해 / 보세요") → 줄 길이를 고르게 */
 body{text-wrap:pretty}
 small,.small,.khint,.ob-hint,.cons-note,.empty-note,.set-font small,.kq3 small,.mpop .mp-s{text-wrap:balance}
+/* 2026-11-14 돌봄 카드 줄 지우기 버튼 */
+.pair{grid-template-columns:1fr 1.3fr 36px!important;align-items:center}
+.pair-del{width:36px;height:36px;border-radius:50%;background:var(--chip);color:var(--sub);font-size:20px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.pair-del:active{transform:scale(.92)}
 </style>
 </head>
 <body>
@@ -2117,7 +2121,7 @@ function cardSec(key,title,view,edit,h=19){
   return `<div class="white ${on?'editing':''}"><div class="sec-h"><h2 style="font-size:${h}px">${title}</h2>${on?'':`<button class="pencil" data-act="card-edit" data-v="${key}" aria-label="${title} 수정">${ICON.pencil}</button>`}</div>
     ${on?`${edit}<div class="edit-btns"><button class="btn line" data-act="card-cancel">취소</button><button class="btn primary" data-act="card-save" data-v="${key}">저장</button></div>`:view}</div>`;
 }
-const pairEdit=(key,rows,ph)=>`<div class="pairs" data-key="${key}">${rows.map(([a,b])=>`<div class="pair"><input class="ed" value="${esc(a)}" placeholder="${ph[0]}"><input class="ed" value="${esc(b)}" placeholder="${ph[1]}"></div>`).join('')}</div><button class="add-row" data-act="card-row" data-v="${key}">+ ${({meds:'약 추가',routine:'일과 추가',contacts:'연락처 추가'})[key]||'한 줄 추가'}</button>`;
+const pairEdit=(key,rows,ph)=>`<div class="pairs" data-key="${key}">${rows.map(([a,b],i)=>`<div class="pair"><input class="ed" value="${esc(a)}" placeholder="${ph[0]}"><input class="ed" value="${esc(b)}" placeholder="${ph[1]}"><button class="pair-del" data-act="card-row-del" data-v="${key}|${i}" aria-label="이 줄 지우기">×</button></div>`).join('')}</div><button class="add-row" data-act="card-row" data-v="${key}">+ ${({meds:'약 추가',routine:'일과 추가',contacts:'연락처 추가'})[key]||'한 줄 추가'}</button>`;
 const CT_ART={
  meds:'<svg viewBox="0 0 76 46"><rect x="6" y="12" width="44" height="22" rx="11" fill="#F2B43C"/><path d="M28 12h11a11 11 0 0 1 0 22H28z" fill="#fff"/><circle cx="62" cy="30" r="9" fill="#E3A79C"/><circle cx="62" cy="12" r="5" fill="#A9B79C"/></svg>',
  routine:'<svg viewBox="0 0 76 50"><circle cx="38" cy="25" r="20" fill="#fff" stroke="#283149" stroke-width="4"/><path d="M38 14v11l7 5" stroke="#283149" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="66" cy="12" r="6" fill="#F2B43C"/><circle cx="10" cy="38" r="5" fill="#ECC3BB"/></svg>',
@@ -2834,10 +2838,12 @@ document.addEventListener('click',e=>{
       if(!DEMO){const t=S.tasks[idx],q=S.restReq;Promise.all([DB.addTask(t),DB.restCreate(q,false)]).then(rs=>{if(rs.some(ok=>!ok)){toast('부탁을 보내지 못했어요. 인터넷을 확인해 주세요');}DB.reload();});}
       S._keep=true;toast('가족에게 부탁했어요');break;}
     case 'share':S._keep=true;busy(v==='family'?'가족에게 보내는 중이에요':'링크를 만드는 중이에요',()=>{S.shared=v;S._keep=true;});return;
-    case 'card-edit':S.cardOpen=S.cardOpen||({like:'calm',avoid:'calm',medNote:'meds'})[v]||v;S.cardEdit=v;S._keep=true;break;
-    case 'card-cancel':S.cardEdit=null;S._keep=true;break;
+    case 'card-edit':S.cardOpen=S.cardOpen||({like:'calm',avoid:'calm',medNote:'meds'})[v]||v;S.cardEdit=v;S._cardBak=JSON.parse(JSON.stringify(S.card));S._keep=true;break;
+    case 'card-cancel':if(S._cardBak){S.card=S._cardBak;S._cardBak=null;}S.cardEdit=null;S._keep=true;break;
+    /* 줄 지우기(2026-11-14): 실수로 더한 줄도 지울 수 있게. 저장을 눌러야 서버에 반영 */
+    case 'card-row-del':{const [k,i]=String(v).split('|');saveDraft(k);if(Array.isArray(S.card[k]))S.card[k].splice(+i,1);S._keep=true;break;}
     case 'card-row':{saveDraft(v);S.card[v].push(['','']);S._keep=true;break;}
-    case 'card-save':{saveDraft(v);const C=S.card;
+    case 'card-save':{saveDraft(v);S._cardBak=null;const C=S.card;
       if(Array.isArray(C[v]))C[v]=C[v].filter(([a,b])=>a.trim()||b.trim());
       S.cardEdit=null;C.edited=(isKid()||S.screen==='child'?S.viewer:S.me)+' 님이 방금 수정했어요';S._keep=true;toast('저장했어요. 가족에게도 바로 보여요');
       if(!DEMO)DB.saveCard().then(ok=>{if(!ok){toast('카드를 저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});break;}

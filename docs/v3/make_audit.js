@@ -18,6 +18,7 @@ const V={
  card:"S.tab='card';render();",
  cardopen:"S.tab='card';S.cardOpen='meds';render();",
  set:"S.tab='family';render();",
+ cardedit:"S.tab='card';S.cardOpen='meds';S.cardEdit='meds';S.card.meds.push(['','']);render();document.querySelector('.scroll').scrollTop=400;",
  diary:"S.tab='card';S.diaryOpen=true;render();",
  save:"S.tab='card';S.savePop='done';render();",
  kidhome:K+"S.ktab='home';render();",
