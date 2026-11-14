@@ -3043,7 +3043,9 @@ document.addEventListener('click',e=>{
       if(!DEMO){DB.mindTell().then(ok=>{toast(ok?`${famList()}에게 요즘 힘들다고 전했어요`:'전하지 못했어요. 인터넷을 확인해 주세요');render();});break;}
       toast(`${famList()}에게 요즘 힘들다고 전했어요`);
       if(DEMO)setTimeout(()=>{receiveCheer('찬우','엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('찬우가 안부를 보냈어요','family');render();},2600);break;
-    case 'mind-share':S.mindShare=!S.mindShare;S._keep=true;if(!DEMO&&todayMind())DB.saveMind(todayMind(),S.mindShare);toast(S.mindShare?'이제 가족도 내 마음 날씨를 볼 수 있어요':'이제 마음 날씨는 나만 봐요');break;
+    case 'mind-share':S.mindShare=!S.mindShare;S._keep=true;
+      /* 실사용: 오늘 기록이 있으면 그 기록에, 없으면 가장 최근 기록에 저장 → 가족 화면이 그 값을 따라가요(2026-11-14) */
+      if(!DEMO){const t=todayMind();if(t&&t.v!=null)DB.saveMind(t,S.mindShare);else{const last=S.minds.filter(m=>m.id).sort((a,b)=>a.d<b.d?1:-1)[0];if(last)DB.setMindShare(last.id,S.mindShare).then(ok=>{if(!ok)toast('설정을 저장하지 못했어요');});}}toast(S.mindShare?'이제 가족도 내 마음 날씨를 볼 수 있어요':'이제 마음 날씨는 나만 봐요');break;
     case 'rest-apply':S.sheet=null;S.restOpen=true;S.tab='rest';S.screen=null;S._top=true;break;
     case 'rest-close':S.restOpen=false;S.restStepsOpen=false;S._top=true;break;
     case 'cal-open-day':{const [y,m]=v.split('-').map(Number),n=new Date();S.calOff=(y-n.getFullYear())*12+(m-1-n.getMonth());S.calSel=v;S.sheet='cal';S._calNew=true;S._keep=true;break;}
