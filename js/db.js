@@ -138,7 +138,7 @@ window.DB = (() => {
     const prevRole = s.role;
     if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
     if (me && s.obDone && prevRole && prevRole !== s.role && (prevRole === 'carer') !== (s.role === 'carer')) {
-      s.screen = null; s.tab = 'home'; s.from = null; s.famEdit = false; s.fe = null;
+      s.screen = s.role === 'carer' ? null : 'child'; s.tab = 'home'; s.ktab = 'home'; s.from = null; s.famEdit = false; s.fe = null;
       setTimeout(() => { const L = ROLE_LABEL[s.role] || '가족', j = (L.charCodeAt(L.length - 1) - 0xAC00) % 28; toast(s.role === 'carer' ? '이제 주 간병인이에요. 오늘 기분과 도와주세요를 보낼 수 있어요' : `이제 ${L}${j === 0 || j === 8 ? '로' : '으로'} 함께해요`); }, 0);
     }
 
@@ -201,8 +201,10 @@ window.DB = (() => {
     { const carer = s.role === 'carer';
       s.minds = (snap.minds || []).map(r => ({ id: r.id, d: r.day, v: (carer || r.share) ? Number(r.v) : null, at: Date.parse(r.created_at), note: r.note || '', share: !!r.share }));
       if (carer) { const tm = s.minds.find(m => m.d === today); if (tm) s.mindShare = tm.share; } }
-    // 특이사항(0024): 최근 것이 앞. 쓴 사람 이름은 구성원 목록에서(나간 사람이면 '가족')
-    s.notes = (snap.notes || []).map(r => ({ id: r.id, who: nameOf(r.member_id) || '가족', text: r.body, at: Date.parse(r.created_at), mine: r.member_id === s.memberId }));
+    // 간병일지(v3 diary {d, by, text, at}): care_notes 한 사람 하루 한 편. 쓰는 중(diaryEdit)에는 덮어쓰지 않는다
+    if (!s.diaryEdit) s.diary = (snap.notes || []).map(r => ({ id: r.id, d: r.day, by: nameOf(r.member_id) || '가족', text: r.body, at: Date.parse(r.updated_at || r.created_at), mine: r.member_id === s.memberId }));
+    // 엄마(주 간병인) 화면 글자 크기 — 가족방 공유(rooms.big, 0025). 가족 자기 글자 크기(kidBig)는 이 폰에만
+    s.big = !!snap.room.big;
     // 돌봄 카드: 서버 행이 있으면 그걸로. 고치는 중(cardEdit)에는 덮어쓰지 않는다 (입력 중인 내용이 날아가지 않게)
     if (snap.card && !s.cardEdit) s.card = cardIn(snap.card, nameOf(snap.card.updated_by));
     // 오늘 기분 + 보낸 소식 (moods ∪ sos)
@@ -246,7 +248,7 @@ window.DB = (() => {
       sb().from('cheers').select('id, from_member, body, read_at, created_at').eq('room_id', room).order('created_at', { ascending: false }).limit(30),
       sb().from('rest_requests').select('*').eq('room_id', room).gte('date', isoDay(0)).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
-      sb().from('care_notes').select('id, member_id, body, created_at').eq('room_id', room).order('created_at', { ascending: false }).limit(60),   // 특이사항(0024)
+      sb().from('care_notes').select('id, member_id, body, day, created_at, updated_at').eq('room_id', room).gte('day', isoDay(-60)).order('day').limit(200),   // 간병일지(0024·0025, 최근 60일)
     ]);
     const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
@@ -402,17 +404,23 @@ window.DB = (() => {
     if (error) { warn('saveMind', error); return false; }
     return true;
   }
-  async function addNote(text) {            // 특이사항 한 건(주 간병인·가족). 푸시 없음, 실시간으로만 퍼진다
-    const s = S(); if (!sb() || !s.room) return null;
-    const { data, error } = await sb().from('care_notes').insert({ room_id: s.room, member_id: s.memberId, body: text }).select('id, created_at').single();
-    if (error) { warn('addNote', error); return null; }
+  async function saveDiary(rec) {           // 오늘 내 간병일지 한 편: 있으면 고치고 없으면 새로(room·member·day 유니크). 푸시 없음, 실시간만
+    const s = S(); if (!sb() || !s.room || !rec) return null;
+    const { data, error } = await sb().from('care_notes').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, body: rec.text, updated_at: new Date().toISOString() }, { onConflict: 'room_id,member_id,day' }).select('id').single();
+    if (error) { warn('saveDiary', error); return null; }
     return data;
   }
-  async function deleteNote(id) {           // 본인 글만(RLS)
+  async function setBig(on) {               // 엄마 화면 글자 크기(주 간병인·가족, rooms_update)
     const s = S(); if (!sb() || !s.room) return false;
-    const { error } = await sb().from('care_notes').delete().eq('id', id);
-    if (error) { warn('deleteNote', error); return false; }
+    const { error } = await sb().from('rooms').update({ big: !!on }).eq('id', s.room);
+    if (error) { warn('setBig', error); return false; }
     return true;
+  }
+  async function mindTell() {               // 가족에게 요즘 마음 말하기(주 간병인, 하루 한 번 푸시)
+    const s = S(); if (!sb() || !s.room) return false;
+    const { data, error } = await sb().rpc('mind_tell', { p_room: s.room });
+    if (error) { warn('mindTell', error); return false; }
+    return data === true;
   }
   async function markCheersRead() {         // 주 간병인이 가족 탭을 열면 안 읽은 안부를 읽음으로
     const s = S(); if (!sb() || !s.room) return false;
@@ -620,7 +628,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, saveMind, addNote, deleteNote, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, saveMind, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();
