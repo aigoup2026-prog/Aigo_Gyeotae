@@ -45,6 +45,8 @@ function recipients(event: string, members: Member[], record: Record<string, unk
       return others;
     case "minds.insert":    // 마음 날씨 한 마디를 가족과 나눔(share=true) → 주 간병인 빼고 전원 (R2, 2026-11-14)
       return others;
+    case "mind.tell":       // v3 '가족에게 요즘 마음 말하기'(주 간병인, 하루 한 번) → 가족 전원 (2026-11-14)
+      return others;
     case "daily.expiry":    // 일일 도우미 기간 알림(cron, 2026-11-10): 본인 + 주 간병인·주 관리자
       return members.filter((m) => alive(m) && (m.id === record.id || m.role === "primary" || m.role === "admin"));
     default:
@@ -109,6 +111,8 @@ function message(event: string, members: Member[], record: Record<string, unknow
       const t = String(record.note ?? ""); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
       return { title: `${carer} 오늘 마음 날씨 · ${word}`, body: short ? `“${short}”` : "오늘 마음 날씨를 남겼어요.", url: "/", tag: `mind:${record.day}` };
     }
+    case "mind.tell":
+      return { title: `${carer} 소식`, body: "요즘 마음이 힘들다고 하셨어요. 안부 전화나 한 마디를 남겨 주세요.", url: "/", tag: `mindtell:${record.day}` };
     case "daily.expiry": {  // 일일 도우미 기간: 하루 전(전날 18:00)·1시간 전. 본인과 관리자가 같은 문구를 받는다
       const soon = record.step === "h1" ? "1시간 뒤에 끝나요" : "내일 끝나요";
       return { title: `함께하는 기간이 ${soon}`, body: `${record.name} 님은 ${record.until}까지 함께해요. 계속 함께하려면 주 간병인·주 관리자가 새 초대를 보내 주세요.`, url: "/", tag: `daily:${record.id}:${record.step}` };

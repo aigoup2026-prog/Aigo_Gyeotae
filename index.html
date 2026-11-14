@@ -542,18 +542,6 @@ nav button.on{color:var(--accent);font-weight:700}
 #app.bigtext .scroll{zoom:1.14}
 /* 달력 */
 .cal-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-/* 돌봄 카드 특이사항(E안, 2026-11-14): 기본은 최근 1건(날짜 블록 줄), 이력 보기를 누르면 같은 자리에서 세로 타임라인 */
-.n-head{display:flex;justify-content:space-between;align-items:center}.n-head b{font-size:17px}.n-head .r{display:flex;gap:4px;align-items:center}
-.n-meta{font-size:13.5px;color:var(--faint);font-weight:700}.n-meta b{color:var(--ink2)}
-.n-txt{font-size:17px;line-height:1.55;color:var(--ink);word-break:keep-all;white-space:pre-wrap}
-.n-row{display:flex;gap:12px;align-items:flex-start;background:#FFF7E8;border-radius:14px;padding:11px 13px;text-align:left;width:100%}
-.n-row .d{width:46px;text-align:center;font-size:12px;font-weight:800;color:#9A6A12;flex:none}.n-row .d b{display:block;font-size:21px;color:var(--ink);line-height:1.1}
-.n-row .n-txt{font-size:16px}.n-row small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
-.n-hist{display:flex;flex-direction:column;margin-top:2px}
-.n-item{position:relative;padding:10px 0 12px 18px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:4px}
-.n-item::before{content:'';position:absolute;left:-6px;top:16px;width:10px;height:10px;border-radius:50%;background:#CFC8BB;box-shadow:0 0 0 2px #fff}.n-item:first-child::before{background:var(--accent)}
-.n-item .n-txt{font-size:15.5px}.n-item .n-del{align-self:flex-start;font-size:13px;color:var(--faint);text-decoration:underline;text-underline-offset:3px;padding:2px 0}
-.n-add{display:flex;flex-direction:column;gap:8px}.n-add .edit-btns{display:flex;gap:8px}.n-add .edit-btns .btn{min-height:46px;font-size:16px}
 .cal-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--accent);flex:none}
 .cal-btn svg{width:18px;height:18px}
 .sheet.cal{max-height:90%;gap:12px;padding-top:18px;animation:none}.sheet.cal.sin{animation:up .3s ease}
@@ -2857,7 +2845,8 @@ document.addEventListener('click',e=>{
     case 'diary-edit':S.diaryEdit=true;S.diaryDraft=null;S._keep=true;break;
     case 'diary-cancel':S.diaryEdit=false;S.diaryDraft=null;S._keep=true;break;
     case 'diary-save':{const ta=document.getElementById('diaryIn'),t=(ta?ta.value:'').trim();if(!t){toast('한 줄만 적어도 돼요');S._keep=true;break;}
-      const me=whoAmI(),old=diaryToday();if(old){old.text=t;old.at=Date.now();}else S.diary.push({d:isoDay(0),by:me,text:t,at:Date.now()});
+      const me=whoAmI(),old=diaryToday();if(old){old.text=t;old.at=Date.now();}else S.diary.push({d:isoDay(0),by:me,text:t,at:Date.now(),mine:true});
+      if(!DEMO){const rec=diaryToday();DB.saveDiary(rec).then(r=>{if(r){rec.id=r.id;}else{toast('일지를 서버에 저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});} /* 간병일지 → care_notes(0025) */
       S.diaryEdit=false;S.diaryDraft=null;S._keep=true;S._diarySaved=true;toast(noFam()?'오늘 일지를 남겼어요':'오늘 일지를 남겼어요');break;}
     case 'ktab':S.ktab=v;S.kidEdit=false;if(S._prevK!==v)S._tabChanged=true;S._prevK=v;S.adding=false;S.compose=false;S.slotAdding=false;S.diaryOpen=false;S.savePop=null;break;
     case 'kid-edit':S.kidEdit=!S.kidEdit;S.doneOpen=S.kidEdit||S.doneOpen;S._keep=true;break;
@@ -3017,7 +3006,7 @@ document.addEventListener('click',e=>{
     case 'rest-apply-x':break;
     case 'share-open':S.sheet='share';S._keep=true;break;
     case 'me-open':S.sheet='me';S._keep=true;break;
-    case 'me-big':S.big=!S.big;S._keep=true;toast(S.big?'글자를 크게 했어요':'보통 크기로 돌렸어요');break;
+    case 'me-big':S.big=!S.big;S._keep=true;if(!DEMO)DB.setBig(S.big);toast(S.big?'글자를 크게 했어요':'보통 크기로 돌렸어요');break;
     case 'me-photo':S._keep=true;toast('프로필 사진은 곧 바꿀 수 있어요');break;
     case 'week-open':S.sheet='week';S._keep=true;break;
     case 'mind-note-voice':if(S.mindPop)S.mindPop='note';else S.mindNote=true;S.mindNoteDraft=null;S._keep=true;
@@ -3030,7 +3019,8 @@ document.addEventListener('click',e=>{
       if(!DEMO&&todayMind())DB.saveMind(todayMind(),S.mindShare).then(ok=>{if(!ok)toast('한 마디를 저장하지 못했어요. 인터넷을 확인해 주세요');}); /* share=true 면 트리거가 가족에게 푸시 */
       const wasPop=!!S.mindPop;S.mindPop=null;S.mindNote=false;S.mindNoteDraft=null;S._keep=true;if(wasPop)setTimeout(()=>{if(maybeRestPop())render();},1400);toast(t?(S.mindShare&&!noFam()?'한 마디를 남겼어요':'오늘 한 마디를 남겼어요'):wasPop?'오늘 마음 날씨를 남겼어요':'한 마디를 지웠어요');break;}
     case 'mind-tell':S._keep=true;if(noFam()){toast('가족을 초대하면 전할 수 있어요');break;}
-      /* TODO(Supabase): 가족에게 "엄마가 요즘 힘들다고 하셨어요" 알림 보내기 */
+      /* 실사용: 서버 함수 mind_tell → 가족 전원 푸시(하루 한 번). 받았다고 답한 뒤에만 '전했어요' */
+      if(!DEMO){DB.mindTell().then(ok=>{toast(ok?`${famList()}에게 요즘 힘들다고 전했어요`:'전하지 못했어요. 인터넷을 확인해 주세요');render();});break;}
       toast(`${famList()}에게 요즘 힘들다고 전했어요`);
       if(DEMO)setTimeout(()=>{receiveCheer('찬우','엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('찬우가 안부를 보냈어요','family');render();},2600);break;
     case 'mind-share':S.mindShare=!S.mindShare;S._keep=true;if(!DEMO&&todayMind())DB.saveMind(todayMind(),S.mindShare);toast(S.mindShare?'이제 가족도 내 마음 날씨를 볼 수 있어요':'이제 마음 날씨는 나만 봐요');break;
@@ -3045,7 +3035,7 @@ document.addEventListener('click',e=>{
     case 'kid-momset':S.sheet='momset';S._keep=true;break;
     /* TODO(Supabase): 엄마 화면 설정은 가족방에 저장해 엄마 폰에 반영하세요 */
     case 'kid-big':S.kidBig=v==='1';S._keep=true;break;
-    case 'mom-big':S.big=v==='1';S._keep=true;break;
+    case 'mom-big':S.big=v==='1';S._keep=true;if(!DEMO)DB.setBig(S.big).then(ok=>{if(!ok){toast('글자 크기를 저장하지 못했어요');DB.reload();}});break;
     case 'mom-ask':S.askMind=v==='1';S._keep=true;break;
     case 'demo-reset':clearProfile();setFam(FAM_DEMO);S=example();startSplash();return;
     case 'ob-next':{const st=S.ob;stopVoice();
