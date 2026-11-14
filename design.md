@@ -53,6 +53,7 @@
 | `care_card` | meds jsonb, routine, when_anxious, likes, avoid, contacts jsonb, updated_by, updated_at | card | room당 1행. 모양(2-4): meds = `{items:[[약,시간]], note:'보관 위치'}`, routine = `[[시간,할 일]]` JSON 문자열, contacts = `[[이름,번호]]` |
 | `care_card_links` | code, expires_at, created_by | cardShare | 읽기 전용 공유. RLS 예외 |
 | `calendar_feeds` | code(24자), created_by, revoked_at, last_fetched_at, fetch_count | S.calFeed | 캘린더 구독 주소(밀어내기, 2026-11-06). 가족방당 유효 1개. 코드 테이블 취급(정책 없음, Edge만) |
+| `care_notes` | member_id, body(≤500), created_at | S.notes(id, who, text, at, mine) | 특이사항(0024, 2026-11-14). 가족방 전원 select, can_edit insert, 본인 delete. 최근 60건 읽음. realtime 채널 포함, 푸시 없음 |
 | `cheers` | body, from_member, read_at | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
 | `rest_requests` | date, kind, steps_done jsonb (4단계·완료자), org_memo, assignee | rest, restReq | |
 | `push_subscriptions` | member_id, endpoint, p256dh, auth, user_agent, dead_at | (새로) | endpoint 유니크(기기당 1행). 폰이 방에서 빠질 때(처음부터 다시 시작·가족방 옮기기) 그 구성원의 행을 지운다 — 남기면 같은 폰이 다음 방에서 저장할 때 endpoint 충돌이 옛 방 행 수정이 되어 RLS에 막힌다(2026-11-10). 다음 방에서 앱을 열면 Push.sync가 다시 저장. 2026-11-10: 앱이 앞으로 올 때(visibilitychange·pageshow)마다 Push.resync — 5분에 한 번, 직전 실패면 바로. 가족 화면 '알림' 줄의 끄기는 폰 구독 해제 + 이 구성원 행 삭제(`removePushSubscriptions`), 켜기는 Push.enable. 직접 끈 폰(`S.pushOff`, 폰 저장)은 묻지도 되살리지도 않는다 |

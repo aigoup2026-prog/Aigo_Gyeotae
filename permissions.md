@@ -33,6 +33,7 @@
 | 부탁 맡았어요 | 고치기 | X/O | RLS + ask_status 조건 | |
 | 이번 주 당번 | 만들기·지우기·맡기·다녀왔어요 | O/O | RLS slots, 함수 claim_slot | |
 | 돌봄 카드 | 고치기·저장(이미지)·링크 발급 | O/O | RLS care_card, Edge card-share | 저장은 폰 안에서 그림 |
+| 특이사항(돌봄 카드) | 보기·적기 | O/O | RLS care_notes(select 전원, insert can_edit) | 지우기는 본인 글만(delete 정책). 알림 없음, 실시간만 (0024, 2026-11-14) |
 | 안부 | 보내기 | X/O | RLS cheers_insert | 가족 탭 "보낸 안부"(가족) / "받은 안부"(주 간병인) |
 | 쉼 신청 단계 | 올리기·맡기 | O/O | 함수 rest_set_step | 가족은 "대신 신청하기" |
 | 캘린더 구독 주소 | 발급·끄기 | O/O | Edge calendar-feed | |

@@ -65,6 +65,7 @@
 - 푸시 경로: DB 트리거 → `notify_push(event, room, record)` → pg_net(Vault 비밀) → send-push → notification_log(결과: sent / no_subscription / duplicate / failed:코드). 진단은 `notification_log`와 `net._http_response`로 한다(Edge 로그는 MCP 권한 없음, 대시보드에서만).
 - cron(UTC): sos-no-response(1분), task-alarm(*/5), no-news-first(*/5), no-news-second(0 5=KST14), day-roll(0 15=KST0), cleanup(0 19=KST4, 90일 로그·dead 구독·만료 코드·cron 기록 7일), daily-expiry(*/5). "오늘"은 `(now() at time zone 'Asia/Seoul')::date`.
 - Realtime: 테이블마다 채널 하나(한 채널에 여러 바인딩 묶으면 이벤트가 안 온다). 토큰 갱신 시 `realtime.setAuth`. minds 도 채널에 포함.
+- 특이사항(2026-11-14): `care_notes`(room_id, member_id, body≤500, created_at; select 전원·insert can_edit·delete 본인; realtime, 푸시 없음). 화면은 돌봄 카드 맨 위 `vNotes()`(E안). 돌봄일기 자리의 첫 형태 — 사용자가 "돌봄일기"를 다시 설명하면 여기에 붙인다.
 - R2 추가: `minds`(room_id, member_id, day, v 0~1, note, share; unique(room_id, day), primary 만 insert/update) → 화면은 `minds_shared` 뷰(security_invoker, share=false 한 마디 가림)로만 읽는다. 트리거 `minds_push` → 'minds.insert'(share+note 때만) → 가족 전원. `push_no_news` 는 오늘 minds 없음 기준. invites.role 체크에 admin.
 
 ## 6. 작업 도구와 방법 (검증된 것)

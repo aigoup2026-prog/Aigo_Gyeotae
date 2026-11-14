@@ -618,6 +618,18 @@ nav button.on{color:var(--accent);font-weight:700}
 #app.bigtext .scroll{zoom:1.1}
 /* 달력 */
 .cal-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* 돌봄 카드 특이사항(E안, 2026-11-14): 기본은 최근 1건(날짜 블록 줄), 이력 보기를 누르면 같은 자리에서 세로 타임라인 */
+.n-head{display:flex;justify-content:space-between;align-items:center}.n-head b{font-size:17px}.n-head .r{display:flex;gap:4px;align-items:center}
+.n-meta{font-size:13.5px;color:var(--faint);font-weight:700}.n-meta b{color:var(--ink2)}
+.n-txt{font-size:17px;line-height:1.55;color:var(--ink);word-break:keep-all;white-space:pre-wrap}
+.n-row{display:flex;gap:12px;align-items:flex-start;background:#FFF7E8;border-radius:14px;padding:11px 13px;text-align:left;width:100%}
+.n-row .d{width:46px;text-align:center;font-size:12px;font-weight:800;color:#9A6A12;flex:none}.n-row .d b{display:block;font-size:21px;color:var(--ink);line-height:1.1}
+.n-row .n-txt{font-size:16px}.n-row small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.n-hist{display:flex;flex-direction:column;margin-top:2px}
+.n-item{position:relative;padding:10px 0 12px 18px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.n-item::before{content:'';position:absolute;left:-6px;top:16px;width:10px;height:10px;border-radius:50%;background:#CFC8BB;box-shadow:0 0 0 2px #fff}.n-item:first-child::before{background:var(--accent)}
+.n-item .n-txt{font-size:15.5px}.n-item .n-del{align-self:flex-start;font-size:13px;color:var(--faint);text-decoration:underline;text-underline-offset:3px;padding:2px 0}
+.n-add{display:flex;flex-direction:column;gap:8px}.n-add .edit-btns{display:flex;gap:8px}.n-add .edit-btns .btn{min-height:46px;font-size:16px}
 .cal-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--accent);flex:none}
 .cal-btn svg{width:18px;height:18px}
 .sheet.cal{max-height:90%;gap:12px;padding-top:18px;animation:none}.sheet.cal.sin{animation:up .3s ease}
@@ -902,6 +914,7 @@ const example=()=>({
     {l:'순자 님 건강검진',s:'보건소 · 오전 9시',r:'',date:isoDay(9)},
     {l:'영수 님 치과 정기검진',s:'오후 2시',r:'',date:isoDay(16)}],
   rest:{kind:0,date:1,sent:false,asked:false},
+  notes:[{id:'n1',who:'순자',text:'점심 뒤 어지럽다고 하셔서 30분 누워 계셨어요. 저녁엔 괜찮아지셨어요.',at:Date.now()-5*3600e3,mine:true},{id:'n2',who:'지수',text:'병원에서 혈압약을 5mg에서 10mg으로 늘렸어요. 아침에 어지럼이 있는지 봐 주세요.',at:Date.now()-2*864e5},{id:'n3',who:'순자',text:'밤에 두 번 깨셨어요. 낮잠을 조금 줄여 볼게요.',at:Date.now()-5*864e5,mine:true},{id:'n4',who:'찬우',text:'주간보호센터 차량이 9시에서 9시 20분으로 바뀌었어요.',at:Date.now()-9*864e5}],
   card:{meds:[['혈압약 암로디핀','아침 8시 · 식후'],['치매약 아리셉트','밤 9시 · 자기 전']],medNote:'약은 냉장고 옆 흰 약통, 요일 칸에 나눠 뒀어요. 아리셉트는 꼭 자기 전에 드려야 해요.',
     routine:[['07:00','기상 · 세수 도와드리기'],['09:00','주간보호센터 차량 승차'],['16:00','귀가 · 간식'],['21:00','취침 · 화장실 한 번 꼭']],
     calm:'옛날 트로트를 틀어드리면 금방 편안해지세요. “집에 가야 한다”고 하시면 반박하지 말고 “차 한 잔 마시고 가요”라고 말씀드려요.',
@@ -935,7 +948,7 @@ const example=()=>({
 const blank=()=>Object.assign(example(),{
   screen:'onboard', me:'', pRel:'', pt:'', needs:[], grade:'', invite:{}, done:{},
   tasks:[], slots:[], cheers:[], news:[], minds:[], mindShare:false, askMind:false,
-  card:{meds:[],medNote:'',routine:[],calm:'',like:'',avoid:'',contacts:[],edited:null},
+  card:{meds:[],medNote:'',routine:[],calm:'',like:'',avoid:'',contacts:[],edited:null}, notes:[],
   mePhone:'', consent:{req:false,push:false}, viewer:'', role:'carer', obDone:false, restUsed:0
 });
 let S=example();
@@ -1480,12 +1493,25 @@ function cardSec(key,title,view,edit,h=19){
     ${on?`${edit}<div class="edit-btns"><button class="btn line" data-act="card-cancel">취소</button><button class="btn primary" data-act="card-save" data-v="${key}">저장</button></div>`:view}</div>`;
 }
 const pairEdit=(key,rows,ph)=>`<div class="pairs" data-key="${key}">${rows.map(([a,b])=>`<div class="pair"><input class="ed" value="${esc(a)}" placeholder="${ph[0]}"><input class="ed" value="${esc(b)}" placeholder="${ph[1]}"></div>`).join('')}</div><button class="add-row" data-act="card-row" data-v="${key}">+ 한 줄 추가</button>`;
+/* 특이사항(E안): 가족이 같이 보는 시간순 메모. 기본은 최근 1건, '이력 보기'로 전체(타임라인). 연필 = 적기 */
+const noteWhen=at=>{const d=new Date(at);return `${d.getMonth()+1}/${d.getDate()} (${KD[d.getDay()]}) ${timeLabel(`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`)}`;};
+function vNotes(){
+  const ns=S.notes||[],n0=ns[0],open=!!S.notesOpen&&ns.length>1;
+  const row=n=>{const d=new Date(n.at);return `<div class="n-row"><span class="d">${KD[d.getDay()]}<b>${d.getDate()}</b></span><span><span class="n-txt">${esc(n.text)}</span><small>${esc(n.who)} · ${noteWhen(n.at)}</small></span></div>`;};
+  const add=S.noteAdd?`<div class="n-add"><textarea class="ed cheer-ta" id="noteIn" rows="3" placeholder="예: 오늘 점심 뒤 어지러워하셨어요">${esc(S.noteDraft||'')}</textarea>${voiceBtn('noteIn','말로 남기기')}
+      <div class="edit-btns"><button class="btn line" data-act="note-cancel">취소</button><button class="btn primary" data-act="note-save">남기기</button></div></div>`:'';
+  const body=open?`<div class="n-hist">${ns.map(n=>`<div class="n-item"><div class="n-meta"><b>${noteWhen(n.at)}</b> · ${esc(n.who)}</div><div class="n-txt">${esc(n.text)}</div>${(DEMO||n.mine)?`<button class="n-del" data-act="note-del" data-v="${n.id}">지우기</button>`:''}</div>`).join('')}</div>`
+    :n0?row(n0):(S.noteAdd?'':'<div class="empty-note">아직 적은 특이사항이 없어요. 연필을 눌러 첫 기록을 남겨 보세요.</div>');
+  return `<div class="white" style="gap:10px"><div class="n-head"><b>특이사항</b><span class="r">${ns.length>1?`<button class="cal-btn" data-act="notes-toggle">${open?'접기':`이력 보기 (${ns.length})`}</button>`:''}${canEdit()&&!S.noteAdd?`<button class="pencil" data-act="note-add" aria-label="특이사항 적기">${ICON.pencil}</button>`:''}</span></div>
+    ${add}${body}
+    ${!open&&n0&&!S.noteAdd?'<span class="small">가족이 같이 보는 메모예요. 병원·약·컨디션 변화를 적어 두세요.</span>':''}</div>`;}
 function vCard(){
   const msg={family:`${famList()}에게 최신 돌봄 카드를 보냈어요.`};
   const EN='<div class="empty-note">아직 비어 있어요. 연필을 눌러 적어 주세요.</div>';
   const C=S.card;
   return `<div class="scroll">
     <div class="head"><button class="back" ${S.from==='child'?'data-act="open-child"':'data-act="tab" data-v="home"'} aria-label="뒤로">${ICON.back}</button><div><h1 style="font-size:24px">${esc(S.pt)} 님 돌봄 카드</h1><span class="small">${C.edited||(DEMO?'순자 님이 쓰고 찬우 님이 3일 전 수정':'가족 모두가 같이 보고 고칠 수 있어요')}</span></div></div>
+    ${vNotes()}
     <div class="paper">${cardSec('meds','꼭 드려야 할 약',
       (C.meds.length?C.meds.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''),
       pairEdit('meds',C.meds,['약 이름','시간'])+`<textarea class="ed" id="ed-medNote" rows="2" placeholder="약 보관 위치 등">${esc(C.medNote)}</textarea>`)}
@@ -2069,6 +2095,17 @@ document.addEventListener('click',e=>{
       S._keep=true;toast('가족에게 부탁했어요. 가족 할 일에 올라갔어요');break;}
     case 'share':S._keep=true;busy(v==='family'?'가족에게 보내는 중이에요':'링크를 만드는 중이에요',()=>{S.shared=v;S._keep=true;});return;
     case 'card-edit':S.cardEdit=v;S._keep=true;break;
+    /* 특이사항 */
+    case 'notes-toggle':S.notesOpen=!S.notesOpen;S._keep=true;break;
+    case 'note-add':S.noteAdd=true;S.noteDraft='';S._keep=true;setTimeout(()=>document.getElementById('noteIn')?.focus(),80);break;
+    case 'note-cancel':stopVoice();S.noteAdd=false;S.noteDraft='';S._keep=true;break;
+    case 'note-save':{const t=((document.getElementById('noteIn')||{}).value||'').trim();if(!t){toast('특이사항을 적어 주세요');S._keep=true;break;}if(t.length>500){toast('500자까지 적을 수 있어요');S._keep=true;break;}
+      stopVoice();S._keep=true;
+      /* 실사용: 서버에 남긴 뒤에만 '남겼어요'. 가족 폰에는 실시간으로 */
+      if(!DEMO){S._busy='특이사항을 남기는 중이에요';render();DB.addNote(t).then(r=>{S._busy=null;if(r){S.notes.unshift({id:r.id,who:S.role==='carer'?S.me:S.viewer,text:t,at:Date.parse(r.created_at),mine:true});S.noteAdd=false;S.noteDraft='';toast('특이사항을 남겼어요. 가족도 바로 봐요');}else toast('남기지 못했어요. 인터넷을 확인해 주세요');render();});return;}
+      S.notes.unshift({id:'n'+Date.now(),who:S.role==='carer'?S.me:S.viewer,text:t,at:Date.now(),mine:true});S.noteAdd=false;S.noteDraft='';toast('특이사항을 남겼어요');break;}
+    case 'note-del':{const n=S.notes.find(x=>x.id===v);if(!n)break;S.notes=S.notes.filter(x=>x.id!==v);if(S.notes.length<2)S.notesOpen=false;S._keep=true;
+      if(!DEMO)DB.deleteNote(v).then(ok=>{if(!ok){toast('지우지 못했어요');DB.reload();}});toast('특이사항을 지웠어요');break;}
     case 'card-cancel':S.cardEdit=null;S._keep=true;break;
     case 'card-row':{saveDraft(v);S.card[v].push(['','']);S._keep=true;break;}
     case 'card-save':{saveDraft(v);const C=S.card;
@@ -2337,7 +2374,7 @@ function startSplash(){S.screen='splash';S.ob=0;S.obGuideOnly=false;render();set
    TODO(Supabase): Store.load / Store.save를 가족방(room_state) 불러오기·저장으로 바꾸고,
    실시간 구독으로 다른 가족의 변경을 받으면 S를 갱신한 뒤 render()를 불러 주세요. 화면 코드는 바꿀 필요가 없어요. */
 const PKEY='gyeote_profile_v1';
-const KEEP=['minds','mindShare','askMind','big','alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','memberId','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy','sosHidden','pushOff'];
+const KEEP=['notes','minds','mindShare','askMind','big','alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','memberId','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy','sosHidden','pushOff'];
 const Store={
   key:'gyeote_live_v1',
   load(){try{return JSON.parse(localStorage.getItem(this.key)||'null');}catch(_){return null;}},
