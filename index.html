@@ -1355,6 +1355,15 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 /* 2026-11-14(B안): iOS 26 홈 화면 앱은 상태 표시줄 아래에 흐림 막을 덮어요. 첫 줄(인사말)이 그 막에 걸리지 않게 홈 화면 앱에서만 위 여백을 더 둬요. 사파리·안드로이드 브라우저는 그대로 */
 @media (display-mode: standalone){body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!important}}
 html.pwa body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!important}
+/* 2026-11-14 도형 정렬 다듬기(사용자 캡처): 화면 디자인은 v3 그대로, 어긋난 위치만 */
+/* 1) 달력 날짜 칸: 숫자 동그라미를 칸 가운데로, 일정 점은 칸 아래에 따로 (오늘·고른 날 네모 안에서 동그라미가 위로 쏠리던 것) */
+.cd{position:relative;justify-content:center!important;padding-top:0!important}
+.cd .cdots{position:absolute;left:0;right:0;bottom:3px;justify-content:center}
+/* 2) '다 한 일' 접기 화살표: 글자(⌄)가 아래로 처지던 것 → 가운데 맞춘 꺾쇠 */
+.t3-fold .chev{font-size:0;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.t3-fold .chev.up{transform:translateY(2px) rotate(225deg)}
+/* 3) 엄마 마음 막대: 값이 작으면 채운 부분이 반쪽 원처럼 찌그러지던 것 → 최소 높이를 막대 폭만큼 */
+.pills3 .pt i:not([style^="height:0%"]){min-height:44px}
 </style>
 </head>
 <body>
