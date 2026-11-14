@@ -131,6 +131,7 @@
 - [ ] R2-9 실기기 확인: 안드로이드 앨범 저장(다운로드 폴더), 아이폰 공유 창 '이미지 저장', 가족 4탭 아이폰 표시, 한 마디 공유 푸시 수신
 - [ ] R2-10 마음 날씨 '보여 주기' 끔 → 가족 화면 숨김, 한 마디 공유 푸시(notification_log minds.insert) 확인
 - [ ] 추후: 돌봄일기를 돌봄 카드 쪽에 작게(사용자 설명 대기)
+- [ ] 보류(2026-11-14 "일단 기억만"): 디자인 레퍼런스 시안 4장(간병천국 A·B, 효도폰 A·B, docs/design-ref/out) — 사용자가 고르기 전에는 토큰·화면 안 바꿈
 
 ## 개편 R1 메인·쉼 (R2로 보류) (2026-11-10~11 결정, redesign.md 기준) [P1, 파일럿 전]
 - [ ] R1-1 0022 마이그레이션: tasks.kind/slot/paused, diaries·diary_reads, RLS(permissions.md 줄 추가 후), diary 푸시 트리거, 무소식 cron 기준을 일기로, sos-no-response cron 중지
