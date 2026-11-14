@@ -1237,35 +1237,15 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 /* ═══ 쉼 v5: 한 번 그린 장면 + 변수만 바뀌는 날씨 (부드럽게, 끊김 없이) ═══ */
 .wxs{position:absolute;inset:0;z-index:0;overflow:hidden;background:var(--wbg);transition:background-color .7s cubic-bezier(.22,1,.36,1)}
 .wxs i,.wxs b,.wxs span,.wxs>div{position:absolute;display:block}
-.wx-glow{width:420px;height:420px;left:-140px;bottom:-120px;border-radius:50%;background:radial-gradient(circle,var(--wgl) 0%,transparent 68%);opacity:.75;animation:glowA 16s ease-in-out infinite alternate;transition:background .8s}
-.wx-glow.b{left:auto;right:-160px;bottom:auto;top:30%;width:360px;height:360px;opacity:.45;animation:glowB 19s ease-in-out infinite alternate}
 @keyframes glowA{to{transform:translate(60px,-90px) scale(1.15)}}@keyframes glowB{to{transform:translate(-50px,70px) scale(.9)}}
 /* 해 */
-.wx-sunL{right:-120px;top:-130px;width:340px;height:340px;opacity:var(--sun);transform:scale(calc(.82 + var(--sun)*.18));transform-origin:70% 30%;transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
-.wx-sunL .disc{inset:40px;border-radius:50%;background:radial-gradient(circle at 38% 62%,#FFE9A6 0%,#F7C94E 46%,#EFB12F 100%);box-shadow:0 0 60px rgba(255,214,107,.55),inset -14px 18px 30px rgba(255,255,255,.35)}
-.wx-sunL .halo{inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,140,.55) 30%,transparent 65%);animation:halo 5s ease-in-out infinite}
-.wx-sunL .rays{inset:-70px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,236,170,.5) 0deg 4deg,transparent 4deg 22.5deg);-webkit-mask:radial-gradient(circle,transparent 46%,#000 50%,#000 64%,transparent 70%);mask:radial-gradient(circle,transparent 46%,#000 50%,#000 64%,transparent 70%);animation:spin 60s linear infinite}
 @keyframes halo{50%{transform:scale(1.07);opacity:.75}}@keyframes spin{to{transform:rotate(360deg)}}
 /* 구름 */
-.wx-clL{inset:0;opacity:var(--cl);transition:opacity .7s cubic-bezier(.22,1,.36,1)}
-.wx-clL .c svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 18px rgba(40,60,70,.12))}
-.wx-clL .c1{right:-70px;top:-26px;width:330px;height:180px;animation:drift1 18s ease-in-out infinite alternate}
-.wx-clL .c2{left:-60px;top:46%;width:200px;height:110px;opacity:.7;animation:drift2 24s ease-in-out infinite alternate}
-.wx-clL .c3{right:-40px;top:68%;width:150px;height:82px;opacity:.55;animation:drift1 21s ease-in-out infinite alternate-reverse}
-.wx-clL .c4{left:30%;top:20%;width:110px;height:60px;opacity:.35;animation:drift2 30s ease-in-out infinite alternate}
 @keyframes drift1{to{transform:translateX(-34px)}}@keyframes drift2{to{transform:translateX(40px)}}
 /* 비 */
-.wx-rainL{inset:0;opacity:var(--rain);transition:opacity .7s cubic-bezier(.22,1,.36,1)}
-.wx-rainL .r1,.wx-rainL .r2{inset:-200px -100px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='140'%3E%3Cg stroke='%23C9DAF3' stroke-linecap='round'%3E%3Cpath d='M20 0l-6 26' stroke-width='2' stroke-opacity='.55'/%3E%3Cpath d='M64 40l-5 22' stroke-width='1.6' stroke-opacity='.4'/%3E%3Cpath d='M40 86l-7 30' stroke-width='2.2' stroke-opacity='.5'/%3E%3Cpath d='M82 104l-4 18' stroke-width='1.4' stroke-opacity='.35'/%3E%3C/g%3E%3C/svg%3E");animation:rainA .75s linear infinite}
-.wx-rainL .r2{background-size:130px 200px;opacity:.6;animation:rainB 1.25s linear infinite}
 @keyframes rainA{to{background-position:-30px 140px}}@keyframes rainB{to{background-position:-44px 200px}}
-.wx-rainL .drop{border-radius:50%;background:rgba(190,204,224,.75);box-shadow:inset -4px 6px 10px rgba(255,255,255,.25);animation:bob 5s ease-in-out infinite}
-.wx-rainL .d0{right:40px;top:22px;width:96px;height:96px}.wx-rainL .d1{right:170px;top:82px;width:56px;height:56px;animation-delay:-1s}
-.wx-rainL .d2{right:-12px;top:128px;width:78px;height:78px;animation-delay:-2s}.wx-rainL .d3{right:96px;top:170px;width:42px;height:42px;animation-delay:-3s}
-.wx-rainL .d4{right:22px;top:240px;width:50px;height:50px;animation-delay:-.5s}.wx-rainL .d5{left:24px;top:70%;width:46px;height:46px;opacity:.5;animation-delay:-2.5s}.wx-rainL .d6{left:52%;top:84%;width:30px;height:30px;opacity:.45;animation-delay:-1.5s}
 @keyframes bob{50%{transform:translateY(8px) scale(.95)}}
 /* 고운 결 (요즘 느낌) */
-.wx-grain{inset:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* 글자: 장면 위에서 부드럽게 색 전환 */
 .wx4{color:#1B2422;transition:color .6s}
 #app.wx-dk .wx4{color:#fff}
@@ -1278,9 +1258,6 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 .wx4{padding-bottom:20px!important}
 @media (max-height:760px),(max-width:374px){.w4-lab{margin-top:64px!important}.w4-huge{font-size:100px!important}.w4-row{min-height:44px}}
 @media (prefers-reduced-motion:reduce){.wxs *{animation:none!important}}
-.wx-sunL{right:-120px!important;top:-140px!important;width:330px!important;height:330px!important;transform-origin:100% 0!important}
-.wx-sunL .rays{inset:-34px!important;opacity:.55;-webkit-mask:none!important;mask:none!important;background:repeating-conic-gradient(from 3deg,rgba(255,236,170,.55) 0deg 3deg,transparent 3deg 18deg)!important}
-.wx-sunL .halo{inset:-60px!important}
 
 /* ═══ 돌봄 나눔 도넛 ═══ */
 .donut3{gap:12px!important;padding:18px!important}
@@ -1339,9 +1316,57 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 @media (prefers-reduced-motion:reduce){.ring12 .rg-fill{animation:none}}
 
 /* 비: 동그라미가 좌우로 천천히 오가요 (빗줄기 없이 깔끔하게) */
-.wx-rainL .drop{animation:sway 7s ease-in-out infinite alternate!important}
-.wx-rainL .d1{animation-duration:9s!important}.wx-rainL .d2{animation-duration:8s!important}.wx-rainL .d3{animation-duration:6s!important}.wx-rainL .d4{animation-duration:10s!important}.wx-rainL .d5{animation-duration:8.5s!important}.wx-rainL .d6{animation-duration:7.5s!important}
 @keyframes sway{0%{transform:translate(-12px,4px)}100%{transform:translate(14px,-6px)}}
+
+/* ═══ 쉼 v6: 종이 오림 날씨 (단색 도형 · 변수만 바뀌어 끊김 없음) ═══ */
+.wxs{--sunk:clamp(0,calc((var(--v) - .5)/.35),1)}
+.wxs .wb-lay{inset:0}
+.wxs svg{display:block}
+.wb-paper{filter:drop-shadow(0 7px 0 rgba(0,0,0,.07)) drop-shadow(0 12px 16px rgba(20,40,60,.12))}
+/* 해: 단계마다 겹이 하나씩 늘어나요 */
+.wb-sun{right:-190px;top:-200px;width:460px;height:460px;transform:scale(calc((.7 + var(--sunk)*.3)*.82));opacity:clamp(0,calc((var(--v) - .4)*14),1);transition:transform .5s var(--ease)}
+.wxs .wb-sun>i{--k:clamp(0,calc((var(--v) - var(--t))*7),1);left:50%;top:50%;border-radius:50%;width:calc(var(--d)*var(--k));height:calc(var(--d)*var(--k));margin:calc(var(--d)*var(--k)/-2) 0 0 calc(var(--d)*var(--k)/-2);background:var(--c);animation:wbRing 1.2s var(--ease) backwards,wbBreathe 6s ease-in-out infinite}
+@keyframes wbRing{from{transform:scale(0)}}
+#app.still .wxs .wb-sun>i{animation:wbBreathe 6s ease-in-out infinite}
+@keyframes wbBreathe{50%{transform:scale(1.035)}}
+.wb-orbit{right:-190px;top:-200px;width:460px;height:460px;scale:.82;opacity:clamp(0,calc((var(--v) - .8)*6),1);animation:wbSpin 70s linear infinite}
+.wxs .wb-orbit i{left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#FFF3CC}
+@keyframes wbSpin{to{transform:rotate(360deg)}}
+.wb-spks{inset:0;opacity:clamp(0,calc((var(--v) - .78)*6),1)}
+.wxs .wb-spk{width:6px;height:6px;border-radius:50%;background:#FFF6D8;animation:wbTw 3.2s ease-in-out infinite}
+@keyframes wbTw{0%,100%{transform:scale(.2);opacity:0}50%{transform:scale(1);opacity:1}}
+/* 구름: 세 가지 모양, 겹마다 다른 속도 */
+.wb-cl{opacity:var(--o);transition:opacity .3s}
+.wb-cl svg{fill:var(--cf);animation:wbBob var(--d) ease-in-out infinite alternate}
+.wb-cl.alt svg{fill:var(--cf2)}
+@keyframes wbBob{to{transform:translateX(var(--x))}}
+.wb-cl.fair{opacity:clamp(0,calc((var(--v) - .52)*7),1)}
+.wb-cl.fair svg{fill:#F6F2EC;animation:wbDrift 30s linear infinite}
+@keyframes wbDrift{0%{transform:translateX(250px);opacity:0}5%{opacity:1}30%{transform:translateX(480px);opacity:1}30.01%{transform:translateX(-200px)}100%{transform:translateX(250px)}}
+.wb-cl.rcl svg{fill:#4A679B}
+/* 비: 단색 동그라미가 제각각 떠다니고, 가끔 물결이 퍼져요 */
+.wb-bw{opacity:clamp(0,calc((var(--th) - var(--v))*7),1)}
+.wxs .wb-bw>i{position:relative;width:var(--s);height:var(--s);border-radius:50%;background:var(--c);animation:var(--wn) var(--wd) ease-in-out infinite alternate}
+.wxs .wb-bw>u{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:50%;border:2px solid var(--c);opacity:0;animation:wbRip var(--rd) var(--rl) ease-out infinite}
+@keyframes wbRip{0%{opacity:0;transform:scale(1)}5%{opacity:.7}30%,100%{opacity:0;transform:scale(2.4)}}
+/* 단계가 바뀌면 큰 글자가 살짝 올라와요 */
+.w4-swap{animation:w4Swap .6s var(--ease) both}
+@keyframes w4Swap{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wxs *,.w4-swap{animation:none!important}}
+
+/* ═══ 종이 오림 그림 (카드·팝업·작은 칸) ═══ */
+.psvg .ps-br{transform-box:fill-box;transform-origin:center;animation:psBr 6s ease-in-out infinite}
+@keyframes psBr{50%{transform:scale(1.04)}}
+.psvg .ps-bob{animation:psBob 8s ease-in-out infinite alternate}.psvg .ps-fast{animation-duration:5.5s}.psvg .ps-slow{animation-duration:12s}
+@keyframes psBob{to{transform:translateX(-12px)}}
+.psvg .ps-spin{animation:psSpin 50s linear infinite}@keyframes psSpin{to{transform:rotate(360deg)}}
+.psvg .ps-tw{transform-box:fill-box;transform-origin:center;animation:psTw 3.2s ease-in-out infinite}@keyframes psTw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:none}}
+.psvg .ps-w{animation:psW0 14s ease-in-out infinite alternate}.psvg .ps-w1{animation-name:psW1;animation-duration:17s}.psvg .ps-w2{animation-name:psW2;animation-duration:13s}.psvg .ps-w3{animation-name:psW1;animation-duration:19s;animation-direction:alternate-reverse}.psvg .ps-w4{animation-name:psW2;animation-duration:15s;animation-direction:alternate-reverse}
+@keyframes psW0{33%{transform:translate(4px,-3px)}66%{transform:translate(-3px,3px)}100%{transform:translate(3px,4px)}}
+@keyframes psW1{40%{transform:translate(-4px,2px)}100%{transform:translate(3px,-4px)}}
+@keyframes psW2{50%{transform:translate(3px,4px)}100%{transform:translate(-4px,-2px)}}
+.psvg .ps-rp{transform-box:fill-box;transform-origin:center;opacity:0;animation:psRp 10s ease-out infinite}@keyframes psRp{0%{opacity:0;transform:scale(1)}6%{opacity:.8}30%,100%{opacity:0;transform:scale(2.4)}}
+@media (prefers-reduced-motion:reduce){.psvg *{animation:none!important}}
   /* 앱 틀 높이는 100%(= 주소창을 뺀, 실제로 보이는 높이)로 맞춰요. 100vh·100dvh나 position:fixed는
      iOS에서 주소창이 접히는 높이 기준이라 하단 탭이 잘리거나 흔들려요.
      바깥(html/body)은 스크롤·고무줄 없이 두고, 안쪽(.scroll, .ob-body)만 스크롤해요 */
@@ -1796,19 +1821,82 @@ function sceneSvg(v,t,W,H){
 
 /* ───────── v3: 쉼 화면 날씨 장면 ─────────
    한 번만 그리고, 막대를 밀면 색·투명도 변수만 바꿔요. 그래서 비·구름·햇살 움직임이 끊기지 않아요. */
-const WXS_BG=[['#2E4E86',0],['#5A7088',.25],['#93AEA4',.5],['#6BAFCB',.75],['#4FA3C7',1]],WXS_GL=[['#5B7FC0',0],['#8A9DB2',.25],['#CFE0D6',.5],['#B4E0EE',.75],['#FFE2A0',1]];
-function wxVars(v){const c=x=>Math.max(0,Math.min(1,x));
-  return `--wbg:${wxRamp(WXS_BG,v)};--wgl:${wxRamp(WXS_GL,v)};--sun:${c((v-.55)/.32).toFixed(3)};--cl:${c(1-Math.abs(v-.44)/.3).toFixed(3)};--rain:${c((.42-v)/.28).toFixed(3)};--dk:${v<.32?1:0}`;}
-const CLOUD_SVG=`<svg viewBox="0 0 220 120" aria-hidden="true"><defs><linearGradient id="clg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E1E4"/></linearGradient></defs><path d="M46 116h134a40 40 0 0 0 4-79.8A56 56 0 0 0 80 30a38 38 0 0 0-34 86z" fill="url(#clg)"/></svg>`;
-function wxScene(v){return `<div class="wxs wx-scene" id="wxs" style="${wxVars(v)}" aria-hidden="true">
-    <i class="wx-glow"></i><i class="wx-glow b"></i>
-    <div class="wx-sunL"><i class="halo"></i><i class="rays"></i><i class="disc"></i></div>
-    <div class="wx-clL"><span class="c c1">${CLOUD_SVG}</span><span class="c c2">${CLOUD_SVG}</span><span class="c c3">${CLOUD_SVG}</span><span class="c c4">${CLOUD_SVG}</span></div>
-    <div class="wx-rainL">${[...Array(7)].map((_,i)=>`<b class="drop d${i}"></b>`).join('')}</div>
-    <i class="wx-grain"></i></div>`;}
+const WXS_BG=[['#2F4F86',0],['#5D7183',.3],['#97B3A9',.5],['#78B9D0',.7],['#5AAACB',1]];
+function wxVars(v){const c=x=>Math.max(0,Math.min(1,x)),g=c((.5-v)/.3);
+  return `--v:${v.toFixed(3)};--wbg:${wxRamp(WXS_BG,v)};--cf:${wxMix('#FBF7F4','#B4BFC9',g)};--cf2:${wxMix('#E9E1E1','#9AA7B4',g)};--co:${(c((.62-v)*10)*c((v-.12)*10)).toFixed(3)};--co2:${(c((.58-v)*10)*c((v-.14)*10)).toFixed(3)};--ro:${c((.3-v)*6).toFixed(3)}`;}
+const WB_CL={A:['0 0 320 175',320,175,'<circle cx="70" cy="110" r="50"/><circle cx="140" cy="80" r="64"/><circle cx="215" cy="95" r="55"/><circle cx="265" cy="122" r="38"/><rect x="70" y="110" width="195" height="50"/>'],
+  B:['0 0 240 150',240,150,'<circle cx="60" cy="100" r="40"/><circle cx="115" cy="72" r="52"/><circle cx="175" cy="90" r="44"/><rect x="60" y="100" width="115" height="40"/>'],
+  C:['0 0 180 110',180,110,'<circle cx="45" cy="72" r="28"/><circle cx="88" cy="52" r="40"/><circle cx="135" cy="74" r="26"/><rect x="45" y="72" width="90" height="28"/>']};
+const wbCloud=(k,sc,st='')=>{const [vb,w,h,g]=WB_CL[k];return `<svg viewBox="${vb}" width="${Math.round(w*sc)}" height="${Math.round(h*sc)}" style="${st}">${g}</svg>`;};
+const WB_BUB=[[66,8,30],[86,17,18],[72,24,42],[62,35,14],[10,74,24],[52,77,34],[84,72,18],[26,86,14],[90,86,20]];
+const WB_COL=['#A9B9D4','#7F96BE','#C7D3E6','#8FA7CF'];
+let WB_CSS='',WB_ATTR=[];{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  WB_BUB.forEach((b,i)=>{let k='';for(let j=0;j<=4;j++)k+=`${j*25}%{transform:translate(${j?Math.round((r()-.5)*40):0}px,${j?Math.round((r()-.5)*34):0}px) scale(${j?(.9+r()*.2).toFixed(2):1})}`;
+    WB_CSS+=`@keyframes wbW${i}{${k}}`;WB_ATTR.push(`--wn:wbW${i};--wd:${(14+r()*8).toFixed(1)}s;--rd:${(9+r()*4).toFixed(1)}s;--rl:${(i*2.2).toFixed(1)}s`);});}
+function wxScene(v){
+  const bubs=WB_BUB.map(([x,y,s],i)=>`<div class="wb-bw" style="left:${x}%;top:${y}%;--s:${s}px;--c:${WB_COL[i%4]};--th:${(.2+(i%6)*.035).toFixed(2)};${WB_ATTR[i]}"><i></i>${i%3?'':'<u></u>'}</div>`).join('');
+  return `<div class="wxs wx-scene" id="wxs" style="${wxVars(v)}" aria-hidden="true"><style>${WB_CSS}</style>
+    <div class="wb-sun"><i style="--d:460px;--c:#7FC0D8;--t:.8;animation-delay:.36s,1.6s"></i><i style="--d:370px;--c:#F9DB86;--t:.72;animation-delay:.24s,1.9s"></i><i style="--d:285px;--c:#F5C451;--t:.56;animation-delay:.12s,2.2s"></i><i style="--d:200px;--c:#F0AE2E;--t:.42;animation-delay:0s,2.5s;box-shadow:0 10px 0 rgba(180,100,10,.12)"></i></div>
+    <div class="wb-orbit">${[[20,200,8],[140,200,8],[250,200,8],[80,165,5],[200,165,5]].map(([a,r,z])=>`<i style="transform:rotate(${a}deg) translateY(-${r}px);width:${z}px;height:${z}px"></i>`).join('')}</div>
+    <div class="wb-spks"><i class="wb-spk" style="left:16%;top:11%"></i><i class="wb-spk" style="left:36%;top:19%;animation-delay:1.1s"></i><i class="wb-spk" style="left:10%;top:23%;animation-delay:2s;width:4px;height:4px"></i><i class="wb-spk" style="right:15%;top:42%;animation-delay:.6s"></i></div>
+    <div class="wb-cl fair wb-paper" style="left:0;top:27%">${wbCloud('C',.55)}</div>
+    <div class="wb-cl fair wb-paper" style="left:0;top:77%">${wbCloud('B',.5)}</div>
+    <div class="wb-cl alt wb-paper" style="right:-64px;top:-44px;--o:var(--co)">${wbCloud('A',.82,'--d:9s;--x:-26px')}</div>
+    <div class="wb-cl wb-paper" style="right:-26px;top:58px;--o:var(--co)">${wbCloud('B',.7,'--d:6.5s;--x:-40px')}</div>
+    <div class="wb-cl alt wb-paper" style="left:-36px;top:75%;--o:var(--co2)">${wbCloud('B',.72,'--d:7.5s;--x:30px')}</div>
+    <div class="wb-cl wb-paper" style="right:10px;top:27%;--o:var(--co2)">${wbCloud('C',.5,'--d:11s;--x:-22px')}</div>
+    <div class="wb-cl rcl wb-paper" style="right:-60px;top:-50px;--o:var(--ro)">${wbCloud('A',.88,'--d:8s;--x:-14px')}</div>
+    ${bubs}</div>`;}
 function wxApply(v){const el=document.getElementById('wxs');if(el)el.setAttribute('style',wxVars(v));const app=document.getElementById('app');if(app&&el)app.classList.toggle('wx-dk',v<.32);}
+/* 곁에 · 종이 오림 날씨 그림 (카드·팝업·작은 칸 공용) */
+const PS_BG=[['#2F4F86',0],['#5D7183',.3],['#97B3A9',.5],['#78B9D0',.7],['#5AAACB',1]];
+const ps_hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const psMix=(a,b,t)=>{const A=ps_hx(a),B=ps_hx(b);return '#'+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,'0')).join('');};
+const psRamp=(R,v)=>{for(let i=1;i<R.length;i++)if(v<=R[i][1])return psMix(R[i-1][0],R[i][0],(v-R[i-1][1])/(R[i][1]-R[i-1][1]));return R[R.length-1][0];};
+const PS_CL={A:'<circle cx="70" cy="110" r="50"/><circle cx="140" cy="80" r="64"/><circle cx="215" cy="95" r="55"/><circle cx="265" cy="122" r="38"/><rect x="70" y="110" width="195" height="50"/>',
+  B:'<circle cx="60" cy="100" r="40"/><circle cx="115" cy="72" r="52"/><circle cx="175" cy="90" r="44"/><rect x="60" y="100" width="115" height="40"/>',
+  C:'<circle cx="45" cy="72" r="28"/><circle cx="88" cy="52" r="40"/><circle cx="135" cy="74" r="26"/><rect x="45" y="72" width="90" height="28"/>'};
+const PS_RING=['#F0AE2E','#F5C451','#F9DB86','#7FC0D8'];
+const psLv=v=>v==null?-1:Math.min(4,Math.floor(v*5));
+let _psN=0;
+function paperScene(v,W,H,cls=''){
+  const id='ps'+(++_psN),k=H/160,L=psLv(v),bg=v==null?'#EAE2D6':psRamp(PS_BG,v);
+  const f=n=>n.toFixed(1);
+  const cloud=(s,x,y,sc,fill,cls='',dl=0)=>`<g transform="translate(${f(x)} ${f(y)})"><g class="ps-bob ${cls}" style="animation-delay:${dl}s"><g transform="scale(${(sc*k).toFixed(3)})" fill="${fill}" filter="url(#${id}f)">${PS_CL[s]}</g></g></g>`;
+  const sun=(cx,cy,R,n)=>{let g='';for(let i=n-1;i>=0;i--)g+=`<circle class="ps-br" style="animation-delay:${(i*.3).toFixed(1)}s" cx="${f(cx)}" cy="${f(cy)}" r="${f(R*(1+i*.48))}" fill="${PS_RING[i]}"${i===0?` filter="url(#${id}f)"`:''}/>`;return g;};
+  const bub=(list)=>list.map(([x,y,r,c],i)=>`<g class="ps-w ps-w${i%5}"><circle cx="${f(x*W)}" cy="${f(y*H)}" r="${f(r*k)}" fill="${c}"/>${i%3?'':`<circle class="ps-rp" style="animation-delay:${i*1.6}s" cx="${f(x*W)}" cy="${f(y*H)}" r="${f(r*k)}" fill="none" stroke="${c}" stroke-width="${f(1.4*k)}"/>`}</g>`).join('');
+  let g='';
+  if(L===4){const cx=W-30*k,cy=22*k,R=30*k;g+=sun(cx,cy,R,4)
+     +`<g class="ps-spin" style="transform-origin:${f(cx)}px ${f(cy)}px">${[30,150,250].map(a=>`<circle cx="${f(cx+Math.cos(a*Math.PI/180)*R*2.7)}" cy="${f(cy+Math.sin(a*Math.PI/180)*R*2.7)}" r="${f(3*k)}" fill="#FFF3CC"/>`).join('')}</g>`
+     +[[.12,.2],[.3,.12],[.2,.36]].map(([x,y],i)=>`<circle class="ps-tw" style="animation-delay:${i*1.1}s" cx="${f(x*W)}" cy="${f(y*H)}" r="${f(2.4*k)}" fill="#FFF6D8"/>`).join('')
+     +cloud('C',W*.6,H-38*k,.34,'#F6F2EC','ps-slow');}
+  else if(L===3){g+=sun(W-38*k,32*k,28*k,2)+cloud('C',W-118*k,42*k,.34,'#FBF7F4','',-.8)+cloud('C',-14*k,H-34*k,.28,'#F6F2EC','ps-slow',-2);}
+  else if(L===2){g+=sun(W-42*k,30*k,24*k,1)+cloud('A',W-146*k,-16*k,.48,'#E9E1E1','',-1)+cloud('B',W-102*k,40*k,.42,'#FBF7F4','ps-fast')+cloud('C',-12*k,H-40*k,.3,'#E1E9E4','ps-slow',-3);}
+  else if(L===1){g+=cloud('A',W-152*k,-20*k,.52,'#9AA7B4','',-1)+cloud('B',W-104*k,38*k,.44,'#B4BFC9','ps-fast')+cloud('C',-12*k,H-42*k,.3,'#8F9CAA','ps-slow',-2)
+     +bub([[.55,.86,3.2,'#C7D3E6'],[.9,.82,2.4,'#A9B9D4'],[.62,.62,2,'#C7D3E6']]);}
+  else if(L===0){g+=cloud('A',W-158*k,-26*k,.56,'#4A679B','',-1)
+     +bub([[.62,.52,7,'#A9B9D4'],[.82,.7,4.5,'#7F96BE'],[.92,.46,5,'#C7D3E6'],[.5,.8,3.2,'#8FA7CF'],[.72,.88,3,'#C7D3E6']]);}
+  else{g+=sun(W-48*k,36*k,20*k,1)+cloud('B',W-128*k,30*k,.42,'#FBF7F4','ps-fast');}
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="psvg ${cls}"><defs><filter id="${id}f" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="${f(3*k)}" stdDeviation="0" flood-color="#000" flood-opacity=".07"/><feDropShadow dx="0" dy="${f(5*k)}" stdDeviation="${f(5*k)}" flood-color="#14283C" flood-opacity=".12"/></filter></defs><rect width="${W}" height="${H}" fill="${bg}"/>${g}</svg>`;
+}
+/* 작은 칸 (요일·막대 손잡이). onWhite: 흰 손잡이 위에 올릴 때 */
+function paperTile(v,onWhite){
+  const L=psLv(v);if(L<0)return '';
+  const bg=['#2F4F86','#5D7183','#97B3A9','#78B9D0','#5AAACB'][L];
+  const cl=(fill,x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}">${PS_CL.C}</g>`;
+  const lightCl=onWhite?'#D8D1CC':'#FBF7F4',grayCl=onWhite?'#A7B2BE':'#B4BFC9';
+  const art=[
+    `<circle cx="12" cy="15" r="5" fill="#A9B9D4"/><circle cx="26" cy="12" r="3.6" fill="#C7D3E6"/><circle cx="20" cy="26" r="5.6" fill="#7F96BE"/><circle cx="31" cy="27" r="3" fill="#C7D3E6"/><circle cx="10" cy="29" r="2.6" fill="#A9B9D4"/>`,
+    cl(grayCl,2,6,.2)+cl(onWhite?'#8E9AA8':'#9AA7B4',10,12,.16),
+    `<circle cx="27" cy="14" r="7" fill="#F0AE2E"/>`+cl(lightCl,1,9,.2),
+    `<circle cx="20" cy="20" r="11" fill="#F9DB86"/><circle cx="20" cy="20" r="7.5" fill="#F0AE2E"/>`+cl(lightCl,12,19,.14),
+    `${onWhite?'':'<circle cx="20" cy="20" r="17" fill="#7FC0D8"/>'}<circle cx="20" cy="20" r="13" fill="#F9DB86"/><circle cx="20" cy="20" r="9.5" fill="#F5C451"/><circle cx="20" cy="20" r="6.5" fill="#F0AE2E"/>`];
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">${onWhite?'':`<rect width="40" height="40" fill="${bg}"/>`}${art[L]}</svg>`;
+}
+
 /* 작은 칸 그림 (요일 칸, 알림, 카드) */
-function wxTile(v){if(v==null)return '';const L=Math.min(4,Math.floor(v*5));
+function wxTile(v){return paperTile(v);}
+function wxTileOld(v){if(v==null)return '';const L=Math.min(4,Math.floor(v*5));
   const bg=['#2D5390','#5D7183','#95B0A6','#7FB6C9','#4C9FBF'][L];
   const sun='<circle cx="20" cy="20" r="10" fill="#F2B43C"/>',cloud=(f,dx=0,dy=0)=>`<g fill="${f}" transform="translate(${dx} ${dy})"><circle cx="13" cy="25" r="6.5"/><circle cx="20.5" cy="20" r="8.5"/><circle cx="28" cy="25" r="6.5"/><rect x="13" y="23" width="15" height="8.5" rx="4.2"/></g>`;
   const art=[`<g fill="#B7C3D6"><circle cx="12" cy="13" r="4.5"/><circle cx="26" cy="11" r="3.5"/><circle cx="19" cy="23" r="5"/><circle cx="30" cy="27" r="3.5"/><circle cx="11" cy="29" r="3"/></g>`,cloud('#C7CED6'),cloud('#ECE2E1'),'<circle cx="15" cy="15" r="8" fill="#F2B43C"/>'+cloud('#fff',2,2),sun];
@@ -1817,11 +1905,11 @@ const SKY_WORD=['비가 와요','많이 흐려요','조금 흐려요','맑아요
 const skyWord=v=>SKY_WORD[Math.min(4,Math.floor(v*5))];
 const _cloud=(x,y,s,f,o)=>`<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><path d="M-46 14 a18 18 0 0 1 8-34 a26 26 0 0 1 48-8 a20 20 0 0 1 34 14 a16 16 0 0 1 2 28 z" fill="${f}"/></g>`;
 /* skySvg: v3에서 정리했어요 */
-const skyThumb=v=>wxTile(v).replace(/<rect[^>]*\/>/,'');
+const skyThumb=v=>paperTile(v,1);
 const todayMind=()=>S.minds.find(m=>m.d===isoDay(0));
 const mindWeek=()=>[6,5,4,3,2,1,0].map(n=>{const d=isoDay(-n),m=S.minds.find(x=>x.d===d);const dt=new Date();dt.setDate(dt.getDate()-n);return {d,n,v:m&&m.v!=null?m.v:null,w:n===0?'오늘':KD[dt.getDay()]};});
 const lowDays=()=>mindWeek().filter(x=>x.v!=null&&x.v<.4).length;
-const miniSky=(v,id)=>wxTile(v);
+const miniSky=(v,id)=>paperTile(v);
 /* 하늘이 보이는 동안만 천천히 움직여요 */
 let _skyLast=0,_skyV=null;
 (function skyLoop(ms){const el=document.getElementById('skyHero');
@@ -1832,7 +1920,7 @@ let _skyLast=0,_skyV=null;
 let mindDrag=false;
 function mindSet(v){S.mindDraft=_C(v,0,1);wxApply(S.mindDraft);const el=document.getElementById('skyHero');if(el)el.dataset.v=S.mindDraft;
   const th=document.querySelector('#mindSl .msl-th');if(th){th.style.left=S.mindDraft*100+'%';th.innerHTML=skyThumb(S.mindDraft);}
-  const w=document.getElementById('mWord');if(w)w.textContent=skyShort(S.mindDraft);const w2=document.getElementById('mWord2');if(w2)w2.textContent=skyWord(S.mindDraft);
+  const w=document.getElementById('mWord'),w2=document.getElementById('mWord2'),nw=skyShort(S.mindDraft);if(w&&w.textContent!==nw){w.textContent=nw;if(w2)w2.textContent=skyWord(S.mindDraft);[w,w2].forEach(e=>{if(!e)return;e.classList.remove('w4-swap');void e.offsetWidth;e.classList.add('w4-swap');});}
   const tx=document.querySelector('.mhero-t');if(tx)tx.classList.toggle('lt',S.mindDraft<.32);
   const sl=document.getElementById('mindSl');if(sl)sl.setAttribute('aria-valuenow',Math.round(S.mindDraft*100));}
 const mindAt=e=>{const sl=document.getElementById('mindSl');if(!sl)return;const r=sl.getBoundingClientRect();mindSet((e.clientX-r.left)/r.width);};
@@ -1847,13 +1935,13 @@ document.addEventListener('keydown',e=>{if(e.target.id==='mindSl'&&(e.key==='Arr
 function maybeRestPop(){if(lowDays()>=3&&S.restPopDay!==isoDay(0)&&S.screen===null&&S.tab==='rest'&&!S.restOpen){S.restPop=true;S.restPopDay=isoDay(0);S._restPopNew=true;return true;}return false;}
 function vRestPop(){const low=lowDays(),q=S.restReq;
   return `<div class="rp-scrim ${S._restPopNew?'in':''}" data-act="rest-pop-close"></div><div class="rpop ${S._restPopNew?'in':''}" role="dialog" aria-modal="true" aria-label="쉬는 날 추천" tabindex="-1">
-    <div class="rp-sky"><svg viewBox="0 0 340 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSvg(.18,0,340,130)}</svg><span class="rp-n"><b class="num">${low}</b>일</span></div>
+    <div class="rp-sky">${paperScene(.06,340,130)}<span class="rp-n"><b class="num">${low}</b>일</span></div>
     <div class="rp-b"><b class="rp-q">요즘 마음에 비가 자주 와요</b><span class="rp-s">이번 주 흐린 날이 ${low}일이에요.<br>가족휴가제로 하루 푹 쉬어 가요.</span>
       <div class="rp-left">${ICON.moon}<span>올해 쉴 수 있는 날 <b>${12-S.restUsed}일</b></span></div>
       <div class="macts"><button class="btn line" data-act="rest-pop-close">다음에</button><button class="btn primary" data-act="rest-pop-go">${q?'신청 이어서 보기':'쉬는 날 알아보기'}</button></div></div></div>`;}
 function vMindPop(){
   const r=todayMind(),v=r&&r.v!=null?r.v:.5,st=S.mindPop,share=S.mindShare&&!noFam();
-  const top=`<div class="mp-sky"><svg viewBox="0 0 340 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSvg(v,0,340,150)}</svg>
+  const top=`<div class="mp-sky">${paperScene(v,340,150)}
       <div class="mp-t ${v<.32?'lt':''}"><span class="mp-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>남겼어요</span><b>${skyWord(v)}</b><small>오늘 내 마음 날씨${share?' · 가족도 볼 수 있어요':''}</small></div></div>`;
   const ask=`<div class="mp-b"><b class="mp-q">한 마디 더 남기실래요?</b><span class="mp-s">오늘 있었던 일이나 마음을 편하게 남겨 주세요.${share?'<br>모아서 가족이 볼 수 있어요.':''}</span>
       <div class="macts"><button class="btn primary" data-act="mind-note-voice">${ICON.mic}말로 하기</button><button class="btn line" data-act="mind-note">글로 쓰기</button></div>
@@ -1891,9 +1979,9 @@ function vMind(){
       <div class="w4-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>${rv.k}</span><b class="num">${rv.v}</b><button class="w4-go" data-act="rest-apply">${rv.b}</button></div>
     </div>
     <div class="w4-rule"></div>
-    ${ed?`<div class="w4-sl"><span class="e">${wxTile(.05).replace(/<rect[^>]*\/>/,'')}</span>
+    ${ed?`<div class="w4-sl"><span class="e">${paperTile(.05,1)}</span>
         <div class="msl" id="mindSl" role="slider" tabindex="0" aria-label="오늘 마음 날씨" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(v*100)}"><div class="msl-tr"></div><div class="msl-th" style="left:${v*100}%">${skyThumb(v)}</div></div>
-        <span class="e">${wxTile(.95).replace(/<rect[^>]*\/>/,'')}</span></div>
+        <span class="e">${paperTile(.95,1)}</span></div>
       <button class="btn wx-save" data-act="mind-save">이대로 남기기</button>`:''}
     ${S.mindNote?note:''}
   </div>`;}
@@ -1995,7 +2083,7 @@ function vHome(){
     if(restDone&&rq.ts===startOfToday())return `<div class="who-line"><span class="wl-ic rest">${ICON.moon}</span><span>오늘은 <b>쉬는 날</b>이에요 <i>· 돌봄은 기관이 맡아요</i></span></div>`;
     if(come){const n=come.who||S.viewer||'가족';return `<div class="who-line ${S._comingSeen?'':'fresh-in'}">${av(n,'xs')}<span>${come.doneDay===dayKey()?`오늘 <b>${esc(josa(n))}</b> 다녀갔어요`:`오늘 ${esc(come.t)}엔 <b>${esc(josa(n))}</b> 와요`} <i>· ${esc(come.w.replace(/^엄마 |^아빠 /,''))}</i></span></div>`;}
     return noFam()?`<button class="who-line" data-act="tab" data-v="family"><span class="wl-ic">${ICON.fam}</span><span>가족을 불러 주세요 <i>›</i></span></button>`:'';})();
-  const mv=hasMind?rec.v:.5,mdk=hasMind&&mv<.32;
+  const mv=hasMind?rec.v:.5,mdk=hasMind&&mv<.32,mvP=hasMind?rec.v:null;
   return `<div class="scroll home3">
     <div class="h3top">
       <div class="h3hd"><div><div class="hi">${greetWord()}, ${esc(S.me)} 님</div><h1 class="hq">${mine.length?`오늘 할 일 <span class="num">${mine.length}</span>개`:'오늘은 할 일이 없어요'}</h1></div>
@@ -2004,7 +2092,7 @@ function vHome(){
     </div>
     <div class="h3wk">${wk}</div>
     <div class="h3strip">
-      <button class="moodc ${mdk?'dk':''}" data-act="tab" data-v="rest"><svg class="mc-bg" viewBox="0 0 262 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSvg(mv,0,262,160)}</svg>
+      <button class="moodc ${mdk?'dk':''}" data-act="tab" data-v="rest">${hasMind?paperScene(mvP,262,160,'mc-bg'):`<svg class="mc-bg" viewBox="0 0 262 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSvg(mv,0,262,160)}</svg>`}
         <span class="k">오늘 내 마음</span><span class="w">${hasMind?skyWord(rec.v):'어때요?'}</span>
         <span class="go">${hasMind?(low>=2?'쉬어 가기':'마음 보기'):'남기기'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
       ${nx?`<button class="nextc ${nx.rest?'rest':''}" data-act="cal-open-day" data-v="${nx.iso}"><small>${nxd.w}</small><b class="num">${nxd.d}</b><span>${esc(nx.t.replace(/^영수 님 |^순자 님 /,''))}</span></button>`
@@ -2302,7 +2390,7 @@ function vFamily(){
       </div></div>`).join('')||'<div class="empty-note">가족이 남긴 안부가 여기에 모여요.</div>'}
       ${S.cheers.length>2?`<button class="more-btn" data-act="cheers-all">${S.cheersAll?'접기 ⌃':`안부 모두 보기 (${S.cheers.length}) ⌄`}</button>`:''}
     </div>
-    ${DEMO?'<button class="btn line" data-act="open-child">자녀에게 보이는 화면 보기</button>':''}
+    ${DEMO?'<button class="btn line" data-act="open-child">자녀에게 보이는 화면 보기</button><button class="btn line" data-act="sheet-demo">시연 메뉴 열기</button>':''}
     ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">${DEMO?'이 폰의 기록을 모두 지울까요?':'이 폰을 가족방에서 뺄까요?'}</b><span class="small">${DEMO?'이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.':'기록은 가족방에 남고 이 폰만 빠져요. 다시 들어오려면 가족에게 새 초대나 재연결 숫자를 받아야 해요.'}</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">${DEMO?'지우고 처음부터':'이 폰만 빼기'}</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
   </div>`;
 }
@@ -2421,7 +2509,7 @@ function vKidHome(){
   const wk=[...Array(7)].map((_,i)=>{const d=new Date(sun);d.setDate(sun.getDate()+i);const iso=isoOf(d),ev=calEvents(iso);return `<button class="hwd ${iso===today?'today':''}" data-act="cal-open-day" data-v="${iso}"><span class="w">${KD[i]}</span><b>${d.getDate()}</b><span class="cdots">${[...new Set(ev.map(e=>e.k))].map(k=>`<i class="k-${k}"></i>`).join('')}</span></button>`;}).join('');
   const come=S.slots.filter(x=>!x.gone&&x.d===TD&&(x.who||x.mine)&&!slotInTasks(x))[0];
   const who=come?(()=>{const n=come.who||me;return `<div class="who-line">${av(n,'xs')}<span>오늘 ${esc(come.t)}엔 <b>${n===me?'내가':esc(josa(n))}</b> 가요 <i>· ${esc(come.w.replace(/^엄마 |^아빠 /,''))}</i></span></div>`;})():'';
-  const mv=r?r.v:.5;
+  const mv=r?r.v:.5,mvP=r?r.v:null;
   return `<div class="scroll kid home3">
     ${kidTop(true)}
     <div class="h3top">
@@ -2430,7 +2518,7 @@ function vKidHome(){
     </div>
     <div class="h3wk">${wk}</div>
     <div class="h3strip">
-      <button class="moodc ${r&&mv<.32?'dk':''}" data-act="ktab" data-v="mind"><svg class="mc-bg" viewBox="0 0 262 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSvg(mv,0,262,160)}</svg>
+      <button class="moodc ${r&&mv<.32?'dk':''}" data-act="ktab" data-v="mind">${paperScene(mvP,262,160,'mc-bg')}
         <span class="k">엄마 마음</span><span class="w">${r?skyWord(r.v):S.mindShare?'아직 없어요':'비공개예요'}</span>
         <span class="go">자세히<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
       ${nx?`<button class="nextc" data-act="cal-open-day" data-v="${nx.date}"><small>${nxd.w}</small><b class="num">${nxd.d}</b><span>${esc(nx.l.replace(/^영수 님 |^순자 님 /,''))}</span></button>`
