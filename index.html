@@ -526,7 +526,9 @@ nav button.on{color:var(--accent);font-weight:700}
 .kmind b{display:block;font-size:17px;letter-spacing:-.3px}.kmind small{display:block;font-size:12.5px;color:var(--faint);margin-top:2px}
 .kquote{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.5;color:var(--ink2)}
 .khint{font-size:14px;color:#7A5206;background:#FCF0D6;border-radius:12px;padding:10px 12px;line-height:1.45}
-.kakao-btn{background:#FEE500!important;color:#191600!important}.kakao-btn svg{width:20px;height:20px}
+.kakao-btn{background:#FEE500!important;color:#191600!important}.kakao-btn svg{width:20px;height:20px;flex:none}
+.kakao-btn svg,.sunbtn svg{fill:#3A1D1D}
+.kakao-btn{flex:1.6!important}
 .kmini{display:flex;justify-content:center;gap:12px;font-size:14px;font-weight:700;color:var(--faint)}.kmini button{color:var(--sub);font-weight:700}
 .kgrid-h b{font-size:18px;letter-spacing:-.3px}
 .kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -877,10 +879,16 @@ nav button.on svg{transform:translateY(-1px)}
 .me-av .q{position:absolute;right:-4px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
 .me-av.pt{background:var(--peach)}.me-av.pt::after{border-color:#BFCAD3}
 .me-av.kidc{background:var(--slate2);color:#fff}
-.who-line{display:flex;align-items:center;gap:8px;font-size:15.5px;color:var(--ink);text-align:left;padding:0 2px}
+.who-line{display:flex;align-items:center;gap:8px;margin:2px 0 -2px;font-size:15.5px;color:var(--ink);text-align:left;padding:0 2px}
 .who-line b{color:var(--coral)}.who-line i{font-style:normal;color:var(--sub)}
 .who-line .wl-ic{width:26px;height:26px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center}.who-line .wl-ic svg{width:16px;height:16px}
 .who-line .wl-ic.rest{background:var(--lav)}
+.who-line .wl-fam{flex:none;width:36px;height:24px;display:flex;align-items:center;transform:translateY(-3px)}.who-line .wl-fam svg{width:36px;height:24px;display:block}
+.wl-go .L{animation:wlL 5s cubic-bezier(.45,0,.25,1) 1.2s infinite}.wl-go .R{animation:wlR 5s cubic-bezier(.45,0,.25,1) 1.2s infinite}.wl-go .C{animation:wlC 5s ease-in-out 1.2s infinite}
+@keyframes wlL{0%,55%,100%{transform:none}68%,76%{transform:translateX(-11px)}}
+@keyframes wlR{0%,55%,100%{transform:none}68%,76%{transform:translateX(11px)}}
+@keyframes wlC{0%,84%,100%{transform:none}91%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.wl-go *{animation:none!important}}
 .h3wk{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .h3wk .hwd{padding:0!important;gap:6px!important;background:none!important}
 .h3wk .hwd .w{font-size:13px!important;font-weight:600;color:var(--faint)}
@@ -888,7 +896,7 @@ nav button.on svg{transform:translateY(-1px)}
 .h3wk .hwd:active b{transform:scale(.9)}
 .h3wk .hwd.today b{background:var(--sun)!important;color:var(--ink)!important}.h3wk .hwd.today .w{color:var(--ink);font-weight:800}
 .h3wk .hwd .cdots{margin-top:-2px}
-.h3strip{display:flex;gap:10px;margin-right:-20px;padding-right:20px;overflow-x:auto;scrollbar-width:none}.h3strip::-webkit-scrollbar{display:none}
+.h3strip{display:flex;gap:10px;margin:0 -20px -12px 0;padding:0 20px 12px 0;overflow-x:auto;scrollbar-width:none}.h3strip::-webkit-scrollbar{display:none}
 .moodc{position:relative;flex:none;width:72%;height:152px;border-radius:26px;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:#1E2B28;transition:transform .4s var(--spring)}
 .moodc:active,.nextc:active{transform:scale(.97)}
 .moodc .mc-bg{position:absolute;inset:0;width:100%;height:100%}
@@ -897,10 +905,22 @@ nav button.on svg{transform:translateY(-1px)}
 .moodc .go{position:absolute;left:18px;bottom:16px;height:38px;padding:0 15px;border-radius:999px;background:var(--navy);color:#fff;font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:5px}
 .moodc .go svg{width:15px;height:15px}
 .moodc.dk{color:#fff}.moodc.dk .go{background:#fff;color:var(--navy)}
-.nextc{flex:none;width:100px;height:152px;border-radius:26px;background:var(--pink);padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:transform .4s var(--spring)}
-.nextc small{font-size:13px;font-weight:700;color:#7A4B43}.nextc b{font-size:46px;font-weight:900;line-height:1;color:var(--ink)}
-.nextc span{font-size:13.5px;font-weight:700;line-height:1.35;color:#3B2A27;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.nextc.rest{background:var(--lav)}
+.nextc{position:relative;flex:none;width:90px;height:152px;padding:0;background:none;text-align:center;transition:transform .4s var(--spring)}
+.nextc>i,.nextc>span{position:absolute;display:block}
+.nextc .st1,.nextc .st2{left:5px;right:5px;top:22px;bottom:3px;border-radius:24px;background:#E3B2A9}
+.nextc .st2{left:10px;right:10px;top:30px;bottom:0;background:#D9A39A}
+.nextc .pg{left:0;right:0;top:10px;bottom:7px;border-radius:22px;background:var(--pink);overflow:hidden;display:flex;flex-direction:column;align-items:center;box-shadow:0 3px 0 rgba(0,0,0,.05),0 6px 10px rgba(60,30,30,.08)}
+.nextc .hd{display:flex;width:100%;height:33px;flex:none;background:#E0A398;align-items:flex-end;justify-content:center;padding-bottom:5px}
+.nextc .hd small{font-size:12px;font-weight:800;color:#fff}
+.nextc .bd{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0 8px 4px}
+.nextc b{font-size:38px;font-weight:900;line-height:1;letter-spacing:-1.5px;color:var(--ink)}
+.nextc .t{font-size:13px;font-weight:700;line-height:1.35;color:#3B2A27;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nextc .rings{left:0;right:0;top:2px;display:flex;justify-content:center;gap:30px;z-index:3}
+.nextc .rings i{position:relative;display:block;width:6px;height:16px;border-radius:4px;background:#3B3F4E;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.nextc .rings i::before{content:"";position:absolute;left:50%;bottom:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:rgba(80,40,35,.28);z-index:-1}
+.nextc.rest .pg{background:var(--lav)}.nextc.rest .hd{background:#A99FD6}.nextc.rest .st1{background:#CBC2EC}.nextc.rest .st2{background:#BBB1E2}.nextc.rest .t{color:#3A3260}.nextc.rest .rings i::before{background:rgba(50,40,90,.25)}
+@keyframes calFlip{from{transform:perspective(500px) rotateX(-80deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.nextc .pg{animation:none!important}}
 .sec3{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px;margin-top:6px}
 .sec3 h2{font-size:21px;font-weight:800}.sec3 h2 em{font-style:normal;color:var(--coral);margin-left:5px}
 .sec3 button{font-size:14.5px;font-weight:600;color:var(--sub);padding:4px}
@@ -1367,6 +1387,61 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 @keyframes psW2{50%{transform:translate(3px,4px)}100%{transform:translate(-4px,-2px)}}
 .psvg .ps-rp{transform-box:fill-box;transform-origin:center;opacity:0;animation:psRp 10s ease-out infinite}@keyframes psRp{0%{opacity:0;transform:scale(1)}6%{opacity:.8}30%,100%{opacity:0;transform:scale(2.4)}}
 @media (prefers-reduced-motion:reduce){.psvg *{animation:none!important}}
+
+/* ═══ 다 끝냈을 때 카드 ═══ */
+.alldone{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;padding:18px 16px 20px;border-radius:24px;background:#FFF7E6;text-align:center;margin-top:2px}
+.alldone .ad-sky{display:block;width:120px;height:78px;overflow:hidden}
+.alldone .ad-sky svg{width:120px;height:90px;display:block;overflow:visible}
+.alldone b{font-size:20px;font-weight:900;letter-spacing:-.4px;color:var(--ink)}
+.alldone .ad-s{display:inline-flex;align-items:center;gap:4px;font-size:14.5px;font-weight:600;color:#7A6A55}.alldone .ad-s svg{width:15px;height:15px}
+.alldone circle{transform-box:fill-box;transform-origin:center}
+.alldone .ad-sun{filter:drop-shadow(0 4px 0 rgba(180,110,10,.12))}
+.alldone .ad-cl{filter:drop-shadow(0 3px 0 rgba(0,0,0,.06)) drop-shadow(0 6px 8px rgba(20,40,60,.1))}
+.alldone.rise .ad-sun{animation:adRise 1.6s cubic-bezier(.22,1,.36,1) both}
+.alldone.rise .r3{animation:adRing 1.4s cubic-bezier(.22,1,.36,1) .35s both}
+.alldone.rise .r2{animation:adRing 1.4s cubic-bezier(.22,1,.36,1) .2s both}
+.alldone.rise .ad-cl{animation:adCl 1.8s cubic-bezier(.22,1,.36,1) .5s both}
+.alldone.rise b,.alldone.rise .ad-s{animation:adTx 1s cubic-bezier(.22,1,.36,1) both}
+.alldone.rise b{animation-delay:.55s}.alldone.rise .ad-s{animation-delay:.7s}
+@keyframes adRise{from{transform:translateY(38px)}to{transform:none}}
+@keyframes adRing{from{transform:scale(.55)}to{transform:none}}
+@keyframes adCl{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes adTx{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.alldone .ad-sun .r1{animation:adBr 6s ease-in-out 2s infinite}
+@keyframes adBr{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.alldone *{animation:none!important}}
+/* ═══ 체크할 때 종이 조각 ═══ */
+.burst i{width:var(--z)!important;height:var(--z)!important;margin:calc(var(--z)/-2)!important;animation:burst2 .7s cubic-bezier(.2,.8,.3,1) forwards!important}
+.burst i:nth-child(odd),.burst i:nth-child(even){}
+@keyframes burst2{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(.3)}35%{opacity:1;transform:rotate(var(--a)) translateY(calc(var(--d)*.8)) scale(1.1)}100%{opacity:0;transform:rotate(var(--a)) translateY(var(--d)) scale(.5)}}
+/* ═══ 탭 바: 유리처럼 비치고, 지금 탭 뒤에 겹 동그라미 ═══ */
+#app>.scroll:has(+nav){margin-bottom:-86px;padding-bottom:130px!important}
+#app.t-flat>.scroll:has(+nav){padding-bottom:106px!important}
+nav{background:rgba(253,251,248,.66)!important;-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-top:1px solid rgba(255,255,255,.6)!important;box-shadow:0 -1px 0 rgba(30,35,51,.06)}
+#app.t-card nav{background:rgba(239,230,218,.62)!important}
+#app.t-flat nav{background:rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(22px) saturate(1.5)!important;backdrop-filter:blur(22px) saturate(1.5)!important;border-top:1px solid rgba(255,255,255,.4)!important}
+#app.wx-dk.t-flat nav{background:rgba(20,30,55,.18)!important;border-top-color:rgba(255,255,255,.22)!important}
+.nav-ind{position:absolute;top:6px;width:46px;height:32px;left:calc(8px + (var(--i) + .5) * (100% - 16px) / 5);margin-left:-23px;pointer-events:none;z-index:0}
+.nav-ind::before,.nav-ind::after{content:"";position:absolute;left:50%;top:50%;border-radius:50%}
+.nav-ind::before{width:40px;height:40px;margin:-20px 0 0 -20px;background:#F9DB86}
+.nav-ind::after{width:25px;height:25px;margin:-12.5px 0 0 -12.5px;background:#F5C451}
+.nav-ind.go{animation:navInd .55s cubic-bezier(.22,1,.36,1) both}
+@keyframes navInd{from{left:calc(8px + (var(--i0) + .5) * (100% - 16px) / 5)}}
+nav button{z-index:1}
+nav button.on svg{color:#1E2333!important}
+#app.wx-dk nav button.on{color:#fff!important}
+@media (prefers-reduced-motion:reduce){.nav-ind.go{animation:none}}
+
+/* 오늘 탭: 프로필은 조금 작게, 인사·제목 두 줄의 정가운데 */
+.h3hd .me-av{width:44px;height:44px;font-size:17px;margin-top:12px}
+.h3hd .me-av::after{inset:-4px}
+/* '어때요?' 카드 구름도 천천히 흘러요 */
+.moodc svg.mc-bg:not(.psvg)>g>g{animation:mcDrift 11s ease-in-out infinite alternate}
+.moodc svg.mc-bg:not(.psvg)>g:nth-of-type(2)>g{animation-duration:14s;animation-direction:alternate-reverse}
+.moodc svg.mc-bg:not(.psvg)>g:nth-of-type(3)>g{animation-duration:9s}
+.moodc svg.mc-bg:not(.psvg)>g:nth-of-type(4)>g{animation-duration:16s;animation-direction:alternate-reverse}
+@keyframes mcDrift{from{transform:translateX(-18px)}to{transform:translateX(22px)}}
+@media (prefers-reduced-motion:reduce){.moodc svg.mc-bg>g>g{animation:none!important}}
   /* 앱 틀 높이는 100%(= 주소창을 뺀, 실제로 보이는 높이)로 맞춰요. 100vh·100dvh나 position:fixed는
      iOS에서 주소창이 접히는 높이 기준이라 하단 탭이 잘리거나 흔들려요.
      바깥(html/body)은 스크롤·고무줄 없이 두고, 안쪽(.scroll, .ob-body)만 스크롤해요 */
@@ -1382,8 +1457,9 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 html.pwa body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!important}
 /* 2026-11-14 도형 정렬 다듬기(사용자 캡처): 화면 디자인은 v3 그대로, 어긋난 위치만 */
 /* 1) 달력 날짜 칸: 숫자 동그라미를 칸 가운데로, 일정 점은 칸 아래에 따로 (오늘·고른 날 네모 안에서 동그라미가 위로 쏠리던 것) */
-.cd{position:relative;justify-content:center!important;padding-top:0!important}
-.cd .cdots{position:absolute;left:0;right:0;bottom:3px;justify-content:center}
+/* 2026-11-14 수정: 숫자 동그라미와 일정 점을 한 덩어리로 칸 가운데에. 점이 고른 날 네모 아래 테두리에 붙지 않고 네모 안에 들어와요 */
+.cd{position:relative;justify-content:center!important;padding-top:0!important;gap:3px!important}
+.cd .cdots{position:static;justify-content:center}
 /* 2) '다 한 일' 접기 화살표: 글자(⌄)가 아래로 처지던 것 → 가운데 맞춘 꺾쇠 */
 .t3-fold .chev{font-size:0;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
 .t3-fold .chev.up{transform:translateY(2px) rotate(225deg)}
@@ -1408,7 +1484,7 @@ small,.small,.khint,.ob-hint,.cons-note,.empty-note,.set-font small,.kq3 small,.
 <script>
 /* ───────── 모드: 시연(demo) / 실사용(live) ─────────
    주소 끝에 ?demo → 시연 모드, ?live → 실사용 모드, 둘 다 없으면 DEFAULT_MODE.
-   · 시연 모드: 예시 가족(순자·영수, 찬우·지수·현우)과 가짜 안부, 시연 메뉴가 나와요. 발표용.
+   · 시연 모드: 예시 가족(순자·영수, 지철·영주·지훈)과 가짜 안부, 시연 메뉴가 나와요. 발표용.
    · 실사용 모드: 빈 상태에서 시작하고, 가짜 장치가 모두 꺼지며, 전화 버튼은 실제로 전화를 걸어요.
    PWA로 배포할 때 DEFAULT_MODE를 'live'로 바꿔 주세요. */
 const DEFAULT_MODE='live';
@@ -1474,7 +1550,7 @@ const ICON={gear:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" st
   warn:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8E2F1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
 };
 /* 가족방 구성원: 이름 → {rel 관계, c 색, phone 전화, role 'family' | 'helper'(돌봄 도우미)} */
-const FAM_DEMO={'찬우':{rel:'아들',c:'m',phone:'010-0000-0000',role:'family'},'지수':{rel:'딸',c:'j',phone:'',role:'family'},'현우':{rel:'아들',c:'h',phone:'',role:'family'}};
+const FAM_DEMO={'지철':{rel:'아들',c:'m',phone:'010-0000-0000',role:'family'},'영주':{rel:'딸',c:'j',phone:'',role:'family'},'지훈':{rel:'아들',c:'h',phone:'',role:'family'}};
 const FAM={};
 const COLC={m:'#4F6E8C',j:'#A06A6A',h:'#7C6A93'};
 function setFam(o){Object.keys(FAM).forEach(k=>delete FAM[k]);Object.assign(FAM,JSON.parse(JSON.stringify(o||{})));}
@@ -1488,17 +1564,18 @@ function sosCallee(){const ack=S.sosAckBy;if(ack&&FAM[ack])return ack;
   const order=[S.sosFirst,...famNames(true),...famNames()].filter((n,i,a)=>n&&FAM[n]&&a.indexOf(n)===i);
   return (DEMO?order[0]:order.find(n=>telOf(n)))||order[0]||null;}
 const SOS_WAIT=DEMO?60000:180000; /* 이 시간 안에 아무도 확인하지 않으면 직접 전화하도록 바꿔요 */
-const josa=n=>((n.charCodeAt(n.length-1)-0xAC00)%28?n+'이':n+'가');
+/* 이름 + 주격 조사: 받침 있으면 '지훈이가', 없으면 '영주가' (말하듯이) */
+const josa=n=>((n.charCodeAt(n.length-1)-0xAC00)%28?n+'이가':n+'가');
 const av=(name,size='')=>`<span class="av ${FAM[name]?.c||'mom'} ${size}">${esc(String(name||'?')[0])}</span>`;
 
 /* ───────── 상태 ───────── */
 const example=()=>({
   tab:'home', screen:'onboard', sheet:null, ob:0, obGuideOnly:false,
-  me:'순자', pRel:'남편', pt:'영수', needs:['치매·기억력','약 챙기기'], grade:'3~5등급', invite:{'찬우':true,'지수':true,'현우':true},
+  me:'순자', pRel:'남편', pt:'영수', needs:['치매·기억력','약 챙기기'], grade:'3~5등급', invite:{'지철':true,'영주':true,'지훈':true},
   pick:null, done:{0:true}, adding:false, draft:'', draftTime:'', draftRep:'once', draftDays:[],
   tasks:[{l:'아침 약 드리기',s:'8시 · 식후',r:'매일',alarm:'08:00',pt:1},{l:'센터 귀가 맞이',s:'4시',r:'평일마다',pt:1},{l:'내 혈압약 챙기기',s:'',r:'매일',self:true},{l:'처방약 타 오기',s:'오후 · 약국',pt:1},
-    {l:'영수 님 신경과 진료',s:'세종충남대병원 · 오전 10시',r:'',date:isoDay(3),ask:'지수'},
-    {l:'김장 김치 가져다 드리기',s:'저녁',r:'',date:isoDay(5),ask:'현우'},
+    {l:'영수 님 신경과 진료',s:'세종충남대병원 · 오전 10시',r:'',date:isoDay(3),ask:'영주'},
+    {l:'김장 김치 가져다 드리기',s:'저녁',r:'',date:isoDay(5),ask:'지훈'},
     {l:'순자 님 건강검진',s:'보건소 · 오전 9시',r:'',date:isoDay(9)},
     {l:'영수 님 치과 정기검진',s:'오후 2시',r:'',date:isoDay(16)}],
   rest:{kind:0,date:1,sent:false,asked:false},
@@ -1507,25 +1584,25 @@ const example=()=>({
     routine:[['07:00','기상 · 세수 도와드리기'],['09:00','주간보호센터 차량 승차'],['16:00','귀가 · 간식'],['21:00','취침 · 화장실 한 번 꼭']],
     calm:'옛날 트로트를 틀어드리면 금방 편안해지세요. “집에 가야 한다”고 하시면 반박하지 말고 “차 한 잔 마시고 가요”라고 말씀드려요.',
     like:'단팥빵, 산책, 손주 사진',avoid:'큰 소리, 낯선 곳에 혼자 두기',
-    contacts:[['세종충남대병원 신경과','3개월마다 진료'],['주간보호센터','9시 차량 · 4시 귀가'],['국민건강보험공단','1577-1000'],['찬우 (아들)','010-4827-3591']],edited:null},
+    contacts:[['세종충남대병원 신경과','3개월마다 진료'],['주간보호센터','9시 차량 · 4시 귀가'],['국민건강보험공단','1577-1000'],['지철 (아들)','010-4827-3591']],edited:null},
   cardEdit:null,
   shared:null, claimed:{}, compose:false, playing:null,
   slots:[ /* 요일마다 당번 하나씩 — 어느 요일에 시연해도 오늘 당번이 하나 */
-    {d:'월',t:'오전',w:'아빠 신경과 진료 동행',who:'지수'},
-    {d:'화',t:'저녁',w:'저녁 반찬 가져다 드리기',who:'현우'},
-    {d:'수',t:'오후',w:'엄마 외출 동안 아빠 곁 지키기',who:'찬우'},
-    {d:'목',t:'저녁',w:'아빠 목욕 도와드리기',who:'현우'},
-    {d:'금',t:'오후',w:'엄마 혈압약 처방 받아오기',who:'지수'},
-    {d:'토',t:'종일',w:'반찬 배달 · 집 청소',who:'현우'},
-    {d:'일',t:'오후',w:'엄마 산책하는 동안 아빠 곁 지키기',who:'찬우'}
+    {d:'월',t:'오전',w:'아빠 신경과 진료 동행',who:'영주'},
+    {d:'화',t:'저녁',w:'저녁 반찬 가져다 드리기',who:'지훈'},
+    {d:'수',t:'오후',w:'엄마 외출 동안 아빠 곁 지키기',who:'지철'},
+    {d:'목',t:'저녁',w:'아빠 목욕 도와드리기',who:'지훈'},
+    {d:'금',t:'오후',w:'엄마 혈압약 처방 받아오기',who:'영주'},
+    {d:'토',t:'종일',w:'반찬 배달 · 집 청소',who:'지훈'},
+    {d:'일',t:'오후',w:'엄마 산책하는 동안 아빠 곁 지키기',who:'지철'}
   ].sort((x,y)=>WEEK_FROM_TODAY.indexOf(x.d)-WEEK_FROM_TODAY.indexOf(y.d)),
   slotAdding:false, sd:{w:'',d:'',t:'',who:'me'},
   cheers:[
-    {id:'c1',name:'지수',text:'엄마, 이번 주 목요일 아빠 병원은 제가 모시고 갈게요.',when:'어제'},
-    {id:'c2',name:'현우',voice:8,when:'3일 전'}
+    {id:'c1',name:'영주',text:'엄마, 이번 주 목요일 아빠 병원은 제가 모시고 갈게요.',when:'어제'},
+    {id:'c2',name:'지훈',voice:8,when:'3일 전'}
   ],
   freshCheer:null,
-  mePhone:'', consent:{req:true,push:true}, viewer:'찬우', role:'carer', obDone:true,
+  mePhone:'', consent:{req:true,push:true}, viewer:'지철', role:'carer', obDone:true,
   restUsed:3, restReq:null, cardShare:null, sosAckBy:null, room:null,
   news:[{k:'tired',text:'“조금 힘들어요”를 보냈어요',when:'어제'},{k:'ok',text:'“괜찮아요”를 보냈어요',when:'2일 전'}],
   /* 마음 날씨: 하루 한 번(남기고 싶을 때만) 0~1 사이 값. 0=비가 와요, 1=햇살 가득 */
@@ -1533,7 +1610,7 @@ const example=()=>({
   mindShare:true, askMind:true, big:false, mindDraft:.5,
   /* 간병일지: 하루에 쓴 사람마다 한 장 */
   diary:[{d:isoDay(-1),by:'순자',text:'신경과 다녀왔어요. 아리셉트는 지금 양 그대로 드시기로 했어요. 다음 진료는 3개월 뒤. 오는 길에 단팥빵 사 드렸더니 좋아하셨어요.',at:Date.now()-864e5},
-         {d:isoDay(-1),by:'지수',text:'병원 동행했어요. 선생님이 낮에 햇볕 쬐며 산책을 자주 하시라고 하셨어요.',at:Date.now()-864e5+3600e3},
+         {d:isoDay(-1),by:'영주',text:'병원 동행했어요. 선생님이 낮에 햇볕 쬐며 산책을 자주 하시라고 하셨어요.',at:Date.now()-864e5+3600e3},
          {d:isoDay(-2),by:'순자',text:'밤새 화장실을 세 번 가셨어요. 잠을 잘 못 주무셨어요. 낮에 졸려 하셔서 센터에 미리 말해 뒀어요.',at:Date.now()-2*864e5},
          {d:isoDay(-4),by:'순자',text:'센터에서 노래 시간에 트로트를 따라 부르셨대요. 기분이 좋아 보이셨어요.',at:Date.now()-4*864e5}],
   diaryOpen:false, ktab:'home'
@@ -1548,7 +1625,7 @@ const blank=()=>Object.assign(example(),{
 let S=example();
 Object.defineProperty(window,'S',{get:()=>S,configurable:true}); /* js/db.js가 상태를 읽을 수 있게 (쓰기는 index.html만) */
 const MSG={
-  ok:{t:'가족에게 전했어요',b:'찬우, 지수, 현우에게 “오늘 괜찮음”이 전달됐어요.',rest:false,label:'괜찮아요',bg:'#D6EBE7',fg:'#123E3B'},
+  ok:{t:'가족에게 전했어요',b:'지철, 영주, 지훈에게 “오늘 괜찮음”이 전달됐어요.',rest:false,label:'괜찮아요',bg:'#D6EBE7',fg:'#123E3B'},
   tired:{t:'가족에게 알렸어요',b:'오늘은 쉬는 시간이 필요해 보여요. 영수 님을 하루 맡기고 쉬실 수 있어요.',rest:true,label:'조금 힘들어요',bg:'#F6E1BF',fg:'#5A3708'},
   help:{t:'가족에게 알렸어요',b:'자녀 세 명에게 바로 알림을 보냈어요. 위급하면 119에 먼저 전화하세요.',rest:false,label:'도와주세요',bg:'#8E2F1F',fg:'#fff'}
 };
@@ -1703,7 +1780,7 @@ function vOnboard(){
     body=`<h1 class="ob-q">${g?'이렇게 쓰시면 돼요':'준비가 끝났어요.<br>이렇게 쓰시면 돼요'}</h1>
       <div class="guide g3">
         <div class="g-item gi1"><span class="g-n">1</span><div class="g-txt"><span class="g-tab">${ICON.home}오늘</span><b>할 일은 체크, 힘든 일은 부탁</b><p>‘부탁하기’를 누르면 가족이 맡아요.</p>
-          <div class="gd gd2"><span class="row"><i class="bx"></i><i class="ln"></i><span class="chip">부탁</span><span class="took">${duo('지수',false)}맡았어요</span></span><i class="tap"></i></div></div></div>
+          <div class="gd gd2"><span class="row"><i class="bx"></i><i class="ln"></i><span class="chip">부탁</span><span class="took">${duo('영주',false)}맡았어요</span></span><i class="tap"></i></div></div></div>
         <div class="g-item gi2"><span class="g-n">2</span><div class="g-txt"><span class="g-tab">${ICON.moon}쉼</span><b>내 마음은 날씨로</b><p>막대를 밀어 오늘 마음을 남겨요. 흐린 날이 이어지면 쉬는 날 신청으로 이어져요.</p>
           <div class="gd gdsl"><span class="tr"></span><span class="th"><i class="a">${wxTile(.05)}</i><i class="b">${wxTile(.5)}</i><i class="c">${wxTile(.95)}</i></span></div></div></div>
         <div class="g-item gi3"><span class="g-n">3</span><div class="g-txt"><span class="g-tab">${ICON.card}돌봄 카드</span><b>약·일과를 카드 한 장에</b><p>대신 돌봐 줄 분께 PDF로 건네고, 간병일지도 써요.</p>
@@ -1782,7 +1859,10 @@ function cardSaveTo(kind){const img=S._cardImg;if(!img)return;
   toast('저장했어요. 갤러리 ‘다운로드’ 앨범에서 볼 수 있어요');}
 function shareOr(title,text,url){if(navigator.share){navigator.share({title,text,url}).catch(()=>{});return true;}copyText(url);return false;}
 const telBtn=(cls,tel,inner,demoAct)=>DEMO?`<button class="${cls}" ${demoAct||''}>${inner}</button>`:(tel?`<a class="${cls}" href="tel:${tel}">${inner}</a>`:'');
-const BURST=`<span class="burst" aria-hidden="true">${[...Array(8)].map((_,k)=>`<i style="--a:${k*45}deg"></i>`).join('')}</span>`;
+
+/* 오늘 할 일을 다 끝냈을 때: 종이 해가 천천히 떠올라요 (처음 나타날 때 한 번만) */
+function allDoneCard(){return `<button class="alldone" data-act="tab" data-v="rest"><span class="ad-sky" aria-hidden="true"><svg viewBox="0 0 120 90"><g class="ad-sun"><circle class="r3" cx="60" cy="62" r="44" fill="#F9DB86"/><circle class="r2" cx="60" cy="62" r="31" fill="#F5C451"/><circle class="r1" cx="60" cy="62" r="20" fill="#F0AE2E"/></g><g class="ad-cl"><g fill="#FBF7F4" transform="translate(68 54) scale(.26)"><circle cx="45" cy="72" r="28"/><circle cx="88" cy="52" r="40"/><circle cx="135" cy="74" r="26"/><rect x="45" y="72" width="90" height="28"/></g></g></svg></span><b>오늘 할 일 끝!</b><span class="ad-s">수고 많으셨어요. 잠깐 쉬어 가요<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>`;}
+const BURST=`<span class="burst" aria-hidden="true">${[[-80,26,8,'#F5C451'],[-35,30,6,'#7FC0D8'],[10,24,9,'#E9A39A'],[55,30,6,'#93AEA4'],[100,26,7,'#F0AE2E'],[150,22,5,'#7FC0D8'],[200,28,7,'#E9A39A'],[250,24,6,'#F5C451']].map(([a,d,z,c],k)=>`<i style="--a:${a}deg;--d:-${d}px;--z:${z}px;background:${c};animation-delay:${k%3*.03}s"></i>`).join('')}</span>`;
 /* vHelpAsk: v3에서 정리했어요 */
 /* vSOS: v3에서 정리했어요 */
 function elig(){if(S.grade==='1~2등급')return 'yes';if(S.grade==='3~5등급'||S.grade==='인지지원등급')return S.needs.includes('치매·기억력')?'yes':'nodem';return 'nograde';}
@@ -2073,7 +2153,7 @@ function vHome(){
   soon.sort((a,b)=>a.iso<b.iso?-1:1);const nx=soon[0];
   const nxd=nx?(()=>{const [y,m,d]=nx.iso.split('-').map(Number),dt=new Date(y,m-1,d),diff=Math.round((dt-startOfToday())/864e5);return {w:diff===1?'내일':diff===2?'모레':KD[dt.getDay()]+'요일',d};})():null;
   const notice=(()=>{const come=S.slots.filter(x=>!x.gone&&x.d===TD&&x.taskIdx===undefined&&(x.who||x.mine)).slice(0,1);
-    const t=(restDone&&rq.ts===startOfToday()?`<div class="notice">${famMark()}<span><b>오늘은 쉬는 날</b>이에요<small>오늘 돌봄은 기관이 맡아요. 푹 쉬세요</small></span></div>`:'')+come.map(x=>{const n=x.who||S.viewer||'가족';return `<div class="notice ${S._comingSeen?'':'fresh-in'}">${famMark(S._comingSeen?'':'m1 quick')}<span>${x.doneDay===dayKey()?`오늘 <b>${esc(josa(n))}</b> 다녀갔어요`:`오늘 ${esc(x.t)}엔 <b>${esc(josa(n))}</b> 와요`}<small>${esc(x.w)}</small></span></div>`;}).join('');
+    const t=(restDone&&rq.ts===startOfToday()?`<div class="notice">${famMark()}<span><b>오늘은 쉬는 날</b>이에요<small>오늘 돌봄은 기관이 맡아요. 푹 쉬세요</small></span></div>`:'')+come.map(x=>{const n=x.who||S.viewer||'가족';return `<div class="notice ${S._comingSeen?'':'fresh-in'}">${famMark(S._comingSeen?'':'m1 quick')}<span>${x.doneDay===dayKey()?`오늘 <b>${esc(josa(n))}</b> 다녀갔어요`:`오늘은 <b>${esc(josa(n))}</b> 와요`}<small>${esc(x.w)}</small></span></div>`;}).join('');
     return t||(noFam()?`<button class="notice" data-act="tab" data-v="family">${famMark()}<span>가족을 초대해 주세요 ›<small>오늘 도와줄 가족이 여기에 보여요</small></span></button>`:'');})();
   /* 이번 주 (일~토) */
   const sun=new Date();sun.setHours(0,0,0,0);sun.setDate(sun.getDate()-sun.getDay());
@@ -2081,7 +2161,7 @@ function vHome(){
   const rec=todayMind(),hasMind=rec&&rec.v!=null,low=lowDays();
   const who=(()=>{const come=S.slots.filter(x=>!x.gone&&x.d===TD&&x.taskIdx===undefined&&(x.who||x.mine))[0];
     if(restDone&&rq.ts===startOfToday())return `<div class="who-line"><span class="wl-ic rest">${ICON.moon}</span><span>오늘은 <b>쉬는 날</b>이에요 <i>· 돌봄은 기관이 맡아요</i></span></div>`;
-    if(come){const n=come.who||S.viewer||'가족';return `<div class="who-line ${S._comingSeen?'':'fresh-in'}">${av(n,'xs')}<span>${come.doneDay===dayKey()?`오늘 <b>${esc(josa(n))}</b> 다녀갔어요`:`오늘 ${esc(come.t)}엔 <b>${esc(josa(n))}</b> 와요`} <i>· ${esc(come.w.replace(/^엄마 |^아빠 /,''))}</i></span></div>`;}
+    if(come){const n=come.who||S.viewer||'가족';return `<div class="who-line ${S._comingSeen?'':'fresh-in'}"><span class="wl-fam">${famMark('wl-go')}</span><span>${come.doneDay===dayKey()?`오늘 <b>${esc(josa(n))}</b> 다녀갔어요`:`오늘은 <b>${esc(josa(n))}</b> 와요`} <i>· ${esc(come.w.replace(/^엄마 |^아빠 /,''))}</i></span></div>`;}
     return noFam()?`<button class="who-line" data-act="tab" data-v="family"><span class="wl-ic">${ICON.fam}</span><span>가족을 불러 주세요 <i>›</i></span></button>`:'';})();
   const mv=hasMind?rec.v:.5,mdk=hasMind&&mv<.32,mvP=hasMind?rec.v:null;
   return `<div class="scroll home3">
@@ -2095,8 +2175,8 @@ function vHome(){
       <button class="moodc ${mdk?'dk':''}" data-act="tab" data-v="rest">${hasMind?paperScene(mvP,262,160,'mc-bg'):`<svg class="mc-bg" viewBox="0 0 262 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSvg(mv,0,262,160)}</svg>`}
         <span class="k">오늘 내 마음</span><span class="w">${hasMind?skyWord(rec.v):'어때요?'}</span>
         <span class="go">${hasMind?(low>=2?'쉬어 가기':'마음 보기'):'남기기'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
-      ${nx?`<button class="nextc ${nx.rest?'rest':''}" data-act="cal-open-day" data-v="${nx.iso}"><small>${nxd.w}</small><b class="num">${nxd.d}</b><span>${esc(nx.t.replace(/^영수 님 |^순자 님 /,''))}</span></button>`
-        :`<button class="nextc" data-act="cal-open"><small>달력</small><b class="num">${NOW.getDate()}</b><span>일정 보기</span></button>`}
+      ${nx?`<button class="nextc ${nx.rest?'rest':''}" data-act="cal-open-day" data-v="${nx.iso}"><i class="st2"></i><i class="st1"></i><span class="pg"><span class="hd"><small>${nxd.w}</small></span><span class="bd"><b class="num">${nxd.d}</b><span class="t">${esc(nx.t.replace(/^영수 님 |^순자 님 /,''))}</span></span></span><span class="rings"><i></i><i></i></span></button>`
+        :`<button class="nextc" data-act="cal-open"><i class="st2"></i><i class="st1"></i><span class="pg"><span class="hd"><small>달력</small></span><span class="bd"><b class="num">${NOW.getDate()}</b><span class="t">일정 보기</span></span></span><span class="rings"><i></i><i></i></span></button>`}
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
       ${(()=>{
@@ -2107,7 +2187,7 @@ function vHome(){
         const stay=i=>S._stay===i&&Date.now()-S._stayAt<1500;
         const todo=idx.filter(i=>!taken(S.tasks[i])&&(!S.done[i]||stay(i))), done=idx.filter(i=>!taken(S.tasks[i])&&S.done[i]&&!stay(i)), tk=idx.filter(i=>taken(S.tasks[i]));
         if(!idx.length)return '<div class="sec3"><h2>오늘 할 일</h2><button data-act="cal-open">달력 보기</button></div><div class="empty-note">아직 할 일이 없어요. 가운데 + 를 눌러 넣어 보세요.</div>';
-        return (todo.length?`<div class="sec3"><h2>해야 할 일<em class="num">${todo.length}</em></h2><button data-act="cal-open">달력 보기</button></div>`+todo.map(i=>row(S.tasks[i],i)).join(''):`<div class="sec3"><h2>오늘 할 일을 다 했어요</h2><button data-act="cal-open">달력 보기</button></div>`)
+        return (todo.length?`<div class="sec3"><h2>해야 할 일<em class="num">${todo.length}</em></h2><button data-act="cal-open">달력 보기</button></div>`+todo.map(i=>row(S.tasks[i],i)).join(''):`<div class="sec3"><h2>오늘 할 일을 다 했어요</h2><button data-act="cal-open">달력 보기</button></div>${allDoneCard()}`)
           +(done.length?`<button class="t3-fold" data-act="done-toggle" aria-expanded="${!!S.doneOpen}"><span>✓ 다 한 일 ${done.length}개</span><span class="chev ${S.doneOpen?'up':''}">⌄</span></button>`+(S.doneOpen?`<div class="t3-done ${S._foldAnim?'open-in':''}">${done.map(i=>row(S.tasks[i],i)).join('')}</div>`:''):'')
           +(tk.length?`<div class="white t3-took">${tk.map(i=>{const t=S.tasks[i];return `<div class="t3-tk ${t.justTaken?'fresh-in':''}">${av(t.ask,'sm')}<span><b>${esc(josa(t.ask))}</b> ${esc(t.l)}${eul(t.l)} 맡았어요</span></div>`;}).join('')}</div>`:'');})()}
       ${taskAddBox('+ 할 일 넣기')}
@@ -2296,7 +2376,7 @@ function vJoin(){const J=S.jn;J.role='family';const me=S.obDone?'':S.me,pt=S.obD
     <h1 class="ob-q center">${me?esc(me)+' 님이<br>‘곁에’로 초대했어요':'‘곁에’ 가족방에<br>초대받았어요'}</h1>
     <p class="ob-hint center">${me&&pt?esc(me)+' 님이 '+esc(pt)+' 님을 돌보고 계세요.<br>':''}함께 돌볼 수 있게 나를 알려 주세요.</p>
     <label class="ob-label" for="jn-name">내 이름</label>
-    <input class="ob-input" id="jn-name" value="${esc(J.name)}" placeholder="예: 김지수" autocomplete="name" aria-label="내 이름">
+    <input class="ob-input" id="jn-name" value="${esc(J.name)}" placeholder="예: 김영주" autocomplete="name" aria-label="내 이름">
     <label class="ob-label">어떤 사이세요?</label>
     ${obChips(JOIN_REL.family,J.rel,'jn-rel')}
     <label class="ob-label" for="jn-ph1">내 전화번호</label>
@@ -2339,7 +2419,7 @@ function vFamEdit(){const ns=Object.keys(FAM);
     ${ns.map(n=>`<div class="fe-row"><div class="fe-n">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</div>
       <input class="add-input fe-ph" data-name="${esc(n)}" type="tel" inputmode="numeric" value="${esc(FAM[n].phone||'')}" placeholder="010-0000-0000" aria-label="${esc(n)} 전화번호"></div>`).join('')}
     <div class="fe-row"><div class="fe-n">+ 가족 더하기</div>
-      <input class="add-input" id="fe-name" value="${esc((S.fe||{}).name||'')}" placeholder="이름 (예: 김현우)" aria-label="이름">
+      <input class="add-input" id="fe-name" value="${esc((S.fe||{}).name||'')}" placeholder="이름 (예: 김지훈)" aria-label="이름">
       <input class="add-input" id="fe-rel" value="${esc((S.fe||{}).rel||'')}" placeholder="관계 (예: 아들)" aria-label="관계">
       <input class="add-input fe-new" id="fe-phone" type="tel" inputmode="numeric" value="${esc((S.fe||{}).phone||'')}" placeholder="010-0000-0000" aria-label="전화번호"></div>
     <div style="display:flex;gap:8px"><button class="btn line" data-act="fam-edit-close">닫기</button><button class="btn primary" data-act="fam-save">저장</button></div>`;}
@@ -2376,10 +2456,10 @@ function vFamily(){
     <div class="h3hd"><div><div class="hi">내 화면과 우리 가족</div><h1 class="hq">설정</h1></div><span class="me-av">${esc((S.me||'나')[0])}</span></div>
     <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.big?'on':''}" data-act="mom-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.big?'on':''}" data-act="mom-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
     <div class="white klist"><button data-act="guide"><span>사용법 다시 보기<small>오늘 · 쉼 · 돌봄 카드 · 설정</small></span><span class="go">›</span></button></div>
-    <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 돌봄 팀</h2>
+    <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 가족 팀</h2>
       <div class="small">링크를 받은 가족은 앱을 설치하지 않아도 ${esc(S.me||'')} 님 소식을 보고 안부를 전할 수 있어요.</div>
       <div class="members">${ns.length?ns.map(n=>`<span class="member">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</span>`).join(''):'<span class="empty-note">아직 들어온 가족이 없어요</span>'}</div>
-      <button class="link-btn" data-act="contacts-open" style="align-self:flex-start">가족 연락처 관리</button>
+      <button class="link-btn" data-act="contacts-open" style="align-self:flex-start;margin-left:-10px">가족 연락처 관리</button>
       <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
 </div>
     <div style="display:flex;flex-direction:column;gap:10px">
@@ -2501,14 +2581,14 @@ function vKidHome(){
   const mine=idx.filter(i=>!taken(S.tasks[i])),dn=mine.filter(i=>S.done[i]).length;
   const soon=S.tasks.filter(t=>!t.gone&&t.date&&t.date>today&&t.date<=isoDay(14)).sort((a,b)=>a.date<b.date?-1:1),nx=soon[0];
   const nxd=nx?(()=>{const [y,m,d]=nx.date.split('-').map(Number),dt=new Date(y,m-1,d),diff=Math.round((dt-startOfToday())/864e5);return {w:diff===1?'내일':diff===2?'모레':KD[dt.getDay()]+'요일',d};})():null;
-  const r=S.mindShare?momMind():null;
+  const r=S.mindShare?(()=>{const t=todayMind();return t&&t.v!=null?t:null;})():null;
   const meta=t=>(t.self||t.mine?'<span class="who me">엄마</span>':t.pt?`<span class="who">${esc(S.pt)} 님</span>`:'')+[t.s,t.r].filter(Boolean).map(esc).join(' · ');
   const row=i=>{const t=S.tasks[i],open=t.ask==='open';return `<div class="t3-row"><div class="task t3 ro ${open||S.kidEdit?'hasask':''} ${S.done[i]?'done':''}"><span class="box">${S.done[i]?`<span style="color:#fff">${ICON.check}</span>`:''}</span><span class="t3-txt"><span class="t">${esc(t.self||t.mine?t.l.replace(/^내 /,'엄마 '):t.l)}</span><span class="s">${open?'<span class="who ask">엄마 부탁</span>'+[t.s].filter(Boolean).map(esc).join(''):meta(t)}</span></span></div>${S.kidEdit?`<button class="t3-ask del" data-act="task-del" data-v="${i}" aria-label="${esc(t.l)} 빼기">빼기</button>`:open?`<button class="t3-ask" data-act="kid-take" data-v="${i}" aria-label="${esc(t.l)} 내가 할게요">내가 할게요</button>`:''}</div>`;};
   const todo=idx.filter(i=>!taken(S.tasks[i])&&!S.done[i]),done=idx.filter(i=>!taken(S.tasks[i])&&S.done[i]),tk=idx.filter(i=>taken(S.tasks[i]));
   const sun=new Date();sun.setHours(0,0,0,0);sun.setDate(sun.getDate()-sun.getDay());
   const wk=[...Array(7)].map((_,i)=>{const d=new Date(sun);d.setDate(sun.getDate()+i);const iso=isoOf(d),ev=calEvents(iso);return `<button class="hwd ${iso===today?'today':''}" data-act="cal-open-day" data-v="${iso}"><span class="w">${KD[i]}</span><b>${d.getDate()}</b><span class="cdots">${[...new Set(ev.map(e=>e.k))].map(k=>`<i class="k-${k}"></i>`).join('')}</span></button>`;}).join('');
   const come=S.slots.filter(x=>!x.gone&&x.d===TD&&(x.who||x.mine)&&!slotInTasks(x))[0];
-  const who=come?(()=>{const n=come.who||me;return `<div class="who-line">${av(n,'xs')}<span>오늘 ${esc(come.t)}엔 <b>${n===me?'내가':esc(josa(n))}</b> 가요 <i>· ${esc(come.w.replace(/^엄마 |^아빠 /,''))}</i></span></div>`;})():'';
+  const who=come?(()=>{const n=come.who||me;return `<div class="who-line"><span class="wl-fam">${famMark('wl-go')}</span><span>오늘은 <b>${n===me?'내가':esc(josa(n))}</b> 가요 <i>· ${esc(come.w.replace(/^엄마 |^아빠 /,''))}</i></span></div>`;})():'';
   const mv=r?r.v:.5,mvP=r?r.v:null;
   return `<div class="scroll kid home3">
     ${kidTop(true)}
@@ -2518,11 +2598,11 @@ function vKidHome(){
     </div>
     <div class="h3wk">${wk}</div>
     <div class="h3strip">
-      <button class="moodc ${r&&mv<.32?'dk':''}" data-act="ktab" data-v="mind">${paperScene(mvP,262,160,'mc-bg')}
-        <span class="k">엄마 마음</span><span class="w">${r?skyWord(r.v):S.mindShare?'아직 없어요':'비공개예요'}</span>
+      <button class="moodc ${r&&mv<.32?'dk':''}" data-act="ktab" data-v="mind">${r?paperScene(mvP,262,160,'mc-bg'):`<svg class="mc-bg" viewBox="0 0 262 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sceneSvg(mv,0,262,160)}</svg>`}
+        <span class="k">엄마 마음</span><span class="w">${r?skyWord(r.v):S.mindShare?'아직이에요':'비공개예요'}</span>
         <span class="go">자세히<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
-      ${nx?`<button class="nextc" data-act="cal-open-day" data-v="${nx.date}"><small>${nxd.w}</small><b class="num">${nxd.d}</b><span>${esc(nx.l.replace(/^영수 님 |^순자 님 /,''))}</span></button>`
-        :`<button class="nextc" data-act="cal-open"><small>달력</small><b class="num">${NOW.getDate()}</b><span>일정 보기</span></button>`}
+      ${nx?`<button class="nextc" data-act="cal-open-day" data-v="${nx.date}"><i class="st2"></i><i class="st1"></i><span class="pg"><span class="hd"><small>${nxd.w}</small></span><span class="bd"><b class="num">${nxd.d}</b><span class="t">${esc(nx.l.replace(/^영수 님 |^순자 님 /,''))}</span></span></span><span class="rings"><i></i><i></i></span></button>`
+        :`<button class="nextc" data-act="cal-open"><i class="st2"></i><i class="st1"></i><span class="pg"><span class="hd"><small>달력</small></span><span class="bd"><b class="num">${NOW.getDate()}</b><span class="t">일정 보기</span></span></span><span class="rings"><i></i><i></i></span></button>`}
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
       ${todo.length||done.length?`<div class="sec3"><h2>엄마가 할 일<em class="num">${todo.length}</em></h2><button data-act="kid-edit">${S.kidEdit?'닫기':'고치기'}</button></div>`:''}${todo.map(row).join('')}
@@ -2559,10 +2639,10 @@ function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
     ${kidTop()}
     <div class="h3hd"><div><div class="hi">내 화면과 우리 가족</div><h1 class="hq">설정</h1></div><span class="me-av kidc">${esc((me||'?')[0])}</span></div>
     <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.kidBig?'on':''}" data-act="kid-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.kidBig?'on':''}" data-act="kid-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
-    <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 돌봄 팀</h2>
+    <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 가족 팀</h2>
       <div class="small">엄마를 함께 돌보는 사람들이에요. 링크만 있으면 앱을 설치하지 않아도 들어올 수 있어요.</div>
       <div class="members">${ns.map(n=>`<span class="member ${n===me?'me':''}">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}${n===me?' (나)':''}</span>`).join('')}</div>
-      <button class="link-btn" data-act="contacts-open" style="align-self:flex-start">가족 연락처 관리</button>
+      <button class="link-btn" data-act="contacts-open" style="align-self:flex-start;margin-left:-10px">가족 연락처 관리</button>
       <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
 </div>
     <div class="white klist">
@@ -2709,7 +2789,7 @@ function vSheet(){if(S.sheet==='share')return vShareSheet();if(S.sheet==='week')
       <button class="btn primary" data-act="sheet-close">다 했어요</button>`;
   if(S.sheet!=='demo')return '';
   const items=[
-    ['open-child','자녀에게 보이는 화면 보기','아들 찬우가 링크로 열었을 때 화면이에요. 여기서 엄마에게 안부를 전할 수 있어요.'],
+    ['open-child','자녀에게 보이는 화면 보기','아들 지철이 링크로 열었을 때 화면이에요. 여기서 엄마에게 안부를 전할 수 있어요.'],
     ['demo-cheer','자녀 안부 받아 보기','가족 탭에 숫자가 뜨고 "보러 가기" 알림이 나와요.'],
     ['demo-join','가족이 초대 링크를 열었을 때','가족이 직접 이름·관계·전화번호를 적고 들어와요.'],
     ['demo-inapp','카카오톡 안에서 링크를 열었을 때','인터넷 앱으로 열도록 안내하는 화면이에요.'],
@@ -2749,17 +2829,19 @@ function render(){
   if(S.install&&!S.inapp)body=''; /* 설치 안내가 떠 있는 동안은 뒤 화면을 그리지 않아요 (겹쳐 보이는 것 방지) */
   const tabs=[['home','오늘',ICON.home],['rest','쉼',ICON.moon],['card','돌봄 카드',ICON.card],['family','설정',ICON.gear||ICON.fam]];
   const ktabs=[['home','오늘',ICON.home],['mind','엄마 마음',ICON.moon],['card','돌봄 카드',ICON.card],['family','설정',ICON.gear||ICON.fam]];
+  const NIk=k=>{const i=k<0?-1:k<2?k:k+1;if(i<0)return '';const key='k'+i,i0=window._navIk!=null&&window._navIk!==i?window._navIk:i;window._navIk=i;return `<i class="nav-ind ${i0!==i?'go':''}" style="--i:${i};--i0:${i0}" aria-hidden="true"></i>`;};
   const kBtn=([k,l,i])=>`<button class="${(S.ktab||'home')===k?'on':''} ${(S.ktab||'home')===k&&S._tabChanged?'bump':''}" data-act="ktab" data-v="${k}" ${(S.ktab||'home')===k?'aria-current="page"':''}>${i}${l}</button>`;
   const KFAB=`<button class="fab" data-act="fab" aria-label="엄마 할 일 넣어 드리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`;
-  const knav=S.screen==='child'?`<nav aria-label="가족 메뉴">${ktabs.slice(0,2).map(kBtn).join('')}${KFAB}${ktabs.slice(2).map(kBtn).join('')}</nav>`:'';
+  const knav=S.screen==='child'?`<nav aria-label="가족 메뉴">${NIk(ktabs.findIndex(t=>t[0]===(S.ktab||'home')))}${ktabs.slice(0,2).map(kBtn).join('')}${KFAB}${ktabs.slice(2).map(kBtn).join('')}</nav>`:'';
   const navBtn=([k,l,i])=>`<button class="${S.tab===k?'on':''} ${S.tab===k&&S._tabChanged?'bump':''}" data-act="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}>${i}${l}${k==='family'&&S.unread?`<span class="nbadge" aria-label="새 안부 ${S.unread}개">${S.unread}</span>`:''}</button>`;
   const FAB=`<button class="fab" data-act="fab" aria-label="할 일 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`;
-  const nav=(S.screen||S.from==='child')?knav:`<nav aria-label="주요 메뉴">${tabs.slice(0,2).map(navBtn).join('')}${FAB}${tabs.slice(2).map(navBtn).join('')}</nav>`;
+  const NI=k=>{const i=k==null?-1:k<2?k:k+1;if(i<0)return '';const i0=window._navI!=null&&window._navI!==i?window._navI:i;window._navI=i;return `<i class="nav-ind ${i0!==i?'go':''}" style="--i:${i};--i0:${i0}" aria-hidden="true"></i>`;};
+  const nav=(S.screen||S.from==='child')?knav:`<nav aria-label="주요 메뉴">${NI(tabs.findIndex(t=>t[0]===S.tab))}${tabs.slice(0,2).map(navBtn).join('')}${FAB}${tabs.slice(2).map(navBtn).join('')}</nav>`;
   const sbar=`<div class="sbar"><span id="sbClock">${clockNow()}</span><span class="sb-ic">${ICON.signal}${ICON.wifi}${ICON.batt}</span></div>`;
   let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal'+(S._calNew?' sin':''):''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
       <span class="pop-ic">${ICON.clock}</span>
       <div id="popT" class="pop-t">오늘 아직 엄마 소식이 없어요</div>
-      <div class="pop-b">오후 2시까지 소식이 없으면 지수, 현우에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
+      <div class="pop-b">오후 2시까지 소식이 없으면 영주, 지훈에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
       <button class="btn primary" data-act="nonews-close">안부 전화 걸기</button>
       <button class="btn line" data-act="nonews-close">닫기</button></div></div>`:'')+(S.pushAsk&&!S.install&&!S.inapp&&!S.sos?vPushAsk():'')+(S.install&&!S.inapp?vInstall():'')+(S.inapp?vInapp():'');
   if(S.screen!=='onboard'){
@@ -2769,7 +2851,7 @@ function render(){
     if(S.pRel==='아내')html=html.split('엄마').join('\u0000').split('아빠').join('엄마').split('\u0000').join('아빠');
     if(S.pRel==='부모님'||S.pRel==='그 밖의 가족'){
       const ME=S.me+' 님',PT=S.pt+' 님';
-      [['엄마·아빠 돌봄 팀','우리 가족 돌봄 팀'],['엄마에게 안부 전하기','가족에게 안부 전하기'],
+      [['엄마·아빠 돌봄 팀','우리 가족 팀'],['엄마에게 안부 전하기','가족에게 안부 전하기'],
        ['엄마가',ME+'이'],['엄마에게',ME+'에게'],['엄마를',ME+'을'],['엄마,',ME+','],['엄마',ME],
        ['아빠를',PT+'을'],['아빠는',PT+'은'],['아빠가',PT+'이'],['아빠',PT]]
        .forEach(([a,b])=>{html=html.split(a).join(b);});
@@ -2788,7 +2870,7 @@ function render(){
   if(sc){if(S._top){sc.scrollTop=0;sc.classList.add('enter');}else if(S._keep||vk===lastView)sc.scrollTop=keep;else sc.classList.add('enter');}S._keep=false;S._top=false;lastView=vk;
   /* 한 번만 보여줄 움직임 플래그 정리 */
   if(S.screen===null&&S.tab==='home'){S._comingSeen=true;if(S.freshCheer)S.freshCheer.anim=false;S.tasks.forEach(t=>delete t.justTaken);}
-  S._justPicked=false;S._justDone=null;S._tabChanged=false;if(S._mindPopNew)setTimeout(()=>{const m=document.querySelector('.mpop');if(m)m.focus({preventScroll:true});},80);S._foldAnim=false;S._mindPopNew=false;S._saveNew=false;S._diaryNew=false;S._panelNew=false;S._restPopNew=false;S._toastNew=false;S._helpAskNew=false;if(S.sos){S.sos.shown=true;S.sos.ackShown=!!S.sosAck;}S._relChanged=false;
+  {const ad=document.querySelector('.alldone');if(ad&&!window._adShown){ad.classList.add('rise');window._adShown=true;}else if(!ad)window._adShown=false;}S._justPicked=false;S._justDone=null;S._tabChanged=false;if(S._mindPopNew)setTimeout(()=>{const m=document.querySelector('.mpop');if(m)m.focus({preventScroll:true});},80);S._foldAnim=false;S._mindPopNew=false;S._saveNew=false;S._diaryNew=false;S._panelNew=false;S._restPopNew=false;S._toastNew=false;S._helpAskNew=false;if(S.sos){S.sos.shown=true;S.sos.ackShown=!!S.sosAck;}S._relChanged=false;
   if(S.listening){const li=document.getElementById(S.listening);if(li)li.classList.add('listening');}
   /* 시작 화면: 스크롤하면 가족이 다가옴 */
   const ob=document.getElementById('obBody');
@@ -2847,7 +2929,7 @@ document.addEventListener('click',e=>{
       S.pickAt=Date.now();S.news.unshift({k:v,text:`“${MSG[v].label}”를 보냈어요`,when:'방금',at:Date.now()});
       if(!DEMO)DB.sendMood(v).then(ok=>{if(!ok)toast('가족에게 전하지 못했어요. 인터넷을 확인해 주세요');});
       if(v==='help'){S.sos={step:0};S.sosAck=false;}
-      if(DEMO&&v!=='help') setTimeout(()=>{receiveCheer('찬우',v==='ok'?'엄마 오늘도 고마워요. 저녁에 전화드릴게요!':'엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('찬우가 안부를 보냈어요','family');render();},2600);
+      if(DEMO&&v!=='help') setTimeout(()=>{receiveCheer('지철',v==='ok'?'엄마 오늘도 고마워요. 저녁에 전화드릴게요!':'엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('지철이가 안부를 보냈어요','family');render();},2600);
       break;}
     case 'sos-call':{S._keep=true;if(String(v).startsWith('fam:')){toast(`(시연) ${v.slice(4)}에게 전화를 걸어요`);break;}if(S.sos)S.sos.calling=v;const callee=sosCallee()||'가족';
       toast(v==='119'?'(시연) 119에 전화를 걸어요':v==='nhis'?'(시연) 국민건강보험공단에 전화를 걸어요':v==='carer-call'?`(시연) ${S.me} 님께 전화를 걸어요`:`(시연) ${callee}에게 전화를 걸어요`);break;}
@@ -3103,7 +3185,7 @@ document.addEventListener('click',e=>{
     case 'cal-mon':{S.calOff=(S.calOff||0)+(+v);const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+S.calOff);S.calSel=S.calOff===0?isoDay(0):isoOf(b);S._keep=true;break;}
     case 'cal-day':S.calSel=v;S._keep=true;break;
     case 'cal-add':S.sheet=null;S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='date';S.draftDays=[];S.draftAlarm=false;S.draftDate=v;if(S.screen==='child')S.kidTasks=true;S._keep=true;S._scrollAdd=true;break;
-    case 'demo-cheer':S.sheet=null;S.tab='home';S.screen=null;receiveCheer('지수','엄마, 오늘 날씨 좋아요. 아빠 센터 가 계신 동안 잠깐 산책 다녀오세요!');toast('지수가 안부를 보냈어요','family');break;
+    case 'demo-cheer':S.sheet=null;S.tab='home';S.screen=null;receiveCheer('영주','엄마, 오늘 날씨 좋아요. 아빠 센터 가 계신 동안 잠깐 산책 다녀오세요!');toast('영주가 안부를 보냈어요','family');break;
     case 'reset-ask':S.resetAsk=true;S._keep=true;break;
     case 'reset-no':S.resetAsk=false;S._keep=true;break;
     case 'reset-yes':if(!DEMO)DB.detachThisPhone().then(ok=>{if(!ok)toast('서버에서 이 폰을 빼지 못했어요. 인터넷을 확인하고 가족 화면에서 다시 시도해 주세요');});clearProfile();setFam({});S=blank();try{history.replaceState(null,'',location.pathname+'?live');}catch(_){}startSplash();return;
@@ -3112,7 +3194,7 @@ document.addEventListener('click',e=>{
       S.minds=S.minds.filter(x=>x.d>=isoDay(-90));S.mindEdit=false;S._keep=true;
       if(!DEMO)DB.saveMind(todayMind(),S.mindShare).then(ok=>{if(!ok)toast('마음 날씨를 저장하지 못했어요. 인터넷을 확인해 주세요');}); /* 서버 minds(R2). 가족 화면·무소식 기준이 이걸 본다 */
       S.mindPop=(todayMind()||{}).note?'done':'ask';S._mindPopNew=true;S._toast=null;S.mindNoteDraft=null;
-      if(DEMO&&v<.4&&S.mindShare)setTimeout(()=>{receiveCheer('지수','엄마, 오늘 많이 힘드셨죠. 이번 주말엔 제가 아빠 곁에 있을게요. 꼭 쉬세요.');toast('지수가 안부를 보냈어요','family');render();},2600);
+      if(DEMO&&v<.4&&S.mindShare)setTimeout(()=>{receiveCheer('영주','엄마, 오늘 많이 힘드셨죠. 이번 주말엔 제가 아빠 곁에 있을게요. 꼭 쉬세요.');toast('영주가 안부를 보냈어요','family');render();},2600);
       break;}
     case 'mind-edit':{const r=todayMind();S.mindEdit=true;S.mindDraft=r&&r.v!=null?r.v:.5;S._keep=true;break;}
     case 'mind-pop-close':{const el=document.querySelector('.mpop');if(el&&!el.classList.contains('out')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('out');document.querySelector('.mp-scrim')?.classList.add('out');setTimeout(()=>{S.mindPop=null;S.mindNoteDraft=null;S._keep=true;maybeRestPop();render();},360);return;}
@@ -3138,7 +3220,7 @@ document.addEventListener('click',e=>{
       /* 실사용: 서버 함수 mind_tell → 가족 전원 푸시(하루 한 번). 받았다고 답한 뒤에만 '전했어요' */
       if(!DEMO){DB.mindTell().then(ok=>{toast(ok?`${famList()}에게 요즘 힘들다고 전했어요`:'전하지 못했어요. 인터넷을 확인해 주세요');render();});break;}
       toast(`${famList()}에게 요즘 힘들다고 전했어요`);
-      if(DEMO)setTimeout(()=>{receiveCheer('찬우','엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('찬우가 안부를 보냈어요','family');render();},2600);break;
+      if(DEMO)setTimeout(()=>{receiveCheer('지철','엄마, 이번 주말엔 제가 아빠 볼게요. 꼭 쉬세요.');toast('지철이가 안부를 보냈어요','family');render();},2600);break;
     case 'mind-share':S.mindShare=!S.mindShare;S._keep=true;
       /* 실사용: 오늘 기록이 있으면 그 기록에, 없으면 가장 최근 기록에 저장 → 가족 화면이 그 값을 따라가요(2026-11-14) */
       if(!DEMO){const t=todayMind();if(t&&t.v!=null)DB.saveMind(t,S.mindShare);else{const last=S.minds.filter(m=>m.id).sort((a,b)=>a.d<b.d?1:-1)[0];if(last)DB.setMindShare(last.id,S.mindShare).then(ok=>{if(!ok)toast('설정을 저장하지 못했어요');});}}toast(S.mindShare?'이제 가족도 내 마음 날씨를 볼 수 있어요':'이제 마음 날씨는 나만 봐요');break;
