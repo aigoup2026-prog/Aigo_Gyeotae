@@ -138,7 +138,7 @@ window.DB = (() => {
     const prevRole = s.role;
     if (me && me.role !== 'primary') { s.role = me.role; s.viewer = me.name; } else if (me) { s.role = 'carer'; }
     if (me && s.obDone && prevRole && prevRole !== s.role && (prevRole === 'carer') !== (s.role === 'carer')) {
-      s.screen = null; s.tab = 'home'; s.from = null; s.famEdit = false; s.fe = null;
+      s.screen = s.role === 'carer' ? null : 'child'; s.tab = 'home'; s.ktab = 'home'; s.from = null; s.famEdit = false; s.fe = null;
       setTimeout(() => { const L = ROLE_LABEL[s.role] || '가족', j = (L.charCodeAt(L.length - 1) - 0xAC00) % 28; toast(s.role === 'carer' ? '이제 주 간병인이에요. 오늘 기분과 도와주세요를 보낼 수 있어요' : `이제 ${L}${j === 0 || j === 8 ? '로' : '으로'} 함께해요`); }, 0);
     }
 
