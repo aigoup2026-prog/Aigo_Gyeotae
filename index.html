@@ -1721,9 +1721,9 @@ function cardImage(){
     const para=(t,size,c,maxW,x)=>{ctx.font=`400 ${size}px ${F}`;const ls=wrap(ctx,t,maxW||W-P*2);ls.forEach(l=>{txt(l,x||P,y+size,`400 ${size}px ${F}`,c);y+=Math.round(size*1.55);});};
     const EMPTY='아직 적힌 내용이 없어요';
     /* 약 */
-    h2('꼭 드려야 할 약');if(C.meds.length)C.meds.forEach(([a,b])=>li(a,b));else para(EMPTY,14,col.faint);y+=4;if(C.medNote){para(C.medNote,13,col.sub);}y+=12;
+    h2('꼭 드려야 할 약');if(cr(C.meds).length)cr(C.meds).forEach(([a,b])=>li(a,b));else para(EMPTY,14,col.faint);y+=4;if(C.medNote){para(C.medNote,13,col.sub);}y+=12;
     /* 일과 */
-    h2('하루 일과');if(C.routine.length)C.routine.forEach(([a,b])=>{txt(a,P,y+18,`800 15.5px ${F}`,col.ink);txt(b,P+58,y+18,`400 15.5px ${F}`,col.ink2);y+=28;});else para(EMPTY,14,col.faint);y+=12;
+    h2('하루 일과');if(cr(C.routine).length)cr(C.routine).forEach(([a,b])=>{txt(a,P,y+18,`800 15.5px ${F}`,col.ink);txt(b,P+58,y+18,`400 15.5px ${F}`,col.ink2);y+=28;});else para(EMPTY,14,col.faint);y+=12;
     /* 불안 */
     h2('불안해하실 때');if(C.calm)para(C.calm,15.5,col.ink2);else para(EMPTY,14,col.faint);y+=12;
     /* 좋아요/피해요 상자 둘 */
@@ -1733,7 +1733,7 @@ function cardImage(){
     const bh=Math.max(hL,hR);if(draw){ctx.strokeStyle=col.line;ctx.lineWidth=1;[P,P+bw2+10].forEach(x=>{ctx.beginPath();ctx.roundRect(x+.5,boxTop+.5,bw2-1,bh-1,12);ctx.stroke();});}
     y=boxTop+bh+14;
     /* 연락처 */
-    h2('연락처');if(C.contacts.length)C.contacts.forEach(([a,b])=>li(a,b));else para(EMPTY,14,col.faint);y+=14;
+    h2('연락처');if(cr(C.contacts).length)cr(C.contacts).forEach(([a,b])=>li(a,b));else para(EMPTY,14,col.faint);y+=14;
     /* 바닥 */
     hline(y,true);y+=8;txt('위급할 때는 119',P,y+14,`400 11px ${F}`,col.faint);txt('곁에 · gyeotae-lake.vercel.app',W-P,y+14,`400 11px ${F}`,col.faint,'right');y+=30;
     return y;};
@@ -2131,17 +2131,19 @@ const CT_BG={meds:'#F3E6CF',routine:'#E6E9EE',calm:'#F4DED9',contacts:'#E4E8DC'}
 const CT_NAME={meds:'약',routine:'하루 일과',calm:'불안하실 때',contacts:'연락처'};
 function nextVisit(){const today=isoDay(0),f=S.tasks.filter(t=>!t.gone&&t.date&&t.date>=today).sort((a,b)=>a.date<b.date?-1:1);
   return f.find(t=>/병원|진료|검진|치과|신경과|약/.test(t.l+' '+t.s))||f[0];}
+/* 2026-11-14: 빈 줄(두 칸 모두 비어 있음)은 보기에서 빼요. 빈 줄만 있으면 '아직 비어 있어요' 안내가 나와요 */
+const cr=rows=>(rows||[]).filter(r=>r&&((r[0]||'').trim()||(r[1]||'').trim()));
 function vCard(){
   const EN='<div class="empty-note">아직 비어 있어요. 연필을 눌러 적어 주세요.</div>';
   const C=S.card,open=S.cardOpen;
   const panel=!open?'':open==='meds'?cardSec('meds','꼭 드려야 할 약',
-      (C.meds.length?C.meds.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''),
+      (cr(C.meds).length?cr(C.meds).map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''),
       pairEdit('meds',C.meds,['약 이름','시간'])+`<textarea class="ed" id="ed-medNote" rows="2" placeholder="약 보관 위치 등">${esc(C.medNote)}</textarea>`)
-    :open==='routine'?cardSec('routine','하루 일과',C.routine.length?`<div class="routine">${C.routine.map(([a,b])=>`<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`:EN,pairEdit('routine',C.routine,['시간','할 일']))
+    :open==='routine'?cardSec('routine','하루 일과',cr(C.routine).length?`<div class="routine">${cr(C.routine).map(([a,b])=>`<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`:EN,pairEdit('routine',C.routine,['시간','할 일']))
     :open==='calm'?cardSec('calm','불안해하실 때',C.calm?`<div style="font-size:17px;line-height:1.6;color:var(--ink2)">${esc(C.calm)}</div>`:EN,`<textarea class="ed" id="ed-calm" rows="4">${esc(C.calm)}</textarea>`)
       +(S.cardEdit==='like'||S.cardEdit==='avoid'?cardSec(S.cardEdit,S.cardEdit==='like'?'좋아하세요':'피해 주세요','',`<textarea class="ed" id="ed-${S.cardEdit}" rows="2">${esc(C[S.cardEdit])}</textarea>`,17)
         :`<div class="grid2">${cardSec('like','좋아하세요',(C.like?`<span style="font-size:16px">${esc(C.like)}</span>`:'<span class="empty-note">아직 없어요</span>'),'',17)}${cardSec('avoid','피해 주세요',(C.avoid?`<span style="font-size:16px">${esc(C.avoid)}</span>`:'<span class="empty-note">아직 없어요</span>'),'',17)}</div>`)
-    :cardSec('contacts','연락처',C.contacts.length?C.contacts.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN,pairEdit('contacts',C.contacts,['이름·기관','전화번호']));
+    :cardSec('contacts','연락처',cr(C.contacts).length?cr(C.contacts).map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN,pairEdit('contacts',C.contacts,['이름·기관','전화번호']));
   const nv=nextVisit(),nvd=nv?(()=>{const [y,m,d]=nv.date.split('-').map(Number);return {m,d,w:KD[new Date(y,m-1,d).getDay()],tm:(nv.s.match(/(오전|오후)\s?\d{1,2}시(\s?\d{1,2}분)?|\d{1,2}:\d{2}/)||[''])[0]};})():null;
   const dt=diaryToday();
   return `<div class="scroll card3 ${S.screen==='child'?'kid':''}">${S.screen==='child'?kidTop():''}
@@ -2172,12 +2174,12 @@ function vCardView(){const C=S.card,cs=S.cardShare;
   if(S.cardErr)return `<div class="scroll"><div class="head"><div><h1 style="font-size:24px">돌봄 카드</h1><span class="small">읽기 전용</span></div></div><div class="white"><div class="empty-note">${esc(S.cardErr)}</div></div></div>`;
   const ro=(t,v)=>`<div class="white"><div class="sec-h"><h2 style="font-size:17px">${t}</h2></div>${v}</div>`;
   const EN='<div class="empty-note">적힌 내용이 없어요</div>';
-  const contacts=C.contacts.length?C.contacts.map(([a,b])=>{const t=digits(b);return `<div class="li"><span>${esc(a)}</span>${!DEMO&&t.length>=7?`<a href="tel:${t}" style="color:var(--accent);font-weight:700">${esc(b)}</a>`:`<span>${esc(b)}</span>`}</div>`;}).join(''):EN;
+  const contacts=cr(C.contacts).length?cr(C.contacts).map(([a,b])=>{const t=digits(b);return `<div class="li"><span>${esc(a)}</span>${!DEMO&&t.length>=7?`<a href="tel:${t}" style="color:var(--accent);font-weight:700">${esc(b)}</a>`:`<span>${esc(b)}</span>`}</div>`;}).join(''):EN;
   return `<div class="scroll">
     <div class="head">${DEMO?`<button class="back" data-act="cardview-close" aria-label="뒤로">${ICON.back}</button>`:''}<div><h1 style="font-size:24px">${S.pt?esc(S.pt)+' 님 ':''}돌봄 카드</h1><span class="small">${cs&&cs.until?cs.until+'까지 볼 수 있어요 · 읽기 전용':'읽기 전용'}</span></div></div>
     <p class="family-banner"><span>${S.me?esc(S.me)+' 님 ':''}가족이 보낸 돌봄 카드예요. 돌보시는 동안 참고해 주세요.</span></p>
-    <div class="paper">${ro('꼭 드려야 할 약',(C.meds.length?C.meds.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''))}
-      ${ro('하루 일과',C.routine.length?`<div class="routine">${C.routine.map(([a,b])=>`<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`:EN)}
+    <div class="paper">${ro('꼭 드려야 할 약',(cr(C.meds).length?cr(C.meds).map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''))}
+      ${ro('하루 일과',cr(C.routine).length?`<div class="routine">${cr(C.routine).map(([a,b])=>`<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`:EN)}
       ${ro('불안해하실 때',C.calm?`<div style="font-size:17px;line-height:1.6;color:var(--ink2)">${esc(C.calm)}</div>`:EN)}
       <div class="grid2">${ro('좋아하세요',C.like?`<span style="font-size:16px">${esc(C.like)}</span>`:EN)}${ro('피해 주세요',C.avoid?`<span style="font-size:16px">${esc(C.avoid)}</span>`:EN)}</div>
       ${ro('연락처',contacts)}</div>
@@ -2317,12 +2319,12 @@ function cardPrintHtml(){const C=S.card,d=new Date(),pt=esc(S.pt||'돌보시는 
   const sec=(t,body,cls='')=>`<section class="${cls}"><h3>${t}</h3>${body}</section>`;
   return `<div class="pc-head"><div><span class="pc-brand">곁에 · 돌봄 카드</span><h1>${pt} 님 돌봄 카드</h1></div><div class="pc-date">${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 기준</div></div>
     <div class="pc-grid">
-      ${sec('꼭 드려야 할 약',tbl(C.meds,'적힌 약이 없어요')+(C.medNote?`<p class="pn">${esc(C.medNote)}</p>`:''))}
-      ${sec('하루 일과',C.routine.length?`<table class="rt">${C.routine.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`:'<p class="pe">적힌 일과가 없어요</p>')}
+      ${sec('꼭 드려야 할 약',tbl(cr(C.meds),'적힌 약이 없어요')+(C.medNote?`<p class="pn">${esc(C.medNote)}</p>`:''))}
+      ${sec('하루 일과',cr(C.routine).length?`<table class="rt">${cr(C.routine).map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`:'<p class="pe">적힌 일과가 없어요</p>')}
       ${sec('불안해하실 때',C.calm?`<p class="pb">${esc(C.calm)}</p>`:'<p class="pe">아직 비어 있어요</p>','wide')}
       ${sec('좋아하세요',`<p class="pb">${esc(C.like||'—')}</p>`)}
       ${sec('피해 주세요',`<p class="pb">${esc(C.avoid||'—')}</p>`)}
-      ${sec('연락처',tbl(C.contacts,'적힌 연락처가 없어요'),'wide')}
+      ${sec('연락처',tbl(cr(C.contacts),'적힌 연락처가 없어요'),'wide')}
     </div>
     <div class="pc-foot">가족이 함께 쓰고 고치는 카드예요. 바뀐 내용은 곁에 앱에서 확인해 주세요.</div>`;}
 async function saveCardPdf(){
