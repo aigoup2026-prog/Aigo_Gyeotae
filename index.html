@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><!-- 2026-11-14: viewport-fit=cover 뺌. iOS 26 홈 화면 앱이 상태 표시줄 아래에 덮는 흐림 막에 첫 줄(인사말)이 걸려 흐려 보이던 문제. 화면은 상태 표시줄 아래에서 시작하고, 그 자리는 바탕색(theme-color·html) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>[곁에] 프로토타입 v3</title>
 <!-- PWA: 홈 화면 설치·푸시용. 시연(?demo)에서도 그대로 두고, 동작은 바꾸지 않아요 -->
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1352,6 +1352,8 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
   body.live .sbar{display:none}
   /* 가짜 홈 인디케이터(막대)만 빼요. 막대가 차지하던 아래 여백(26px)은 프로토타입 그대로 둬요 */
   body.live nav::after{display:none}}
+/* 2026-11-14(B안): iOS 26 홈 화면 앱은 상태 표시줄 아래에 흐림 막을 덮어요. 첫 줄(인사말)이 그 막에 걸리지 않게 홈 화면 앱에서만 위 여백을 더 둬요. 사파리·안드로이드 브라우저는 그대로 */
+@media (display-mode: standalone){body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!important}}
 </style>
 </head>
 <body>
