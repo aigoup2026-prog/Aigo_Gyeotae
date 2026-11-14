@@ -1,7 +1,7 @@
 /* 곁에 서비스 워커
    1단계: 앱 셸 캐시 (인터넷이 약해도 화면이 뜨게)
    5단계: 푸시 수신·알림 클릭 (send-push가 보내는 payload 형식에 맞춰 채워요) */
-const CACHE = 'gyeotae-shell-v12';   // v12: 홈 화면 앱 위 여백 +28px(iOS 26 상단 흐림 B안)
+const CACHE = 'gyeotae-shell-v13';   // v13: 홈 화면 앱 판별을 JS(html.pwa)로 — 아이폰에서 위 여백이 안 먹던 것
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png', '/icons/icon.svg', '/fonts/noto-sans-kr.css', '/js/vendor/supabase-2.49.1.min.js',

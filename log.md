@@ -189,3 +189,4 @@
 - v3 main 배포(3e94339): 배포 주소 확인 — ?demo 탭 5종·가족 화면 오류 0, Pretendard·PDF 도구 우리 서버에서 로드, 외부 요청 0. 실사용 첫 화면 설치 안내, sw 등록, theme-color #F2EEE8, supabase 연결. agent-notes §0·todo(v3 남은 확인) 갱신.
 - 아이폰 홈 화면 앱 상단 흐림(사용자 캡처): 첫 줄 인사말이 iOS 26 상태 표시줄 아래 흐림 막(scroll edge effect)에 걸림. 원인 = viewport-fit=cover 로 화면을 상태 표시줄 밑까지 깐 것. 사용자 선택 A: viewport-fit=cover 제거(화면이 상태 표시줄 아래에서 시작), html 바탕 #F2EEE8, sw v11. 영향: 쉼 탭 날씨 색이 상태 표시줄까지 이어지지 않음(v3 지시문 6장과 다름 — 사용자 결정). 실기기 확인 대기.
 - 상단 흐림 A안(viewport-fit 제거) 실기기에서 변화 없음(사용자) → 되돌리고 B안: 홈 화면 앱(display-mode: standalone)에서만 .phone 위 여백 +28px, viewport-fit=cover 복원, sw v12.
+- B안이 아이폰에서 안 먹음(사용자 캡처: 배치 그대로). 원인 추정: 아이폰 홈 화면 앱에서 (display-mode: standalone) 미디어 쿼리가 맞지 않음(navigator.standalone 방식). JS 판별(STANDALONE)로 html.pwa 를 붙이고 같은 여백 규칙을 html.pwa 에도. sw v13.

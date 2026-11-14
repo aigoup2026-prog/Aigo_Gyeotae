@@ -1354,6 +1354,7 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
   body.live nav::after{display:none}}
 /* 2026-11-14(B안): iOS 26 홈 화면 앱은 상태 표시줄 아래에 흐림 막을 덮어요. 첫 줄(인사말)이 그 막에 걸리지 않게 홈 화면 앱에서만 위 여백을 더 둬요. 사파리·안드로이드 브라우저는 그대로 */
 @media (display-mode: standalone){body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!important}}
+html.pwa body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!important}
 </style>
 </head>
 <body>
@@ -1373,6 +1374,7 @@ const JOIN_CODE=QS.get('join'), CARD_CODE=QS.get('card');   /* 초대 링크 ?jo
 const IN_KAKAO=/KAKAOTALK/i.test(navigator.userAgent);      /* 카카오톡 안 브라우저 */
 /* 홈 화면 앱(PWA)으로 열렸는지. 실사용은 홈 화면 앱에서만 로그인·알림이 유지돼요 (아이폰은 특히) */
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(STANDALONE)document.documentElement.classList.add('pwa'); /* 2026-11-14: 홈 화면 앱 표시 — 상단 흐림 B안 여백이 아이폰에서도 먹게 */
 const IS_IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
 const IS_SAMSUNG=/SamsungBrowser/i.test(navigator.userAgent);
 const INSTALL_SKIP_KEY='gyeotae.installSkip';
