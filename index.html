@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1"><!-- 2026-11-14: viewport-fit=cover 뺌. iOS 26 홈 화면 앱이 상태 표시줄 아래에 덮는 흐림 막에 첫 줄(인사말)이 걸려 흐려 보이던 문제. 화면은 상태 표시줄 아래에서 시작하고, 그 자리는 바탕색(theme-color·html) -->
 <title>[곁에] 프로토타입 v3</title>
 <!-- PWA: 홈 화면 설치·푸시용. 시연(?demo)에서도 그대로 두고, 동작은 바꾸지 않아요 -->
 <link rel="manifest" href="/manifest.webmanifest">
@@ -1345,7 +1345,7 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
   /* 앱 틀 높이는 100%(= 주소창을 뺀, 실제로 보이는 높이)로 맞춰요. 100vh·100dvh나 position:fixed는
      iOS에서 주소창이 접히는 높이 기준이라 하단 탭이 잘리거나 흔들려요.
      바깥(html/body)은 스크롤·고무줄 없이 두고, 안쪽(.scroll, .ob-body)만 스크롤해요 */
-  html:has(body.live){height:100%;overflow:hidden;overscroll-behavior:none}
+  html:has(body.live){height:100%;overflow:hidden;overscroll-behavior:none;background:#F2EEE8}
   body.live{display:block;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
   body.live .phone{width:100%;max-width:520px;height:100%;margin:0 auto;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);transform:none!important}
   body.live .scroll,body.live .ob-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
