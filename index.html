@@ -3249,6 +3249,48 @@ function liveStart(){
 }
 if(!DEMO&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 boot();
+/* ───────── 뒤로 가기 (2026-11-14, B안) ─────────
+   곁에는 주소가 바뀌지 않는 한 장짜리 앱이라 안드로이드 뒤로 가기를 누르면 앱이 바로 꺼졌어요.
+   보이지 않는 '되돌림 칸'을 하나 두고, 뒤로 가기가 오면 열린 것부터 닫아요. 오늘 탭에서는 한 번 더 눌러야 나가요.
+   주소(?join= ?card= 포함)는 바꾸지 않아요. 닫을 때는 화면에 있는 버튼과 같은 동작(data-act)을 그대로 불러요 */
+const BACK={armed:false,timer:null};
+function backGuard(){try{if(!(history.state&&history.state.gyBack))history.pushState({gyBack:1},'',location.href);}catch(_){}}
+function backFire(a,v){const b=document.createElement('button');b.dataset.act=a;if(v!=null)b.dataset.v=v;b.hidden=true;document.body.appendChild(b);b.click();b.remove();}
+function backStep(){ /* 닫을 것이 있으면 닫고 true, 없으면(맨 처음 화면) false */
+  if(S.install||S.inapp||S.screen==='cardview'||S.screen==='splash'||S.screen==='gathered')return false;
+  if(S.mindPop){backFire('mind-pop-close');return true;}
+  if(S.savePop){backFire('save-close');return true;}
+  if(S.restPop){backFire('rest-pop-close');return true;}
+  if(S.alarmTask!=null){backFire('alarm-later');return true;}
+  if(S.helpAsk){backFire('help-no');return true;}
+  if(S.pushAsk){backFire('push-later');return true;}
+  if(S.confirm){backFire('confirm-no');return true;}
+  if(S.resetAsk){backFire('reset-no');return true;}
+  if(S.sheet){if(S.famEdit)backFire('fam-edit-close');S.sheet=null;render();return true;}
+  if(S.diaryOpen){backFire('diary-close');return true;}
+  if(S.cardShare){backFire('card-share-close');return true;}
+  if(S.cardEdit){backFire('card-cancel');return true;}
+  if(S.adding){backFire('add-cancel');return true;}
+  if(S.compose){backFire('compose-close');return true;}
+  if(S.slotAdding){backFire('slot-cancel');return true;}
+  if(S.mindNote){backFire('mind-note-close');return true;}
+  if(S.famEdit){backFire('fam-edit-close');return true;}
+  if(S.kidEdit){backFire('kid-edit');return true;}
+  if(S.cardOpen){S.cardOpen=null;render();return true;}
+  if(S.restStepsOpen){backFire('rest-steps-close');return true;}
+  if(S.restOpen){backFire('rest-close');return true;}
+  if(S.screen===null&&S.from==='child'){S.screen='child';S.from=null;render();return true;}
+  if(S.screen==='child'&&(S.ktab||'home')!=='home'){backFire('ktab','home');return true;}
+  if(S.screen==='child'&&(DEMO||S.role==='carer')){backFire('close-child');return true;}
+  if(S.screen===null&&S.tab!=='home'){backFire('tab','home');return true;}
+  if(S.screen==='onboard'&&S.ob>0){backFire('ob-prev');return true;}
+  return false;}
+addEventListener('popstate',()=>{
+  if(backStep()){BACK.armed=false;clearTimeout(BACK.timer);backGuard();return;}
+  if(BACK.armed)return; /* 2초 안에 한 번 더 → 되돌림 칸이 없으니 이번에는 그대로 나가요 */
+  BACK.armed=true;toast('한 번 더 누르면 나가요');
+  clearTimeout(BACK.timer);BACK.timer=setTimeout(()=>{BACK.armed=false;backGuard();},2000);});
+backGuard();
 /* 브라우저 창 높이에 맞춰 폰 화면 전체를 비율 그대로 축소 */
 function fitPhone(){const ph=document.getElementById('app');const pc=matchMedia('(hover:hover) and (pointer:fine)').matches;if((!DEMO&&!pc)||innerWidth<=440){ph.style.transform='';return;}
   const k=Math.min(1,(innerHeight-32)/820,(innerWidth-32)/390);ph.style.transform=`scale(${k})`;}
