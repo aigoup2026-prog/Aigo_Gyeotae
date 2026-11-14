@@ -731,9 +731,10 @@ a.btn,a.sos-btn{text-decoration:none}
 .t3-done{display:flex;flex-direction:column;gap:10px}
 .t3-fold .chev{display:inline-block;transition:transform .3s var(--ease)}.t3-fold .chev.up{transform:rotate(180deg)}
 /* 누구 일인지 고르기 (두 칸 토글) */
-.who-pick{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:var(--bg);gap:4px}
-.who-pick button{min-height:46px;border-radius:11px;font-size:16px;font-weight:700;color:var(--sub)}
-.who-pick button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.who-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who-pick button{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px;font-weight:700;color:var(--ink);text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.2}
+.who-pick button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.who-pick button .ck{display:inline-flex;width:18px;height:18px}.who-pick button .ck svg{width:18px;height:18px}
 /* 알림 */
 @keyframes toastUp{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 .toast.tin{animation:toastUp .35s var(--ease)!important}
@@ -1383,7 +1384,8 @@ function vHome(){
 }
 /* 할 일 넣기 상자 — 할머니 홈과 자녀 화면이 함께 써요 */
 function taskAddBox(label){return `${S.adding?`<div class="white add-box">
-        <div class="who-pick" role="radiogroup" aria-label="누구 일인가요">${[['pt',`${esc(S.pt||'돌보시는 분')} 님 일`],['me',FAMV()?`${esc(S.me)} 님 일`:S.screen==='child'?'엄마 일':'내 일']].map(([k,l])=>`<button class="${(S.draftWho||'pt')===k?'on':''}" data-act="draft-who" data-v="${k}" role="radio" aria-checked="${(S.draftWho||'pt')===k}">${l}</button>`).join('')}</div>
+        <div style="font-size:17px;font-weight:700">누구 일인가요?</div>
+        <div class="who-pick" role="radiogroup" aria-label="누구 일인가요">${[['pt',`${esc(S.pt||'돌보시는 분')} 님 일`],['me',FAMV()?`${esc(S.me)} 님 일`:S.screen==='child'?'엄마 일':'내 일']].map(([k,l])=>{const on=(S.draftWho||'pt')===k;return `<button class="${on?'on':''}" data-act="draft-who" data-v="${k}" role="radio" aria-checked="${on}">${on?`<span class="ck">${ICON.check}</span>`:''}${l}</button>`;}).join('')}</div>
         <div style="font-size:17px;font-weight:700">어떤 일을 넣을까요?</div>
         <div class="sugs">${SUGGEST.map(x=>`<button class="sug ${S.draft===x?'on':''}" data-act="draft" data-v="${x}">${x}</button>`).join('')}</div>
         <input class="add-input" id="draftInput" placeholder="직접 쓰기 (예: 약국 들르기)" value="${S.draft}" aria-label="할 일 직접 쓰기">
