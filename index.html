@@ -1364,6 +1364,13 @@ html.pwa body.live .phone{padding-top:calc(env(safe-area-inset-top) + 28px)!impo
 .t3-fold .chev.up{transform:translateY(2px) rotate(225deg)}
 /* 3) 엄마 마음 막대: 값이 작으면 채운 부분이 반쪽 원처럼 찌그러지던 것 → 최소 높이를 막대 폭만큼 */
 .pills3 .pt i:not([style^="height:0%"]){min-height:44px}
+/* 2026-11-14 글씨 다듬기(사용자: 쉼 날씨 글씨가 붙음): 문구·크기는 v3 그대로, 자간·줄바꿈만 */
+/* 1) 쉼 화면 큰 날씨 말(구름·맑음…): 자간 -7~-8px 가 Pretendard(아이폰)에서 글자끼리 붙어 보이던 것 → 글자 크기에 비례한 약한 자간 */
+.wx-huge{letter-spacing:-.02em!important}.w4-huge{letter-spacing:-.02em!important}
+.dn-c b,.rg-c b{letter-spacing:-.01em!important}
+/* 2) 작은 폰(360~390px)에서 한 낱말만 다음 줄로 떨어지던 것("…골라 / 주세요", "…권해 / 보세요") → 줄 길이를 고르게 */
+body{text-wrap:pretty}
+small,.small,.khint,.ob-hint,.cons-note,.empty-note,.set-font small,.kq3 small,.mpop .mp-s{text-wrap:balance}
 </style>
 </head>
 <body>

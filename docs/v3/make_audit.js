@@ -2,8 +2,9 @@
 const fs=require("fs"),path=require("path");
 const ROOT=path.resolve(__dirname,"..","..");
 const src=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
+const W=+(process.env.AW||430),H=+(process.env.AH||932);
 const OUT=path.join(__dirname,"out");fs.mkdirSync(OUT,{recursive:true});
-const CSS='<style>*{animation:none!important;transition:none!important}.fresh-in,.in,.hin,.open-in,.just-checked,.enter{opacity:1!important}body{display:block!important;background:#F2EEE8!important}.phone{width:430px!important;height:932px!important;border-radius:0!important;box-shadow:none!important;transform:none!important}</style>';
+const CSS='<style>*{animation:none!important;transition:none!important}.fresh-in,.in,.hin,.open-in,.just-checked,.enter{opacity:1!important}body{display:block!important;background:#F2EEE8!important}.phone{width:'+W+'px!important;height:'+H+'px!important;border-radius:0!important;box-shadow:none!important;transform:none!important}</style>';
 const STUB='<script>window.pushResync=function(){};window.pushAskMaybe=function(){};</script>';
 const mk=(n,js)=>fs.writeFileSync(path.join(OUT,'audit-'+n+'.html'),src.replace('<head>',`<head><base href="file:///${ROOT.replace(/\\/g,'/')}/">`).replace('</head>',CSS+'</head>').replace('<script src="/js/supabase.js"></script>','<script src="/js/supabase.js"></script>'+STUB).replace('</body>','<script>setTimeout(()=>{try{S.obDone=true;S.screen=null;S.from=null;S.restPopDay=isoDay(0);'+js+'}catch(e){document.title="ERR "+e.message;}},900);</script></body>'));
 const K="S.viewer='지수';S.screen='child';";
