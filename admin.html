@@ -78,6 +78,8 @@ const ST={me:null,data:null,names:{},err:'',busy:false,at:null,
   view:'today',roomId:null,room:null,reveal:false,codes:null,newCode:null,modal:null,f:{},toast:''};   /* f: 입력칸 값(다시 그려도 남게) */
 const kst=iso=>iso?new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
 const kstDay=iso=>iso?new Date(iso).toLocaleDateString('sv',{timeZone:'Asia/Seoul'}):'';
+/* 가족방 만든 시각: 2026-11-03 14:20 (한국 시간) */
+const made=iso=>iso?kstDay(iso)+' '+kst(iso):'—';
 const todayKst=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'});
 const seen=iso=>{if(!iso)return '접속 기록 없음';const d=kstDay(iso);return d===todayKst()?kst(iso):(d.slice(5).replace('-','/')+' '+kst(iso));};
 /* 마음 날씨 말·색 (앱 쉼 화면과 같은 다섯 단계) */
@@ -113,7 +115,7 @@ function dash(d){
   const now=new Date(),hm=now.toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false});
   const hot=x=>!x.mind&&(x.nonews_today||(+x.push_fail>0));
   const row=x=>{const m=x.mind,L=m?lvl(m.v):0,nm=ST.names[x.id];
-    return `<tr class="${hot(x)?'hot':''}"><td><span class="nm">가족방 ${x.no}</span><span class="s">${nm?esc(nm.patient||'')+' 님 가족방':'주 간병인 '+String.fromCharCode(64+x.no)}</span>
+    return `<tr class="${hot(x)?'hot':''}"><td><span class="nm">가족방 ${x.no}</span><span class="s">${nm?esc(nm.patient||'')+' 님 가족방':'주 간병인 '+String.fromCharCode(64+x.no)}</span><span class="s">만든 시각 ${made(x.created_at)}</span>
         ${nm?`<div class="names">${nm.members.map(p=>esc(p.name)+(p.role==='primary'?' (주 간병인)':' ('+esc(p.rel||'가족')+')')).join(', ')}</div>`:''}</td>
       <td><span class="pill p-mute">주 간병인 ${x.n_primary}</span> <span class="pill p-mute">가족 ${x.n_family}</span></td>
       <td>${m?`<span class="sky" style="background:${SKY[L]}"></span>${kst(m.at)} ${WORD[L]} <span class="pill ${m.share?'p-navy':'p-mute'}">${m.share?'공유':'나만'}</span>`:'<span class="pill p-warn">아직 없음</span>'}</td>
@@ -182,7 +184,7 @@ function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="
   const nm=m=>ST.reveal&&m.name?esc(m.name)+(m.rel?' <span class="s">'+esc(m.rel)+'</span>':''):esc(m.label);
   const push=m=>!m.app?'<span class="pill p-mute">앱 없음</span>':m.subs>0?'<span class="pill p-ok">켬</span>':'<span class="pill p-mute">구독 없음</span>';
   const C=R.counts||{};
-  return `<div class="top"><div><h1>가족방 ${R.no}${ST.reveal&&R.patient?' <span style="font-size:16px;color:var(--sub)">'+esc(R.patient)+' 님</span>':''}</h1><p>만든 날 ${kstDay(R.created_at).slice(5).replace('-','/')} · 구성원 ${C.members||0}명 · 무소식 ${esc(R.no_news_at||'')}${ST.reveal?' · 실명 보기 중 (기록됨)':''}</p></div>
+  return `<div class="top"><div><h1>가족방 ${R.no}${ST.reveal&&R.patient?' <span style="font-size:16px;color:var(--sub)">'+esc(R.patient)+' 님</span>':''}</h1><p>만든 시각 ${made(R.created_at)} · 구성원 ${C.members||0}명 · 무소식 ${esc(R.no_news_at||'')}${ST.reveal?' · 실명 보기 중 (기록됨)':''}</p></div>
     <div style="display:flex;gap:8px"><button class="b" data-act="go-today">← 점검판</button>${ST.reveal?'':`<button class="b" data-act="reveal">실명 보기</button>`}<button class="b" data-act="room" data-v="${R.id}">새로고침</button></div></div>
   ${ST.newCode&&ST.newCode.room===R.id?codeCard():''}
   <div class="card"><div class="ch"><b>구성원</b><span>버튼을 누르면 확인 창이 떠요 · 실행은 모두 기록돼요</span></div>
