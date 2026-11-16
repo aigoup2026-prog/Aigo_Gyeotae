@@ -1741,7 +1741,7 @@ function vOnboard(){
       <div class="ob-feat f2"><span class="g-n">2</span><div><b>힘든 일은 가족과 나눠요</b>‘부탁하기’를 누르면 자녀가 맡아줘요.</div></div>
       <div class="ob-feat f3"><span class="g-n">3</span><div><b>지친 마음엔 쉬는 날</b>마음 날씨가 흐리면 쉬어 가기를 권하고, 신청은 자녀가 해요.</div></div>
       <div style="height:28px"></div>`;
-    cta='시작하기'; sub='<button class="ob-later" data-act="relink-open">예전에 쓰던 가족방이 있어요</button>';
+    cta='시작하기'; sub='<button class="ob-later" data-act="relink-open">예전에 쓰던 가족방이 있어요</button>'+(DEMO?'':'<button class="ob-later" data-act="join-code-open">초대 코드가 있어요</button>'); /* 2026-11-16 v3 이식 때 빠진 것 되살림 — 아이폰 홈 앱은 링크의 코드를 못 받아 직접 넣어야 해요 */
   }else if(st===1){
     body=`${obStep(1)}<h1 class="ob-q">어떻게<br>불러드릴까요?</h1>
       <input class="ob-input" id="ob-me" value="${esc(S.me)}" placeholder="예: 김순자" aria-label="이름">
