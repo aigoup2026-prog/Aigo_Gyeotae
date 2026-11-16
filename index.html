@@ -813,8 +813,12 @@ button.notice{text-align:left;width:100%}
 .t3-edit{font-size:15px;font-weight:700;color:var(--accent);padding:4px 6px}
 .kid .claim,.kid .claim.line{background:#fff!important;border:1.5px solid var(--line)!important;color:var(--accent)!important;border-radius:14px!important;font-weight:800}
 .t3-ask.del{color:#A23A26!important;border-color:#EBCFC6!important}
-.klist button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:14px 18px;font-size:17px;font-weight:700;color:var(--ink)}
-.klist button+button{border-top:1px solid var(--line)}
+.klist button,.klist a{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:14px 18px;font-size:17px;font-weight:700;color:var(--ink);text-decoration:none}
+.klist button+button,.klist button+a,.klist a+button{border-top:1px solid var(--line)}
+/* 알림 받기·끄기 두 칸 (2026-11-16, 시안 B) — 글자 크기 칸과 같은 모양 */
+.seg3 svg{display:block}
+.push-off-t{color:#B4472F!important}
+.push-off-t i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#C8321F;margin-right:5px;vertical-align:1px}
 .klist small{display:block;font-size:14px;font-weight:500;color:var(--sub);margin-top:2px}.klist .go{font-size:20px;color:var(--faint)}
 .member.me{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .kid .macts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kid .macts .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -2455,7 +2459,8 @@ function vFamily(){
   return `<div class="scroll">
     <div class="h3hd"><div><div class="hi">내 화면과 우리 가족</div><h1 class="hq">설정</h1></div><span class="me-av">${esc((S.me||'나')[0])}</span></div>
     <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.big?'on':''}" data-act="mom-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.big?'on':''}" data-act="mom-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
-    <div class="white klist"><button data-act="guide"><span>사용법 다시 보기<small>오늘 · 쉼 · 돌봄 카드 · 설정</small></span><span class="go">›</span></button></div>
+    ${DEMO?'':vPushSeg()}
+    <div class="white klist"><button data-act="guide"><span>사용법 다시 보기<small>오늘 · 쉼 · 돌봄 카드 · 설정</small></span><span class="go">›</span></button>${DEMO?'':PRIVACY_ROW}</div>
     <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 가족 팀</h2>
       <div class="small">링크를 받은 가족은 앱을 설치하지 않아도 ${esc(S.me||'')} 님 소식을 보고 안부를 전할 수 있어요.</div>
       <div class="members">${ns.length?ns.map(n=>`<span class="member">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</span>`).join(''):'<span class="empty-note">아직 들어온 가족이 없어요</span>'}</div>
@@ -2639,6 +2644,7 @@ function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
     ${kidTop()}
     <div class="h3hd"><div><div class="hi">내 화면과 우리 가족</div><h1 class="hq">설정</h1></div><span class="me-av kidc">${esc((me||'?')[0])}</span></div>
     <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.kidBig?'on':''}" data-act="kid-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.kidBig?'on':''}" data-act="kid-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
+    ${DEMO?'':vPushSeg()}
     <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 가족 팀</h2>
       <div class="small">엄마를 함께 돌보는 사람들이에요. 링크만 있으면 앱을 설치하지 않아도 들어올 수 있어요.</div>
       <div class="members">${ns.map(n=>`<span class="member ${n===me?'me':''}">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}${n===me?' (나)':''}</span>`).join('')}</div>
@@ -2648,6 +2654,7 @@ function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
     <div class="white klist">
       <button data-act="kid-momset"><span>엄마 화면 설정<small>글자 크기를 엄마 눈에 맞춰요</small></span><span class="go">›</span></button>
       <button data-act="relink-make"><span>엄마 폰 다시 연결<small>폰을 바꿨을 때 숫자 6자리로 이어요</small></span><span class="go">›</span></button>
+      ${DEMO?'':PRIVACY_ROW}
     </div>
     ${S.relink&&S.relink.show?`<div class="white" style="align-items:center;text-align:center;gap:8px">
       <span class="small">엄마 폰 첫 화면에서<br>‘예전에 쓰던 가족방이 있어요’를 누르고<br>이 숫자를 넣어 주세요</span>
@@ -2680,6 +2687,19 @@ function vPushRow(){
   else if(S.pushOff||p!=='granted'||S.pushState==='off'){text=S.pushOff?'알림을 꺼 두었어요':S.pushState==='off'?'알림이 등록되지 않았어요. 켜기를 눌러 주세요':'알림이 꺼져 있어요';btn='<button class="mini pri" data-act="push-on">알림 켜기</button>';}
   else{text='알림 켜짐 · 가족 소식이 이 폰으로 와요';btn='<button class="mini" data-act="push-off">끄기</button>';}
   return `<div class="small" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><span>${text}</span>${btn}</div>`;}
+/* 설정의 알림 두 칸 (2026-11-16, 시안 B). 예전 알림 줄(vPushRow)이 v3 에서 빠져 한 번 끈 폰이 다시 켤 곳이 없었어요.
+   받기: 폰이 물어볼 수 있으면 바로 켜고, 막혀 있으면(폰 설정 차단·아이폰 미설치·지원 안 함) 알림 받기 안내 화면을 열어요 */
+const BELL_IC=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
+function vPushSeg(){
+  const p=Push.permission(),ios=Push.iosNeedsInstall(),on=!ios&&p==='granted'&&!S.pushOff&&S.pushState!=='off';
+  const why=ios?'홈 화면에 설치한 뒤에 받을 수 있어요':p==='unsupported'?'이 브라우저는 알림을 못 받아요':p==='denied'?'폰 설정에서 꺼져 있어요':'꺼져 있어요. 받기를 눌러 주세요';
+  const sub=on?`<small>${S.role==='carer'?'가족':'엄마'} 소식을 이 폰으로 받아요</small>`:`<small class="push-off-t"><i></i>${why}</small>`;
+  const onAct=on?'':(!ios&&(p==='granted'||p==='default'))?'push-on':'push-ask-open';
+  return `<div class="white set-font"><div><b>알림</b>${sub}</div><div class="seg3" role="radiogroup" aria-label="알림">
+    <button class="${on?'on':''}" ${onAct?`data-act="${onAct}"`:''} role="radio" aria-checked="${on}">${BELL_IC}받기</button>
+    <button class="${on?'':'on'}" ${on?'data-act="push-off"':''} role="radio" aria-checked="${!on}"><span style="font-size:20px;line-height:22px" aria-hidden="true">✕</span>끄기</button></div></div>`;}
+/* 개인정보처리방침 — 설정 목록 한 줄 (2026-11-16, 시안 B). 같은 창으로 열어 홈 화면 앱 안에 머물고, 그 페이지의 ‘곁에로 돌아가기’로 돌아와요 */
+const PRIVACY_ROW=`<a href="/privacy.html"><span>개인정보처리방침<small>무엇을 모으고 언제 지우는지</small></span><span class="go">›</span></a>`;
 /* 구독을 다시 맞춘 결과를 화면 상태에 반영 */
 function pushApply(ok){if(ok===null)return;const st=ok?'on':'off';if(S.pushState!==st){S.pushState=st;render();}}
 function vPushAsk(){
@@ -3066,9 +3086,10 @@ document.addEventListener('click',e=>{
     case 'cardview-close':S.screen=null;S.tab='card';break;
     case 'inapp-skip':S.inapp=false;S._keep=true;break;
     case 'install-skip':S.install=false;S._keep=true;try{sessionStorage.setItem(INSTALL_SKIP_KEY,'1');}catch(_){}break;
+    case 'push-ask-open':S.pushOff=false;Store.save();S.pushAsk=true;S._keep=true;break; /* 막혀 있을 때 받기 → 켜는 법 안내 화면 */
     case 'push-later':S.pushAsk=false;S._keep=true;try{sessionStorage.setItem('gyeotae.pushLater','1');}catch(_){}break;
     case 'push-off':{S._keep=true;S._busy='알림을 끄고 있어요';render();
-      Push.disable().then(ok=>{S._busy=null;if(ok){S.pushOff=true;S.pushState='off';Store.save();toast('알림을 껐어요. 켜기를 누르면 다시 와요');}else toast('알림을 끄지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
+      Push.disable().then(ok=>{S._busy=null;if(ok){S.pushOff=true;S.pushState='off';Store.save();toast('알림을 껐어요. 받기를 누르면 다시 와요');}else toast('알림을 끄지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
     case 'push-on':S.pushOff=false;Store.save(); /* 아래 '알림 받기'와 같은 처리 */
     case 'push-enable':{S._keep=true;S._busy='알림을 켜고 있어요';render();
       Push.enable().then(r=>{S._busy=null;
