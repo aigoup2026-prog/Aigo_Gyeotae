@@ -88,7 +88,7 @@
 
 ## 8. 미결 (사용자 결정 대기)
 - R1 은 R2 로 대체(보류). **주 간병인 홈 도와주세요 버튼 위치**(v2_3 에 없음 — 확인 시트·SOS 화면·가족 카드는 살아 있고 진입만 없음, 시안 필요). 돌봄일기(돌봄 카드 쪽에 작게, 사용자 설명 대기). `?demo` 처리(live만 권장).
-- 주 관리자 화면 방안(관리 카드 맨 위 / 4탭 / 표시 강화). 같은 번호 재가입 → 기존 행 붙이기. 익명 계정 30일 정리 cron. 당겨서 새로고침. 운영자 페이지(admin-design.md 빈칸 9개). 가족방 닫기→30일 뒤 삭제. Pro 플랜·백업. 동의서 원본(Docs)에 캘린더·푸시 문장.
+- 주 관리자 화면 방안(관리 카드 맨 위 / 4탭 / 표시 강화). 같은 번호 재가입 → 기존 행 붙이기. 익명 계정 30일 정리 cron. 당겨서 새로고침. 운영자 페이지(11-16 1단계 읽기 전용 배포: 999999 → /admin.html 운영자 로그인. 남은 것 admin-design.md 맨 위). 가족방 닫기→30일 뒤 삭제. Pro 플랜·백업. 동의서 원본(Docs)에 캘린더·푸시 문장.
 
 ## 9. 문서 지도
 CLAUDE.md(규칙) → 이 문서 → brd.md(무엇·왜, 1차 변경 표·즉시 알림 표) → cps.md → design.md(데이터·화면·API·cron) → permissions.md(권한표) → redesign.md(R1) → plan.md/todo.md(단계·미결) → test.md(통과 기준) → adr.md(결정 이유) → log.md(날짜별). 참고: stack.md, device-test.md, admin-design.md, calendar-feed-design.md, privacy.html, docs/redesign-r1(시안·이미지), docs/team(팀원 프로토타입).

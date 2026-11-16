@@ -3277,6 +3277,8 @@ document.addEventListener('click',e=>{
     case 'relink-close':if(S.relink)S.relink.show=false;S._keep=true;break;
     case 'relink-go':{const c=S.rlInput||'';
       if(c.length!==6){toast('6자리 숫자를 넣어 주세요');S._keep=true;break;}
+      /* 운영자 페이지 숨은 입구(2026-11-16): 999999 → 확인 → /admin.html (그 페이지에서 운영자 로그인을 해야 열려요. 999999 는 서버가 초대·재연결 숫자로 쓰지 않아요) */
+      if(c==='999999'){S._keep=true;if(confirm('관리자 페이지에 접속할까요?')){location.href='/admin.html';return;}S.rlInput='';break;}
       /* 실사용: 서버가 코드를 확인하고 이 폰을 그 가족방의 주 간병인으로 붙인 뒤 기록을 내려받는다 */
       if(!DEMO){S._keep=true;relinkConnect(c);return;}
       const ok=S.relink&&S.relink.code===c&&Date.now()<S.relink.until;

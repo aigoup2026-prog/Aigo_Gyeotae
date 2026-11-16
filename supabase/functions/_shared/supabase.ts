@@ -33,4 +33,5 @@ export const cors = {
 };
 
 /** 숫자 6자리 코드 */
-export const code6 = () => String(Math.floor(100000 + Math.random() * 900000));
+// 999999 는 운영자 페이지 숨은 입구로 예약(2026-11-16) — 초대·재연결 숫자로 나오지 않게 다시 뽑아요
+export const code6 = (): string => { let c: string; do { c = String(Math.floor(100000 + Math.random() * 900000)); } while (c === "999999"); return c; };

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>곁에 운영</title>
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="stylesheet" href="/fonts/pretendard.css">
+<!-- 운영자(앱 관리자) 페이지 — 2026-11-16, 시안 A(PC 오늘 점검판). admin-design.md 기준, 읽기 전용 1단계.
+     앱과 따로: 이메일·비밀번호 로그인, 세션은 이 탭(sessionStorage)에만 → 브라우저를 닫으면 로그아웃.
+     가족방 데이터는 ops_* 서버 함수로만 읽고, 모든 조회는 서버의 ops_access_log 에 남아요. 서비스 워커 캐시 제외. -->
+<script src="/js/config.js"></script>
+<script src="/js/vendor/supabase-2.49.1.min.js"></script>
+<style>
+:root{--navy:#283149;--slate:#5D7183;--bg:#F2EEE8;--card:#FFFDF9;--ink:#1E2333;--sub:#6E6A64;--faint:#A39E96;--line:#E6DFD4;--chip:#ECE5DA;--sun:#F2B43C;--red:#C8452F;--redbg:#FBE9E4;--ok:#2F7D5B;--okbg:#E4F1EA;--warnbg:#FDF1D9;--warn:#8A5B0B}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Pretendard Variable",Pretendard,'Noto Sans KR',sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.b{height:38px;padding:0 15px;border-radius:12px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card)}
+.b.pri{background:var(--navy);border-color:var(--navy);color:#fff}.b.sm{height:30px;padding:0 10px;font-size:12.5px;border-radius:10px}.b:disabled{opacity:.5;cursor:default}
+/* 로그인 */
+.login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 24px;display:flex;flex-direction:column;gap:12px}
+.lbox h1{font-size:24px;font-weight:900}.lbox p{font-size:14px;color:var(--sub);line-height:1.5}
+.lbox label{font-size:13px;font-weight:800;color:var(--sub)}.lbox input{height:48px;border-radius:12px;border:1.5px solid var(--line);padding:0 14px;font:inherit;font-size:16px;background:#fff}
+.lbox .b{height:48px;justify-content:center;font-size:16px}.err{font-size:13.5px;color:var(--red);min-height:18px}
+/* 틀 */
+.app{display:flex;min-height:100%}
+.side{width:220px;flex:none;background:var(--navy);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{font-size:19px;font-weight:900;padding:0 10px}.brand small{display:block;font-size:12px;font-weight:600;opacity:.7;margin-top:3px}
+.nav{margin-top:18px;display:flex;flex-direction:column;gap:3px}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px;font-size:15px;font-weight:700;color:rgba(255,255,255,.78)}
+.nav a.on{background:rgba(255,255,255,.14);color:#fff}.nav a.off{opacity:.45}.nav a small{font-size:11px;font-weight:600}
+.nav .n{min-width:20px;height:20px;border-radius:10px;background:var(--sun);color:var(--navy);font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.who{margin-top:auto;font-size:12.5px;line-height:1.7;opacity:.85;padding:0 10px}.who button{text-decoration:underline;color:#fff}
+.main{flex:1;min-width:0;padding:24px 26px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.top h1{font-size:26px;font-weight:900;letter-spacing:-.5px}.top p{font-size:13.5px;color:var(--sub);margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.k{background:var(--card);border-radius:18px;padding:14px 16px;border:1px solid var(--line)}.k small{display:block;font-size:12.5px;color:var(--sub);font-weight:700}.k b{display:block;font-size:26px;font-weight:900;margin-top:6px}.k b span{font-size:14px;color:var(--faint);font-weight:700}.k em{display:block;font-style:normal;font-size:12px;color:var(--sub);margin-top:2px}
+.k.bad{background:var(--redbg);border-color:#F3CFC6}.k.bad b{color:var(--red)}.k.warn{background:var(--warnbg);border-color:#F0DDB4}.k.warn b{color:var(--warn)}
+.card{background:var(--card);border-radius:20px;border:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}.ch b{font-size:16.5px;font-weight:900}.ch span{font-size:12.5px;color:var(--faint)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{font-size:12px;color:var(--faint);font-weight:700;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px 8px;border-bottom:1px solid #F0EAE0;vertical-align:middle}tr:last-child td{border-bottom:0}td.nw{white-space:nowrap}
+td .nm{font-weight:800}td .s{display:block;font-size:12px;color:var(--faint);margin-top:2px}
+tr.hot td{background:#FFF8F6}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-bad{background:var(--redbg);color:var(--red)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-mute{background:var(--chip);color:var(--sub)}.p-navy{background:#E6E8F0;color:var(--navy)}
+.sky{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-4px;margin-right:6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.names{font-size:12.5px;color:var(--ink);margin-top:4px;line-height:1.5}
+.empty{font-size:13.5px;color:var(--faint);padding:8px 0}
+.foot{font-size:12px;color:var(--faint)}
+@media (max-width:900px){.side{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.main{padding:18px 14px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+const cfg=window.GYEOTAE_CONFIG;
+/* 앱(index.html)의 가족방 익명 세션과 섞이지 않게 저장 칸을 따로, 이 탭에만(sessionStorage) */
+const sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{storageKey:'gyeotae-ops',storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={me:null,data:null,names:{},err:'',busy:false,at:null};
+const kst=iso=>iso?new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
+const kstDay=iso=>iso?new Date(iso).toLocaleDateString('sv',{timeZone:'Asia/Seoul'}):'';
+const todayKst=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'});
+const seen=iso=>{if(!iso)return '접속 기록 없음';const d=kstDay(iso);return d===todayKst()?kst(iso):(d.slice(5).replace('-','/')+' '+kst(iso));};
+/* 마음 날씨 말·색 (앱 쉼 화면과 같은 다섯 단계) */
+const WORD=['비가 와요','많이 흐려요','조금 흐려요','맑아요','활짝 맑아요'],SKY=['#2F4F86','#5D7183','#97B3A9','#78B9D0','#5AAACB'];
+const lvl=v=>Math.min(4,Math.floor(Number(v)*5));
+const KIND={'nonews.first':'무소식 1차','nonews.second':'무소식 2차','nonews.me1':'마음 날씨 권하기','nonews.me2':'마음 날씨 권하기(밤)','tasks.alarm':'약·할 일 알림','tasks.asked':'부탁','tasks.taken':'맡았어요','cheers.insert':'안부','minds.insert':'마음 날씨 한 마디','mind.tell':'마음 말하기','members.insert':'새 구성원','moods.insert':'오늘 기분','daily.expiry':'일일 도우미 기간','sos.insert':'도와주세요','sos.ack':'확인했어요','rest.step':'쉬는 날 단계','slots.done':'다녀왔어요'};
+const JOB={'task-alarm':['약·할 일 알림','5분마다'],'no-news-me1':['무소식 · 본인 30분 전','5분마다'],'no-news-first':['무소식 1차 (가족 한 명)','5분마다'],'no-news-me2':['무소식 · 본인 21:30','매일 21:30'],'no-news-second':['무소식 2차 22:00 (가족 모두)','매일 22:00'],'day-roll':['날짜 바뀜','매일 00:00'],'cleanup':['정리','매일 04:00'],'ops-log-cleanup':['운영 접근 기록 정리(90일)','매일 04:10'],'daily-expiry':['일일 도우미 기간 알림 (화면에서 안 씀)','5분마다'],'sos-no-response':['도와주세요 3분 무응답 (화면에서 안 씀)','1분마다']};
+
+function render(){
+  const r=$('#root');
+  if(!ST.me){r.innerHTML=`<div class="login"><form class="lbox" id="lf">
+      <h1>곁에 운영</h1><p>운영자로 등록된 계정만 들어올 수 있어요. 브라우저를 닫으면 자동으로 로그아웃돼요.</p>
+      <label for="em">이메일</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div class="err">${esc(ST.err)}</div>
+      <button class="b pri" ${ST.busy?'disabled':''}>${ST.busy?'확인하는 중…':'로그인'}</button>
+      <a href="/" style="font-size:13px;color:var(--sub);text-align:center">곁에 앱으로 돌아가기</a></form></div>`;
+    $('#lf').onsubmit=login;return;}
+  const d=ST.data;
+  r.innerHTML=`<div class="app"><aside class="side"><div class="brand">곁에 운영<small>파일럿 운영 · 팀 내부</small></div>
+      <nav class="nav"><a class="on">오늘 점검판</a><a class="off">가족방 <small>다음 단계</small></a><a class="off">알림 <small>점검판 아래</small></a><a class="off">예약 작업 <small>점검판 아래</small></a><a class="off">지표 <small>다음 단계</small></a><a class="off">접근 기록 <small>다음 단계</small></a></nav>
+      <div class="who">운영자 ${esc(ST.me.name)}<br>${ST.at?'불러온 시각 '+kst(ST.at):''}<br><button id="out">로그아웃</button></div></aside>
+    <main class="main">${d?dash(d):`<div class="card"><div class="empty">${ST.err?esc(ST.err):'불러오는 중이에요…'}</div></div>`}</main></div>`;
+  $('#out').onclick=logout;
+  const rf=$('#rf');if(rf)rf.onclick=load;
+  document.querySelectorAll('[data-names]').forEach(b=>b.onclick=()=>names(b.dataset.names));
+}
+function dash(d){
+  const rooms=d.rooms||[],n=rooms.length,withMind=rooms.filter(x=>x.mind).length,nonews=rooms.filter(x=>x.nonews_today).length;
+  const pushOff=rooms.reduce((a,x)=>a+(+x.push_off||0),0),fail=(d.failures||[]).length;
+  const jobs=(d.cron||[]).filter(j=>j.active),okJobs=jobs.filter(j=>j.status==='succeeded').length;
+  const now=new Date(),hm=now.toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false});
+  const hot=x=>!x.mind&&(x.nonews_today||(+x.push_fail>0));
+  const row=x=>{const m=x.mind,L=m?lvl(m.v):0,nm=ST.names[x.id];
+    return `<tr class="${hot(x)?'hot':''}"><td><span class="nm">가족방 ${x.no}</span><span class="s">${nm?esc(nm.patient||'')+' 님 가족방':'주 간병인 '+String.fromCharCode(64+x.no)}</span>
+        ${nm?`<div class="names">${nm.members.map(p=>esc(p.name)+(p.role==='primary'?' (주 간병인)':' ('+esc(p.rel||'가족')+')')).join(', ')}</div>`:''}</td>
+      <td><span class="pill p-mute">주 간병인 ${x.n_primary}</span> <span class="pill p-mute">가족 ${x.n_family}</span></td>
+      <td>${m?`<span class="sky" style="background:${SKY[L]}"></span>${kst(m.at)} ${WORD[L]} <span class="pill ${m.share?'p-navy':'p-mute'}">${m.share?'공유':'나만'}</span>`:'<span class="pill p-warn">아직 없음</span>'}</td>
+      <td>${x.tasks_total?`${x.tasks_done} / ${x.tasks_total}`:'—'}</td>
+      <td>${x.diary?`오늘 ${x.diary}편`:'—'}</td>
+      <td>${+x.push_fail?`<span class="pill p-bad">${x.push_fail}</span>`:'0'}${+x.push_off?` <span class="pill p-mute">꺼짐 ${x.push_off}</span>`:''}</td>
+      <td>${x.nonews_today?`<span class="pill p-warn">${x.nonews_today.includes('second')?'2차까지 나감':'1차 나감'}</span>`:m?'<span class="pill p-ok">기록 있음</span>':`<span class="pill p-mute">${esc(x.no_news_at||'')} 예정</span>`}</td>
+      <td>${seen(x.last_seen)}</td>
+      <td>${nm?'':`<button class="b sm" data-names="${x.id}">실명 보기</button>`}</td></tr>`;};
+  const sorted=rooms.slice().sort((a,b)=>(hot(b)-hot(a))||(a.no-b.no));
+  return `<div class="top"><div><h1>오늘 점검판</h1><p>${esc(d.today)} · 한국 시간 ${hm} · 가족방 ${n}곳</p></div><div><button class="b pri" id="rf" ${ST.busy?'disabled':''}>${ST.busy?'불러오는 중…':'새로고침'}</button></div></div>
+  <div class="kpis">
+    <div class="k"><small>오늘 마음 날씨 도착</small><b>${withMind} <span>/ ${n}</span></b><em>무소식 알림은 18:00·22:00</em></div>
+    <div class="k ${nonews?'warn':''}"><small>무소식 알림 나간 곳</small><b>${nonews} <span>곳</span></b><em>오늘(한국 시간) 기준</em></div>
+    <div class="k ${fail?'bad':''}"><small>알림 실패 (24시간)</small><b>${fail} <span>건</span></b><em>구독 없음 포함</em></div>
+    <div class="k"><small>알림 꺼진 폰</small><b>${pushOff} <span>/ ${d.members_with_app||0}</span></b><em>앱 쓰는 구성원 중</em></div>
+    <div class="k ${okJobs<jobs.length?'bad':''}"><small>예약 작업</small><b>${okJobs} <span>/ ${jobs.length}</span></b><em>마지막 실행 성공</em></div></div>
+  <div class="card"><div class="ch"><b>가족방별 오늘</b><span>이름은 가명 · "실명 보기"를 누르면 기록돼요</span></div>
+    <div class="tw"><table><tr><th>가족방</th><th>구성원</th><th>오늘 마음 날씨</th><th>할 일</th><th>간병일지</th><th>알림</th><th>무소식</th><th>마지막 접속</th><th></th></tr>
+    ${sorted.map(row).join('')||'<tr><td colspan="9" class="empty">가족방이 없어요</td></tr>'}</table></div></div>
+  <div class="grid2">
+    <div class="card"><div class="ch"><b>알림 실패 (24시간)</b><span>최근 30건</span></div>
+      <div class="tw"><table><tr><th>시각</th><th>가족방</th><th>종류</th><th>받는 사람</th><th>결과</th></tr>
+      ${(d.failures||[]).map(f=>`<tr><td>${kst(f.at)}</td><td>${f.room_no??'—'}</td><td>${esc(KIND[f.kind]||f.kind)}</td><td>${esc(f.to||'—')}</td><td><span class="pill ${f.result==='no_subscription'?'p-warn':'p-bad'}">${f.result==='no_subscription'?'구독 없음':esc(f.result)}</span></td></tr>`).join('')||'<tr><td colspan="5" class="empty">실패한 알림이 없어요</td></tr>'}</table></div></div>
+    <div class="card"><div class="ch"><b>예약 작업</b><span>한국 시간</span></div>
+      <div class="tw"><table><tr><th>작업</th><th>주기</th><th>마지막</th><th>결과</th></tr>
+      ${(d.cron||[]).map(j=>{const n=JOB[j.job]||[j.job,j.schedule];return `<tr><td>${esc(n[0])}</td><td class="nw">${esc(n[1])}</td><td class="nw">${j.last?seen(j.last):'—'}</td><td>${!j.active?'<span class="pill p-mute">꺼짐</span>':j.status==='succeeded'?'<span class="pill p-ok">성공</span>':j.status?`<span class="pill p-bad">${esc(j.status)}</span>`:'<span class="pill p-mute">실행 전</span>'}</td></tr>`;}).join('')}</table></div></div></div>
+  <p class="foot">읽기 전용이에요. 가족방·기록을 바꾸는 버튼은 아직 없어요. 이 화면을 연 것과 실명 보기는 서버 접근 기록에 남아요.</p>`;
+}
+async function login(e){
+  e.preventDefault();ST.err='';ST.busy=true;render();
+  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  if(error){ST.busy=false;ST.err='이메일이나 비밀번호가 맞지 않아요';render();return;}
+  await afterLogin();
+}
+async function afterLogin(){
+  const {data,error}=await sb.rpc('ops_whoami');
+  if(error||!data||!data.ops){await sb.auth.signOut();ST.me=null;ST.busy=false;ST.err=error?'서버에 연결하지 못했어요':'운영자로 등록된 계정이 아니에요';render();return;}
+  ST.me={name:data.name};ST.busy=false;render();load();
+}
+async function load(){
+  ST.busy=true;render();
+  const {data,error}=await sb.rpc('ops_dashboard');
+  ST.busy=false;
+  if(error){ST.err=error.code==='42501'?'운영자 권한이 없어요':'불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요';ST.data=null;}
+  else{ST.data=data;ST.err='';ST.at=new Date().toISOString();}
+  render();
+}
+async function names(id){
+  const {data,error}=await sb.rpc('ops_room_names',{p_room:id});
+  if(!error&&data){ST.names[id]=data;render();}
+}
+async function logout(){await sb.auth.signOut();ST.me=null;ST.data=null;ST.names={};render();}
+(async()=>{const {data:{session}}=await sb.auth.getSession();if(session)await afterLogin();else render();})();
+</script>
+</body>
+</html>
