@@ -39,10 +39,13 @@ function recipients(event: string, members: Member[], record: Record<string, unk
       const withApp = others.filter((m) => !m.app_less).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
       const fam = withApp.filter((m) => m.role === "admin" || m.role === "family");   // 간병인·일일 도우미는 1단계 대상이 아니다 (2단계에서 모두에게)
       const first = fam.find((m) => m.sos_first) ?? fam.find((m) => m.role === "admin") ?? fam[0];
-      return [...(first ? [first] : []), ...primary];   // 2026-11-16 ADR-017: 주 간병인에게도 (문구는 forMember)
+      return first ? [first] : [];
     }
-    case "nonews.second":   // 무소식 2단계(22:00): 가족 모두 + 주 간병인 (2026-11-16)
-      return [...others, ...primary];
+    case "nonews.second":   // 무소식 2단계(22:00): 가족 모두
+      return others;
+    case "nonews.me1":      // 무소식 주 간병인 알림 — 가족보다 30분 먼저(17:30·21:30), 마음 날씨 권하기 (2026-11-16, ADR-017)
+    case "nonews.me2":
+      return primary;
     case "minds.insert":    // 마음 날씨 한 마디를 가족과 나눔(share=true) → 주 간병인 빼고 전원 (R2, 2026-11-14)
       return others;
     case "mind.tell":       // v3 '가족에게 요즘 마음 말하기'(주 간병인, 하루 한 번) → 가족 전원 (2026-11-14)
@@ -104,6 +107,10 @@ function message(event: string, members: Member[], record: Record<string, unknow
       return { title: `오늘 아직 ${carer} 소식이 없어요`, body: "먼저 안부 전화를 드려 보세요. 밤 10시까지 소식이 없으면 다른 가족에게도 알려요.", url: "/", tag: `nonews:${record.day}` };
     case "nonews.second":
       return { title: `오늘 아직 ${carer} 소식이 없어요`, body: "밤 10시가 지났어요. 가족이 돌아가며 안부 전화를 드려 주세요.", url: "/", tag: `nonews:${record.day}` };
+    case "nonews.me1":     // 주 간병인 문구 (사용자 문구, 띄어쓰기만 앱 말투)
+      return { title: "오늘 마음 날씨", body: "오늘 마음 날씨를 남겨 주실래요?", url: "/", tag: `nonews-me:${record.day}` };
+    case "nonews.me2":
+      return { title: "오늘 마음 날씨", body: "아직 마음 날씨를 안 남겨 주셨어요. 간병인 분의 마음을 알고 싶어요.", url: "/", tag: `nonews-me:${record.day}` };
     case "slots.done":
       return { title: "다녀왔어요", body: `${josa(by(record.assignee), "이", "가")} “${record.label}” 다녀왔어요.`, url: "/", tag: `slot:${record.id}` };
     case "minds.insert": {  // 마음 날씨: 제목에 날씨 말, 본문에 한 마디 앞부분 (문구는 앱 쉼 화면 SKY_WORD 와 같다)
@@ -120,14 +127,6 @@ function message(event: string, members: Member[], record: Record<string, unknow
     default:
       return null;
   }
-}
-
-/* 받는 사람마다 문구가 다른 알림 — 무소식은 주 간병인에게 마음 날씨를 권하는 말 (2026-11-16, ADR-017, 사용자 문구) */
-function forMember(event: string, m: Member, msg: { title: string; body: string; url: string; tag: string }, record: Record<string, unknown>) {
-  if (m.role !== "primary") return msg;
-  if (event === "nonews.first") return { title: "오늘 마음 날씨", body: "오늘 마음 날씨를 남겨 주실래요?", url: "/", tag: `nonews-me:${record.day}` };
-  if (event === "nonews.second") return { title: "오늘 마음 날씨", body: "아직 마음 날씨를 안 남겨 주셨어요. 간병인 분의 마음을 알고 싶어요.", url: "/", tag: `nonews-me:${record.day}` };
-  return msg;
 }
 
 Deno.serve(async (req) => {
@@ -150,7 +149,7 @@ Deno.serve(async (req) => {
   const msg = message(event, members, record, room ?? { patient_rel: null, patient_name: null });
   if (!to.length || !msg) return json({ sent: 0, reason: "no recipients" });
   // 문구 확인용: 보내지 않고 받는 사람·문구만 돌려준다 (테스트·문서용)
-  if (body.preview) return json({ to: to.map((m) => ({ name: m.name, msg: forMember(event, m, msg, record) })) });
+  if (body.preview) return json({ to: to.map((m) => m.name), msg });
 
   const { data: subs } = await db.from("push_subscriptions").select("id, member_id, endpoint, p256dh, auth")
     .eq("room_id", room_id).in("member_id", to.map((m) => m.id)).is("dead_at", null);
@@ -167,7 +166,7 @@ Deno.serve(async (req) => {
     let result = "sent";
     for (const s of mine) {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(forMember(event, m, msg, record)), { TTL: 600, urgency: event.startsWith("sos") ? "high" : "normal" });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 600, urgency: event.startsWith("sos") ? "high" : "normal" });
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode ?? 0;
         result = `failed:${code}`;
