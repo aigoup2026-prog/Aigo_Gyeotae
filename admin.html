@@ -53,6 +53,8 @@ tr.hot td{background:#FFF8F6}
 .names{font-size:12.5px;color:var(--ink);margin-top:4px;line-height:1.5}
 .empty{font-size:13.5px;color:var(--faint);padding:8px 0}
 .foot{font-size:12px;color:var(--faint)}
+/* 알림 기록 칩 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{height:32px;padding:0 12px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:6px}.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.chip em{font-style:normal;font-weight:700;opacity:.7}
 /* 2단계 쓰기 (2026-11-16) */
 .scrim{position:fixed;inset:0;background:rgba(30,35,51,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .mbox{width:100%;max-width:460px;background:var(--card);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
@@ -75,7 +77,7 @@ const sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{au
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={me:null,data:null,names:{},err:'',busy:false,at:null,
-  view:'today',roomId:null,room:null,reveal:false,codes:null,newCode:null,modal:null,f:{},toast:''};   /* f: 입력칸 값(다시 그려도 남게) */
+  view:'today',notif:null,nHours:72,nKind:null,roomNotif:null,roomId:null,room:null,reveal:false,codes:null,newCode:null,modal:null,f:{},toast:''};   /* f: 입력칸 값(다시 그려도 남게) */
 const kst=iso=>iso?new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
 const kstDay=iso=>iso?new Date(iso).toLocaleDateString('sv',{timeZone:'Asia/Seoul'}):'';
 /* 가족방 만든 시각: 2026-11-03 14:20 (한국 시간) */
@@ -100,9 +102,9 @@ function render(){
     $('#lf').onsubmit=login;return;}
   const d=ST.data;
   r.innerHTML=`<div class="app"><aside class="side"><div class="brand">곁에 운영<small>파일럿 운영 · 팀 내부</small></div>
-      <nav class="nav"><a class="${ST.view!=='codes'?'on':''}" data-act="go-today" href="#">오늘 점검판${ST.view==='room'?' <small>› 가족방 '+(ST.room?ST.room.no:'')+'</small>':''}</a><a class="${ST.view==='codes'?'on':''}" data-act="go-codes" href="#">재연결·초대 숫자</a><a class="off">지표 <small>다음 단계</small></a><a class="off">접근 기록 <small>다음 단계</small></a></nav>
+      <nav class="nav"><a class="${ST.view==='today'||ST.view==='room'?'on':''}" data-act="go-today" href="#">오늘 점검판${ST.view==='room'?' <small>› 가족방 '+(ST.room?ST.room.no:'')+'</small>':''}</a><a class="${ST.view==='notif'?'on':''}" data-act="go-notif" href="#">알림 기록</a><a class="${ST.view==='codes'?'on':''}" data-act="go-codes" href="#">재연결·초대 숫자</a><a class="off">지표 <small>다음 단계</small></a><a class="off">접근 기록 <small>다음 단계</small></a></nav>
       <div class="who">운영자 ${esc(ST.me.name)}<br>${ST.at?'불러온 시각 '+kst(ST.at):''}<br><button id="out">로그아웃</button></div></aside>
-    <main class="main">${ST.view==='room'?roomView():ST.view==='codes'?codesView():d?dash(d):`<div class="card"><div class="empty">${ST.err?esc(ST.err):'불러오는 중이에요…'}</div></div>`}</main></div>${ST.modal?modalView():''}${ST.toast?`<div class="toast">${esc(ST.toast)}</div>`:''}`;
+    <main class="main">${ST.view==='room'?roomView():ST.view==='codes'?codesView():ST.view==='notif'?notifView():d?dash(d):`<div class="card"><div class="empty">${ST.err?esc(ST.err):'불러오는 중이에요…'}</div></div>`}</main></div>${ST.modal?modalView():''}${ST.toast?`<div class="toast">${esc(ST.toast)}</div>`:''}`;
   $('#out').onclick=logout;
   const rf=$('#rf');if(rf)rf.onclick=load;
   document.querySelectorAll('[data-names]').forEach(b=>b.onclick=()=>names(b.dataset.names));
@@ -179,7 +181,8 @@ function toast(t){ST.toast=t;render();setTimeout(()=>{if(ST.toast===t){ST.toast=
 async function openRoom(id,reveal){ST.view='room';ST.roomId=id;ST.reveal=!!reveal;if(!reveal)ST.room=null;ST.newCode=null;ST.f={};render();
   const {data,error}=await sb.rpc('ops_room_detail',{p_room:id,p_reveal:!!reveal});
   if(error){ST.room=null;ST.err=errMsg(error);ST.view='today';toast('가족방을 불러오지 못했어요: '+errMsg(error));return;}
-  ST.room=data;render();}
+  ST.room=data;ST.roomNotif=null;render();
+  const n=await sb.rpc('ops_notifications',{p_room:id,p_hours:72,p_limit:30});if(ST.roomId===id){ST.roomNotif=n.error?{err:errMsg(n.error)}:n.data;render();}}
 function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="empty">불러오는 중이에요…</div></div>';
   const nm=m=>ST.reveal&&m.name?esc(m.name)+(m.rel?' <span class="s">'+esc(m.rel)+'</span>':''):esc(m.label);
   const push=m=>!m.app?'<span class="pill p-mute">앱 없음</span>':m.subs>0?'<span class="pill p-ok">켬</span>':'<span class="pill p-mute">구독 없음</span>';
@@ -191,6 +194,7 @@ function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="
     <div class="tw"><table><tr><th>이름</th><th>역할</th><th>알림</th><th>마지막 접속</th><th></th></tr>
     ${(R.members||[]).map(m=>`<tr><td><span class="nm">${nm(m)}</span></td><td><span class="pill ${m.role==='primary'?'p-navy':'p-mute'}">${ROLE[m.role]||esc(m.role)}</span></td><td>${push(m)}</td><td class="nw">${seen(m.last_seen)}</td>
       <td class="nw">${m.role==='primary'?`<button class="b sm" data-act="relink-issue" data-v="${R.id}">재연결 숫자 만들기</button>`:`${m.app?`<button class="b sm" data-act="m-transfer" data-v="${m.id}">주 간병인으로 넘기기</button> `:''}<button class="b sm redl" data-act="m-remove" data-v="${m.id}">내보내기</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">구성원이 없어요</td></tr>'}</table></div></div>
+  <div class="card"><div class="ch"><b>최근 알림 (3일)</b><span>종류·받는 사람·결과 · 최대 30건</span></div>${!ST.roomNotif?'<div class="empty">불러오는 중이에요…</div>':ST.roomNotif.err?`<div class="empty">${esc(ST.roomNotif.err)}</div>`:notifTable(ST.roomNotif.items,false)}</div>
   <div class="grid2">
     <div class="card"><div class="ch"><b>쓰지 않은 초대 숫자</b><span>24시간 · 한 번만</span></div>
       ${(R.invites||[]).length?`<table>${R.invites.map(i=>`<tr><td>${esc(i.by)}</td><td class="nw">${left(i.expires_at)} 남음</td><td><button class="b sm" data-act="code-cancel" data-k="invite" data-v="${i.id}">취소</button></td></tr>`).join('')}</table>`:'<div class="empty">쓰지 않은 초대 숫자가 없어요</div>'}</div>
@@ -203,6 +207,25 @@ function codeCard(){const c=ST.newCode;return `<div class="card" style="backgrou
   <div class="code">${esc(c.code.slice(0,3))} ${esc(c.code.slice(3))}</div>
   <div style="font-size:13.5px;line-height:1.6"><b>가족방 ${c.no} · 주 간병인 재연결</b><br>${kst(c.expires_at)}까지(10분) · 이 숫자는 지금만 보여요. 전화로 불러 주세요.<br><span style="color:var(--sub)">새 폰: 첫 화면 → ‘예전에 쓰던 가족방이 있어요’ → 숫자 입력</span></div>
   <button class="b" style="margin-left:auto" data-act="newcode-hide">닫기</button></div>`;}
+/* ───── 알림 기록 (2026-11-16): 어떤 종류의 알림이 누구에게 갔는지(본문은 저장하지 않아요) ───── */
+const resPill=r=>r==='sent'?'<span class="pill p-ok">보냄</span>':r==='no_subscription'?'<span class="pill p-warn">구독 없음</span>':r==='duplicate'?'<span class="pill p-mute">중복이라 안 보냄</span>':`<span class="pill p-bad">${esc(r)}</span>`;
+const kindName=k=>KIND[k]||k;
+async function loadNotif(){ST.view='notif';ST.notif=null;render();const {data,error}=await sb.rpc('ops_notifications',{p_room:null,p_hours:ST.nHours,p_limit:500});ST.notif=error?{err:errMsg(error)}:data;render();}
+function notifTable(items,showRoom){return `<div class="tw"><table><tr><th>시각</th>${showRoom?'<th>가족방</th>':''}<th>종류</th><th>받는 사람</th><th>결과</th></tr>
+  ${items.map(n=>`<tr><td class="nw">${seen(n.at)}</td>${showRoom?`<td>${n.room_no?'가족방 '+n.room_no:'—'}</td>`:''}<td><b>${esc(kindName(n.kind))}</b></td><td>${esc(n.to)}</td><td>${resPill(n.result)}</td></tr>`).join('')||`<tr><td colspan="${showRoom?5:4}" class="empty">이 기간에 보낸 알림이 없어요</td></tr>`}</table></div>`;}
+function notifView(){const D=ST.notif;
+  const hrs=[[24,'24시간'],[72,'3일'],[168,'7일'],[336,'14일']];
+  let body='<div class="card"><div class="empty">불러오는 중이에요…</div></div>';
+  if(D&&D.err)body=`<div class="card"><div class="empty">${esc(D.err)}</div></div>`;
+  else if(D){const items=ST.nKind?D.items.filter(n=>n.kind===ST.nKind):D.items,tot=D.items.length;
+    body=`<div class="card"><div class="ch"><b>종류별</b><span>누르면 그 종류만 보여요</span></div><div class="chips">
+      <button class="chip ${!ST.nKind?'on':''}" data-act="n-kind" data-v="">전체 <em>${tot}</em></button>
+      ${D.summary.map(x=>`<button class="chip ${ST.nKind===x.kind?'on':''}" data-act="n-kind" data-v="${esc(x.kind)}">${esc(kindName(x.kind))} <em>${x.sent+x.nosub+x.failed+x.dup}</em></button>`).join('')}</div>
+      ${D.summary.length?`<div class="tw"><table><tr><th>종류</th><th>보냄</th><th>구독 없음</th><th>실패</th></tr>${D.summary.map(x=>`<tr><td><b>${esc(kindName(x.kind))}</b></td><td>${x.sent}</td><td>${x.nosub?'<span class="pill p-warn">'+x.nosub+'</span>':'0'}</td><td>${x.failed?'<span class="pill p-bad">'+x.failed+'</span>':'0'}</td></tr>`).join('')}</table></div>`:''}</div>
+    <div class="card"><div class="ch"><b>${ST.nKind?esc(kindName(ST.nKind)):'전체'} 알림</b><span>최근 것부터 · 최대 500건</span></div>${notifTable(items,true)}</div>`;}
+  return `<div class="top"><div><h1>알림 기록</h1><p>어떤 알림이 어느 가족방 누구에게 갔는지 · 받는 사람은 가명 · 알림 내용은 저장하지 않아요</p></div>
+    <div class="chips">${hrs.map(([h,t])=>`<button class="chip ${ST.nHours===h?'on':''}" data-act="n-hours" data-v="${h}">${t}</button>`).join('')}</div></div>${body}
+    <p class="foot">구독 없음 = 그 폰이 알림 받기를 켜지 않았거나 끊긴 상태예요. 중복 = 같은 알림을 하루 한 번만 보내는 규칙에 걸린 것이에요.</p>`;}
 async function loadCodes(){ST.view='codes';ST.codes=null;render();const {data,error}=await sb.rpc('ops_codes',{p_days:7});ST.codes=error?{err:errMsg(error)}:data;render();}
 function codesView(){const D=ST.codes;
   const ST_={live:['p-ok','쓸 수 있음'],used:['p-navy','사용됨'],expired:['p-mute','기한 지남'],cancelled:['p-mute','취소함']};
@@ -235,6 +258,9 @@ async function act(a,el){const v=el.dataset.v,R=ST.room,mem=R&&(R.members||[]).f
   const whoOf=x=>ST.reveal&&x.name?x.name:x.label;
   if(a==='go-today'){ST.view='today';ST.room=null;ST.newCode=null;render();load();return;}
   if(a==='go-codes'){loadCodes();return;}
+  if(a==='go-notif'){loadNotif();return;}
+  if(a==='n-hours'){ST.nHours=+v;ST.nKind=null;loadNotif();return;}
+  if(a==='n-kind'){ST.nKind=v||null;render();return;}
   if(a==='room'){openRoom(v,ST.reveal&&ST.roomId===v);return;}
   if(a==='reveal'){openRoom(ST.roomId,true);return;}
   if(a==='newcode-hide'){ST.newCode=null;render();return;}
