@@ -80,7 +80,7 @@ function render(){
   const r=$('#root');
   if(!ST.me){r.innerHTML=`<div class="login"><form class="lbox" id="lf">
       <h1>곁에 운영</h1><p>운영자로 등록된 계정만 들어올 수 있어요. 브라우저를 닫으면 자동으로 로그아웃돼요.</p>
-      <label for="em">이메일</label><input id="em" type="email" autocomplete="username" required>
+      <label for="em">이메일</label><input id="em" type="email" autocomplete="username" required value="${esc(ST.email||'')}">
       <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required>
       <div class="err">${esc(ST.err)}</div>
       <button class="b pri" ${ST.busy?'disabled':''}>${ST.busy?'확인하는 중…':'로그인'}</button>
@@ -133,8 +133,11 @@ function dash(d){
   <p class="foot">읽기 전용이에요. 가족방·기록을 바꾸는 버튼은 아직 없어요. 이 화면을 연 것과 실명 보기는 서버 접근 기록에 남아요.</p>`;
 }
 async function login(e){
-  e.preventDefault();ST.err='';ST.busy=true;render();
-  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  e.preventDefault();
+  /* 칸 값은 render() 전에 읽어요 — render 가 입력칸을 새로 그려 비우기 때문(2026-11-16 로그인이 늘 실패하던 원인) */
+  const email=$('#em').value.trim(),password=$('#pw').value;ST.email=email;
+  ST.err='';ST.busy=true;render();
+  const {error}=await sb.auth.signInWithPassword({email,password});
   if(error){ST.busy=false;ST.err='이메일이나 비밀번호가 맞지 않아요';render();return;}
   await afterLogin();
 }
