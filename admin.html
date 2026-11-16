@@ -31,7 +31,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .side{width:220px;flex:none;background:var(--navy);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .brand{font-size:19px;font-weight:900;padding:0 10px}.brand small{display:block;font-size:12px;font-weight:600;opacity:.7;margin-top:3px}
 .nav{margin-top:18px;display:flex;flex-direction:column;gap:3px}
-.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px;font-size:15px;font-weight:700;color:rgba(255,255,255,.78)}
+.nav a{text-decoration:none;display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:12px;font-size:15px;font-weight:700;color:rgba(255,255,255,.78)}
 .nav a.on{background:rgba(255,255,255,.14);color:#fff}.nav a.off{opacity:.45}.nav a small{font-size:11px;font-weight:600}
 .nav .n{min-width:20px;height:20px;border-radius:10px;background:var(--sun);color:var(--navy);font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 6px}
 .who{margin-top:auto;font-size:12.5px;line-height:1.7;opacity:.85;padding:0 10px}.who button{text-decoration:underline;color:#fff}
@@ -53,6 +53,15 @@ tr.hot td{background:#FFF8F6}
 .names{font-size:12.5px;color:var(--ink);margin-top:4px;line-height:1.5}
 .empty{font-size:13.5px;color:var(--faint);padding:8px 0}
 .foot{font-size:12px;color:var(--faint)}
+/* 2단계 쓰기 (2026-11-16) */
+.scrim{position:fixed;inset:0;background:rgba(30,35,51,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.mbox{width:100%;max-width:460px;background:var(--card);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.mbox h3{font-size:19px;font-weight:900;line-height:1.35}.mbox p,.mbox li{font-size:14px;color:var(--sub);line-height:1.6}.mbox ul{padding-left:18px}
+.fl{font-size:13px;font-weight:800;color:var(--sub)}.fi{height:42px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font:inherit;font-size:15px;background:#fff;width:100%}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.b.red{background:var(--red);border-color:var(--red);color:#fff}.b.redl{color:var(--red);border-color:#F3CFC6}
+.merr{font-size:13.5px;color:var(--red);min-height:0}.danger{border-color:#F3CFC6}
+.code{font-size:40px;font-weight:900;letter-spacing:8px;color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:700;z-index:11}
 @media (max-width:900px){.side{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.main{padding:18px 14px}}
 </style>
 </head>
@@ -65,7 +74,8 @@ const cfg=window.GYEOTAE_CONFIG;
 const sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{storageKey:'gyeotae-ops',storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ST={me:null,data:null,names:{},err:'',busy:false,at:null};
+const ST={me:null,data:null,names:{},err:'',busy:false,at:null,
+  view:'today',roomId:null,room:null,reveal:false,codes:null,newCode:null,modal:null,f:{},toast:''};   /* f: 입력칸 값(다시 그려도 남게) */
 const kst=iso=>iso?new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
 const kstDay=iso=>iso?new Date(iso).toLocaleDateString('sv',{timeZone:'Asia/Seoul'}):'';
 const todayKst=()=>new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'});
@@ -88,12 +98,13 @@ function render(){
     $('#lf').onsubmit=login;return;}
   const d=ST.data;
   r.innerHTML=`<div class="app"><aside class="side"><div class="brand">곁에 운영<small>파일럿 운영 · 팀 내부</small></div>
-      <nav class="nav"><a class="on">오늘 점검판</a><a class="off">가족방 <small>다음 단계</small></a><a class="off">알림 <small>점검판 아래</small></a><a class="off">예약 작업 <small>점검판 아래</small></a><a class="off">지표 <small>다음 단계</small></a><a class="off">접근 기록 <small>다음 단계</small></a></nav>
+      <nav class="nav"><a class="${ST.view!=='codes'?'on':''}" data-act="go-today" href="#">오늘 점검판${ST.view==='room'?' <small>› 가족방 '+(ST.room?ST.room.no:'')+'</small>':''}</a><a class="${ST.view==='codes'?'on':''}" data-act="go-codes" href="#">재연결·초대 숫자</a><a class="off">지표 <small>다음 단계</small></a><a class="off">접근 기록 <small>다음 단계</small></a></nav>
       <div class="who">운영자 ${esc(ST.me.name)}<br>${ST.at?'불러온 시각 '+kst(ST.at):''}<br><button id="out">로그아웃</button></div></aside>
-    <main class="main">${d?dash(d):`<div class="card"><div class="empty">${ST.err?esc(ST.err):'불러오는 중이에요…'}</div></div>`}</main></div>`;
+    <main class="main">${ST.view==='room'?roomView():ST.view==='codes'?codesView():d?dash(d):`<div class="card"><div class="empty">${ST.err?esc(ST.err):'불러오는 중이에요…'}</div></div>`}</main></div>${ST.modal?modalView():''}${ST.toast?`<div class="toast">${esc(ST.toast)}</div>`:''}`;
   $('#out').onclick=logout;
   const rf=$('#rf');if(rf)rf.onclick=load;
   document.querySelectorAll('[data-names]').forEach(b=>b.onclick=()=>names(b.dataset.names));
+  document.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{ST.f[i.dataset.f]=i.value;const g=document.querySelector('[data-gate]');if(g)g.disabled=!gateOk();});
 }
 function dash(d){
   const rooms=d.rooms||[],n=rooms.length,withMind=rooms.filter(x=>x.mind).length,nonews=rooms.filter(x=>x.nonews_today).length;
@@ -111,7 +122,7 @@ function dash(d){
       <td>${+x.push_fail?`<span class="pill p-bad">${x.push_fail}</span>`:'0'}${+x.push_off?` <span class="pill p-mute">꺼짐 ${x.push_off}</span>`:''}</td>
       <td>${x.nonews_today?`<span class="pill p-warn">${x.nonews_today.includes('second')?'2차까지 나감':'1차 나감'}</span>`:m?'<span class="pill p-ok">기록 있음</span>':`<span class="pill p-mute">${esc(x.no_news_at||'')} 예정</span>`}</td>
       <td>${seen(x.last_seen)}</td>
-      <td>${nm?'':`<button class="b sm" data-names="${x.id}">실명 보기</button>`}</td></tr>`;};
+      <td class="nw">${nm?'':`<button class="b sm" data-names="${x.id}">실명 보기</button> `}<button class="b sm" data-act="room" data-v="${x.id}">관리</button></td></tr>`;};
   const sorted=rooms.slice().sort((a,b)=>(hot(b)-hot(a))||(a.no-b.no));
   return `<div class="top"><div><h1>오늘 점검판</h1><p>${esc(d.today)} · 한국 시간 ${hm} · 가족방 ${n}곳</p></div><div><button class="b pri" id="rf" ${ST.busy?'disabled':''}>${ST.busy?'불러오는 중…':'새로고침'}</button></div></div>
   <div class="kpis">
@@ -154,6 +165,92 @@ async function load(){
   else{ST.data=data;ST.err='';ST.at=new Date().toISOString();}
   render();
 }
+/* ───── 2단계 쓰기 (2026-11-16, ADR-018) ─────
+   구성원 내보내기·주 간병인 넘기기·재연결 숫자 발급/취소·초대 숫자 취소·가족방 영구 삭제.
+   모든 쓰기는 확인 창 + 이유, 서버 함수가 운영자인지 다시 보고 접근 기록에 남겨요.
+   가족방 삭제는 이름 입력 → 확인 팝업 1(지워지는 것) → 확인 팝업 2(마지막) 세 번을 거쳐요 */
+const ROLE={primary:'주 간병인',admin:'가족',family:'가족',helper:'돕는 분',daily:'일일 도우미'};
+const errMsg=e=>(e&&e.message||'').replace(/^.*?:\s*/,'')||'처리하지 못했어요';
+const delPhrase=()=>ST.room?'가족방 '+ST.room.no+' 삭제':'';
+function gateOk(){const m=ST.modal;if(m&&m.kind!=='del1')return (ST.f.reason||'').trim().length>0;return (ST.f.phrase||'').trim()===delPhrase()&&(ST.f.reason||'').trim().length>0;}
+function toast(t){ST.toast=t;render();setTimeout(()=>{if(ST.toast===t){ST.toast='';render();}},3200);}
+async function openRoom(id,reveal){ST.view='room';ST.roomId=id;ST.reveal=!!reveal;if(!reveal)ST.room=null;ST.newCode=null;ST.f={};render();
+  const {data,error}=await sb.rpc('ops_room_detail',{p_room:id,p_reveal:!!reveal});
+  if(error){ST.room=null;ST.err=errMsg(error);ST.view='today';toast('가족방을 불러오지 못했어요: '+errMsg(error));return;}
+  ST.room=data;render();}
+function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="empty">불러오는 중이에요…</div></div>';
+  const nm=m=>ST.reveal&&m.name?esc(m.name)+(m.rel?' <span class="s">'+esc(m.rel)+'</span>':''):esc(m.label);
+  const push=m=>!m.app?'<span class="pill p-mute">앱 없음</span>':m.subs>0?'<span class="pill p-ok">켬</span>':'<span class="pill p-mute">구독 없음</span>';
+  const C=R.counts||{};
+  return `<div class="top"><div><h1>가족방 ${R.no}${ST.reveal&&R.patient?' <span style="font-size:16px;color:var(--sub)">'+esc(R.patient)+' 님</span>':''}</h1><p>만든 날 ${kstDay(R.created_at).slice(5).replace('-','/')} · 구성원 ${C.members||0}명 · 무소식 ${esc(R.no_news_at||'')}${ST.reveal?' · 실명 보기 중 (기록됨)':''}</p></div>
+    <div style="display:flex;gap:8px"><button class="b" data-act="go-today">← 점검판</button>${ST.reveal?'':`<button class="b" data-act="reveal">실명 보기</button>`}<button class="b" data-act="room" data-v="${R.id}">새로고침</button></div></div>
+  ${ST.newCode&&ST.newCode.room===R.id?codeCard():''}
+  <div class="card"><div class="ch"><b>구성원</b><span>버튼을 누르면 확인 창이 떠요 · 실행은 모두 기록돼요</span></div>
+    <div class="tw"><table><tr><th>이름</th><th>역할</th><th>알림</th><th>마지막 접속</th><th></th></tr>
+    ${(R.members||[]).map(m=>`<tr><td><span class="nm">${nm(m)}</span></td><td><span class="pill ${m.role==='primary'?'p-navy':'p-mute'}">${ROLE[m.role]||esc(m.role)}</span></td><td>${push(m)}</td><td class="nw">${seen(m.last_seen)}</td>
+      <td class="nw">${m.role==='primary'?`<button class="b sm" data-act="relink-issue" data-v="${R.id}">재연결 숫자 만들기</button>`:`${m.app?`<button class="b sm" data-act="m-transfer" data-v="${m.id}">주 간병인으로 넘기기</button> `:''}<button class="b sm redl" data-act="m-remove" data-v="${m.id}">내보내기</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">구성원이 없어요</td></tr>'}</table></div></div>
+  <div class="grid2">
+    <div class="card"><div class="ch"><b>쓰지 않은 초대 숫자</b><span>24시간 · 한 번만</span></div>
+      ${(R.invites||[]).length?`<table>${R.invites.map(i=>`<tr><td>${esc(i.by)}</td><td class="nw">${left(i.expires_at)} 남음</td><td><button class="b sm" data-act="code-cancel" data-k="invite" data-v="${i.id}">취소</button></td></tr>`).join('')}</table>`:'<div class="empty">쓰지 않은 초대 숫자가 없어요</div>'}</div>
+    <div class="card danger"><div class="ch"><b style="color:var(--red)">가족방 영구 삭제</b></div>
+      <p style="font-size:13.5px;color:var(--sub);line-height:1.55">구성원 ${C.members||0}명, 할 일 ${C.tasks||0}개, 마음 날씨 ${C.minds||0}일, 간병일지 ${C.notes||0}편, 안부 ${C.cheers||0}개와 돌봄 카드·알림 기록이 모두 지워지고 <b>되돌릴 수 없어요</b>.</p>
+      <div><button class="b redl" data-act="del-open">영구 삭제하기…</button></div></div>
+  </div>`;}
+function left(iso){const ms=new Date(iso)-Date.now();if(ms<=0)return '0분';const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?h+'시간':m+'분';}
+function codeCard(){const c=ST.newCode;return `<div class="card" style="background:var(--okbg);border-color:#BFDCCB;flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap">
+  <div class="code">${esc(c.code.slice(0,3))} ${esc(c.code.slice(3))}</div>
+  <div style="font-size:13.5px;line-height:1.6"><b>가족방 ${c.no} · 주 간병인 재연결</b><br>${kst(c.expires_at)}까지(10분) · 이 숫자는 지금만 보여요. 전화로 불러 주세요.<br><span style="color:var(--sub)">새 폰: 첫 화면 → ‘예전에 쓰던 가족방이 있어요’ → 숫자 입력</span></div>
+  <button class="b" style="margin-left:auto" data-act="newcode-hide">닫기</button></div>`;}
+async function loadCodes(){ST.view='codes';ST.codes=null;render();const {data,error}=await sb.rpc('ops_codes',{p_days:7});ST.codes=error?{err:errMsg(error)}:data;render();}
+function codesView(){const D=ST.codes;
+  const ST_={live:['p-ok','쓸 수 있음'],used:['p-navy','사용됨'],expired:['p-mute','기한 지남'],cancelled:['p-mute','취소함']};
+  return `<div class="top"><div><h1>재연결·초대 숫자</h1><p>재연결 6자리 · 10분 · 한 번만 / 초대 6자리 · 24시간 · 한 번만 · 확인은 서버(Edge Function)에서만</p></div><button class="b" data-act="go-codes">새로고침</button></div>
+  ${ST.newCode?codeCard():''}
+  ${!D?'<div class="card"><div class="empty">불러오는 중이에요…</div></div>':D.err?`<div class="card"><div class="empty">${esc(D.err)}</div></div>`:`
+  <div class="card"><div class="ch"><b>재연결 숫자 (최근 7일)</b><span>숫자는 가려서 보여요 · 새로 만들기는 가족방 관리에서</span></div>
+    <div class="tw"><table><tr><th>가족방</th><th>만든 사람</th><th>만든 시각</th><th>숫자</th><th>상태</th><th></th></tr>
+    ${D.relink.map(c=>{const t=ST_[c.status]||['p-mute',c.status];return `<tr><td>가족방 ${c.room_no}</td><td>${esc(c.by)}</td><td class="nw">${seen(c.created_at)}</td><td>${esc(c.code)}</td><td><span class="pill ${t[0]}">${t[1]}${c.status==='live'?' · '+left(c.expires_at):c.status==='used'?' '+kst(c.used_at):''}</span></td><td>${c.status==='live'?`<button class="b sm" data-act="code-cancel" data-k="relink" data-v="${c.id}">취소</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan="6" class="empty">최근 7일 동안 만든 재연결 숫자가 없어요</td></tr>'}</table></div></div>
+  <div class="card"><div class="ch"><b>쓰지 않은 초대 숫자</b><span>가족 초대</span></div>
+    <div class="tw"><table><tr><th>가족방</th><th>만든 사람</th><th>남은 시간</th><th></th></tr>
+    ${D.invites.map(i=>`<tr><td>가족방 ${i.room_no}</td><td>${esc(i.by)}</td><td>${left(i.expires_at)}</td><td><button class="b sm" data-act="code-cancel" data-k="invite" data-v="${i.id}">취소</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">쓰지 않은 초대 숫자가 없어요</td></tr>'}</table></div></div>`}
+  <p class="foot">999999 는 운영자 페이지 입구라 숫자로 나오지 않아요. 만들기·취소는 모두 접근 기록에 남아요.</p>`;}
+function modalView(){const m=ST.modal,R=ST.room,C=(R&&R.counts)||{},err=m.err?`<div class="merr">${esc(m.err)}</div>`:'';
+  const reason=`<label class="fl">이유 (기록에 남아요)</label><input class="fi" data-f="reason" value="${esc(ST.f.reason||'')}" placeholder="예: 가족 요청 — 폰 바꿈">`;
+  let body='';
+  if(m.kind==='remove')body=`<h3>${esc(m.who)} 님을 가족방 ${R.no}에서 내보낼까요?</h3><p>이 폰은 가족방에서 빠지고 알림도 더 가지 않아요. 남긴 안부·할 일 기록은 그대로 남아요. 다시 들어오려면 새 초대가 필요해요.</p>${reason}${err}<div class="acts"><button class="b" data-act="modal-close">취소</button><button class="b red" data-gate data-act="do-remove" ${gateOk()&&!m.busy?'':'disabled'}>${m.busy?'처리 중…':'내보내기'}</button></div>`;
+  if(m.kind==='transfer')body=`<h3>${esc(m.who)} 님에게 주 간병인을 넘길까요?</h3><p>지금 주 간병인은 가족이 되고, ${esc(m.who)} 님 화면이 주 간병인 화면으로 바뀌어요. 약 알림·무소식 권하기도 새 주 간병인에게 가요.</p>${reason}${err}<div class="acts"><button class="b" data-act="modal-close">취소</button><button class="b pri" data-gate data-act="do-transfer" ${gateOk()&&!m.busy?'':'disabled'}>${m.busy?'처리 중…':'넘기기'}</button></div>`;
+  if(m.kind==='cancel')body=`<h3>이 ${m.k==='relink'?'재연결':'초대'} 숫자를 취소할까요?</h3><p>취소하면 이 숫자로는 더 들어올 수 없어요. 필요하면 새로 만들면 돼요.</p>${err}<div class="acts"><button class="b" data-act="modal-close">아니요</button><button class="b pri" data-act="do-cancel" ${m.busy?'disabled':''}>${m.busy?'처리 중…':'취소하기'}</button></div>`;
+  if(m.kind==='del1')body=`<h3 style="color:var(--red)">가족방 ${R.no} 영구 삭제</h3><p>확인을 위해 아래 칸에 <b style="color:var(--ink)">${esc(delPhrase())}</b> 라고 적어 주세요.</p>
+    <input class="fi" data-f="phrase" value="${esc(ST.f.phrase||'')}" placeholder="${esc(delPhrase())}" autocomplete="off">${reason}${err}
+    <div class="acts"><button class="b" data-act="modal-close">취소</button><button class="b red" data-gate data-act="del-2" ${gateOk()?'':'disabled'}>다음</button></div>`;
+  if(m.kind==='del2')body=`<h3 style="color:var(--red)">확인 1/2 · 이것들이 모두 지워져요</h3><ul>
+    <li>구성원 ${C.members||0}명 (그 폰들은 앱을 열면 첫 화면으로 가요)</li><li>할 일 ${C.tasks||0}개 · 마음 날씨 ${C.minds||0}일 · 간병일지 ${C.notes||0}편</li><li>안부 ${C.cheers||0}개 · 쉬는 날 신청 ${C.rest||0}건 · 돌봄 카드 · 알림 기록 ${C.logs||0}건</li></ul>
+    <p>운영자도 복구할 수 없어요 (무료 플랜, 백업 없음).</p><div class="acts"><button class="b" data-act="modal-close">그만두기</button><button class="b red" data-act="del-3">계속</button></div>`;
+  if(m.kind==='del3')body=`<h3 style="color:var(--red)">확인 2/2 · 가족방 ${R.no}, 정말 지울까요?</h3><p>마지막 확인이에요. 누르면 바로 지워지고 되돌릴 수 없어요.</p><p style="color:var(--ink)">이유: ${esc(ST.f.reason||'')}</p>${err}
+    <div class="acts"><button class="b" data-act="modal-close">그만두기</button><button class="b red" data-act="do-delete" ${m.busy?'disabled':''}>${m.busy?'지우는 중…':'영구 삭제'}</button></div>`;
+  return `<div class="scrim"><div class="mbox" role="alertdialog">${body}</div></div>`;}
+async function act(a,el){const v=el.dataset.v,R=ST.room,mem=R&&(R.members||[]).find(x=>x.id===v);
+  const whoOf=x=>ST.reveal&&x.name?x.name:x.label;
+  if(a==='go-today'){ST.view='today';ST.room=null;ST.newCode=null;render();load();return;}
+  if(a==='go-codes'){loadCodes();return;}
+  if(a==='room'){openRoom(v,ST.reveal&&ST.roomId===v);return;}
+  if(a==='reveal'){openRoom(ST.roomId,true);return;}
+  if(a==='newcode-hide'){ST.newCode=null;render();return;}
+  if(a==='modal-close'){ST.modal=null;render();return;}
+  if(a==='m-remove'&&mem){ST.f={};ST.modal={kind:'remove',id:v,who:whoOf(mem)};render();return;}
+  if(a==='m-transfer'&&mem){ST.f={};ST.modal={kind:'transfer',id:v,who:whoOf(mem)};render();return;}
+  if(a==='code-cancel'){ST.modal={kind:'cancel',k:el.dataset.k,id:v};render();return;}
+  if(a==='del-open'){ST.f={};ST.modal={kind:'del1'};render();return;}
+  if(a==='del-2'){if(!gateOk())return;ST.modal={kind:'del2'};render();return;}
+  if(a==='del-3'){ST.modal={kind:'del3'};render();return;}
+  if(a==='relink-issue'){const {data,error}=await sb.rpc('ops_relink_issue',{p_room:v});if(error){toast('숫자를 만들지 못했어요: '+errMsg(error));return;}ST.newCode={room:v,no:R?R.no:'',code:data.code,expires_at:data.expires_at};render();return;}
+  const run=async(fn,args,done)=>{ST.modal.busy=true;ST.modal.err='';render();const {error}=await sb.rpc(fn,args);if(error){ST.modal.busy=false;ST.modal.err=errMsg(error);render();return;}ST.modal=null;ST.f={};await done();};
+  if(a==='do-remove')return run('ops_remove_member',{p_member:ST.modal.id,p_reason:ST.f.reason},async()=>{toast('내보냈어요');openRoom(ST.roomId,ST.reveal);});
+  if(a==='do-transfer')return run('ops_transfer_primary',{p_member:ST.modal.id,p_reason:ST.f.reason},async()=>{toast('주 간병인을 넘겼어요');openRoom(ST.roomId,ST.reveal);});
+  if(a==='do-cancel')return run('ops_code_cancel',{p_kind:ST.modal.k,p_id:ST.modal.id},async()=>{toast('숫자를 취소했어요');if(ST.view==='codes')loadCodes();else openRoom(ST.roomId,ST.reveal);});
+  if(a==='do-delete'){const no=R.no,reason=ST.f.reason,phrase=ST.f.phrase;return run('ops_room_delete',{p_room:R.id,p_confirm:phrase,p_reason:reason},async()=>{ST.view='today';ST.room=null;ST.names={};toast('가족방 '+no+' 삭제를 마쳤어요');load();});}
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;e.preventDefault();act(el.dataset.act,el);});
 async function names(id){
   const {data,error}=await sb.rpc('ops_room_names',{p_room:id});
   if(!error&&data){ST.names[id]=data;render();}

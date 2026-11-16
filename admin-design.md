@@ -115,3 +115,23 @@
 7. 동의서 "운영팀 접근" 문안: `[ ]` (법률 검토 여부 `[ ]`)
 8. 2단계 인증 필요 여부: `[ ]`
 9. 운영자 페이지 주소 공개 범위(팀 내부만 공유): `[ ]`
+
+## 10. 2단계 쓰기 기능 (2026-11-16 구현 · 안 2 바로 삭제 + 확인 팝업 두 번, ADR-018)
+
+> 구현됨: 마이그레이션 `20261116000029_ops_write.sql`(ops_room_detail·ops_remove_member·ops_transfer_primary·ops_relink_issue·ops_code_cancel·ops_codes·ops_room_delete), admin.html 가족방 관리 화면·재연결·초대 숫자 화면·삭제 3단계(이름 입력 → 확인 1/2 지워지는 것 → 확인 2/2 마지막). 무소식 시각 바꾸기는 이번에 넣지 않음. 가족방 번호는 만든 순서라 방을 지우면 뒤 번호가 당겨져요 — 서버가 확인 문구를 지금 번호로 다시 맞춰 보니 다른 방을 잘못 지울 수는 없어요.
+
+사용자 요청: 가족방 삭제·멤버 관리·재연결 코드 관리. 시안 `docs/admin-mock/write.html`(`make_write.js`) → `write-detail.png`·`write-relink.png`·`write-close-a.png`·`write-close-b.png`.
+
+| 기능 | 서버 함수(안) | 규칙 |
+|---|---|---|
+| 구성원 내보내기 | `ops_remove_member(p_member, p_reason)` | 앱 `remove_member` 와 같은 규칙(주 간병인 불가, 기록 참조 시 연결만 끊음) + 구독 행 삭제 |
+| 주 간병인 넘기기 | `ops_transfer_primary(p_member, p_reason)` | 앱 `transfer_primary` 와 같은 규칙(앱 쓰는 구성원만) |
+| 재연결 숫자 만들기 | `ops_relink_issue(p_room)` → 6자리 | relink_codes insert(10분·1회), 999999 제외, 숫자는 응답에 한 번만. **확인은 지금처럼 relink Edge Function 에서만** |
+| 재연결·초대 숫자 취소 | `ops_code_cancel(p_kind, p_id)` | expires_at = now() (행은 지우지 않음) |
+| 발급 목록 | `ops_codes(p_days)` | 숫자 가림(앞 2·끝 1), 상태 = 쓸 수 있음/사용됨/기한 지남/취소함 |
+| 무소식 시각 | `ops_set_no_news_at(p_room, p_time)` | 앱 set_no_news_at 와 같은 범위 |
+| 가족방 정리 안 1 · 닫기(추천) | `ops_room_close(p_room, p_reason)` / `ops_room_reopen` | 구성원 연결 끊기·구독·코드 정리, rooms.closed_at 기록, 기록은 남김. 30일 뒤 점검판 알림 → 사람이 확인 후 삭제 |
+| 가족방 정리 안 2 · 바로 삭제 | `ops_room_delete(p_room, p_confirm)` | **CLAUDE.md 절대 금지 규칙 변경이 먼저 필요.** 이름 입력 확인, 복구 불가 |
+
+공통: 첫 줄 `is_ops()`, 확인 창 + 이유 입력, 결과(성공·실패·사유)를 ops_access_log 에. 순서는 permissions.md 운영자 줄 → design → test → 코드(규칙).
+필요한 데이터 모델 변경(허가 필요): 안 1 이면 `rooms.closed_at timestamptz`, `rooms.closed_reason text` 2칸 + 닫힌 방은 `my_room_ids()` 에서 빠지게(앱 RLS 함수 수정).

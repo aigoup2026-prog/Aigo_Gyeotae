@@ -23,7 +23,7 @@
 ## 2. 절대 조건 (CLAUDE.md 보강)
 - 비밀값(service_role·VAPID 개인키·DB 비밀번호·access token·PUSH_HOOK_SECRET)은 `.env`/Edge secrets/Vault에만. **VAPID 키는 교체하지 않는다**(구독이 전부 깨진다). 파일럿 전 교체 대상은 DB 비밀번호·access token·service_role뿐.
 - `?demo`는 프로토타입 그대로. live 전용 요소는 전부 `DEMO ? … : …`로 가린다. 2026-11-10 "가족 연락처·역할 관리" 글자 하나가 demo에도 들어간 것이 유일한 예외(사용자 보류).
-- rooms 삭제 코드 금지, SMS 금지, 다른 방 데이터가 보이는 쿼리·정책 금지, permissions.md에 없는 권한 규칙 금지(표 먼저 → design → test → 코드).
+- rooms 삭제 코드 금지(예외: 운영자 페이지 ops_room_delete 하나, ADR-018 — 이름 입력+확인 2번+서버 문구 검사+기록), SMS 금지, 다른 방 데이터가 보이는 쿼리·정책 금지, permissions.md에 없는 권한 규칙 금지(표 먼저 → design → test → 코드).
 - 데이터 모델·RLS·동의 문구·알림 수신자·외부 라이브러리·유료 전환은 **먼저 묻는다**. 단, 기존 칸을 쓰는 쓰기(예: members.last_seen_at)나 CDN 파일을 같은 버전으로 동봉하는 것은 묻지 않고 했고 문제없었다 — 결과를 분명히 보고하면 된다.
 
 ## 3. 핵심 설계 결정과 이유 (ADR 압축)
