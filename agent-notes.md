@@ -35,7 +35,7 @@
 | 이름 | 같은 방 안 이름 유니크(인덱스). 겹치면 거부 대신 `이름(관계)` → `이름(2)` 자동 구분 | 화면이 사람을 이름으로 찾는다(FAM 키). B안(ID 키)은 화면 전면 수정이라 보류 |
 | 역할 5개 | primary·admin·family·helper·daily(expires_at). 관리=primary+admin, 편집=+family. 표는 permissions.md (ADR-013) | 세부 권한표 대신 역할 구분이 가족에게 설명하기 쉽다 |
 | 알림 | Web Push만. 받는 사람은 brd "즉시 알림 표". 알림은 **앱이 앞으로 올 때마다 재동기화**, 가족 화면에 켜기/끄기 줄(ADR-015) | 아이폰 홈 화면 앱은 안 꺼져 "열 때 한 번"으로는 실패가 복구되지 않는다 |
-| 무소식 | 1단계 방마다 시각(기본 11:00)에 '먼저 전화' 가족 1명, 2단계 14:00 전원 (ADR-012). R1 뒤에는 기준이 "오늘 일기 없음"으로 바뀜 | |
+| 무소식 | 1단계 방마다 시각(기본 18:00)에 '먼저 전화' 가족 1명, 2단계 22:00 전원, 두 번 다 주 간병인에게 마음 날씨 권하기 (ADR-012→ADR-017, 2026-11-16). 기준 = 오늘 마음 날씨 없음 | |
 | 약 알림 | 서버는 시각에 1회, "10분 뒤에"는 폰 안에서만 (ADR-011) | 아이폰 웹 푸시에 버튼 없음 |
 | 달력 | 테이블 없이 tasks.date·ended. 캘린더 구독(iCal)은 방당 주소 1개, 지난 60일, 제목 상세("[곁에] 할 일") | 사용자 결정 |
 | 일일 도우미 기간 알림 | 전날 18:00·22:59에 본인+관리자 (0021) | 기간이 늘 23:59:59라 자정 직전 알림을 피함 |
@@ -64,7 +64,7 @@
 - RLS 함수: `my_room_ids()`(만료 제외), `my_role()`, `my_primary_room()`(primary·admin), `can_edit()`(+family), `room_members()`(번호 가림). moods·sos insert는 primary 전용 — 구성원 insert 정책을 추가하면 무효가 된다.
 - Edge: invite-issue, invite-accept(이름 구분·ask_move·move·구독 행 정리·로그), relink(peek는 무인증), card-share, calendar-feed(no-verify-jwt, `/<code>.ics`), send-push(no-verify-jwt, `x-push-secret`, 이벤트별 수신자·문구·dedupe, `alive()`).
 - 푸시 경로: DB 트리거 → `notify_push(event, room, record)` → pg_net(Vault 비밀) → send-push → notification_log(결과: sent / no_subscription / duplicate / failed:코드). 진단은 `notification_log`와 `net._http_response`로 한다(Edge 로그는 MCP 권한 없음, 대시보드에서만).
-- cron(UTC): sos-no-response(1분), task-alarm(*/5), no-news-first(*/5), no-news-second(0 5=KST14), day-roll(0 15=KST0), cleanup(0 19=KST4, 90일 로그·dead 구독·만료 코드·cron 기록 7일), daily-expiry(*/5). "오늘"은 `(now() at time zone 'Asia/Seoul')::date`.
+- cron(UTC): sos-no-response(1분), task-alarm(*/5), no-news-first(*/5), no-news-second(0 13=KST22), day-roll(0 15=KST0), cleanup(0 19=KST4, 90일 로그·dead 구독·만료 코드·cron 기록 7일), daily-expiry(*/5). "오늘"은 `(now() at time zone 'Asia/Seoul')::date`.
 - Realtime: 테이블마다 채널 하나(한 채널에 여러 바인딩 묶으면 이벤트가 안 온다). 토큰 갱신 시 `realtime.setAuth`. minds 도 채널에 포함.
 - 특이사항(2026-11-14): `care_notes`(room_id, member_id, body≤500, created_at; select 전원·insert can_edit·delete 본인; realtime, 푸시 없음). 화면은 돌봄 카드 맨 위 `vNotes()`(E안). 돌봄일기 자리의 첫 형태 — 사용자가 "돌봄일기"를 다시 설명하면 여기에 붙인다.
 - R2 추가: `minds`(room_id, member_id, day, v 0~1, note, share; unique(room_id, day), primary 만 insert/update) → 화면은 `minds_shared` 뷰(security_invoker, share=false 한 마디 가림)로만 읽는다. 트리거 `minds_push` → 'minds.insert'(share+note 때만) → 가족 전원. `push_no_news` 는 오늘 minds 없음 기준. invites.role 체크에 admin.
