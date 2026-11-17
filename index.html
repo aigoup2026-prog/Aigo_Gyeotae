@@ -603,6 +603,8 @@ a.btn,a.sos-btn{text-decoration:none}
 .inapp p{font-size:17px;color:var(--sub);line-height:1.6;text-align:center}
 .inapp-how{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line);font-size:16px;color:var(--ink2);line-height:1.55}
 .inapp-how b{color:var(--ink)}
+.inapp-how.how-c{text-align:center} /* 설치 안내 '버튼이 안 되면' 상자: 글자 가운데 (2026-11-17 사용자 요청) */
+.inapp-how.how-c ol{margin:0;padding:0;list-style-position:inside}
 .steps{display:flex;flex-direction:column;gap:10px}
 .step{display:flex;gap:12px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line)}
 .step.now{border:2px solid var(--accent)}
@@ -2414,7 +2416,7 @@ function vInstall(){
     <p>홈 화면 앱으로 열어야<br>가족 알림이 오고, 다음에 열어도 그대로예요.</p>
     ${installPrompt?`<button class="btn primary big" data-act="install-prompt">홈 화면에 추가</button>`:''}
     ${S.joinCode?`<div class="inapp-how" style="border:2px solid var(--accent)"><b>초대 코드</b><div style="font-size:34px;font-weight:800;letter-spacing:6px;text-align:center;color:var(--accent)">${esc(S.joinCode)}</div><span>설치한 뒤 홈 화면의 <b>곁에</b>를 열고 <b>초대 코드가 있어요</b>에 이 숫자를 넣어요. 안드로이드는 자동으로 들어가요.</span></div>`:''}
-    <div class="inapp-how"><b>${installPrompt?'버튼이 안 되면':'이렇게 해요'}</b>${how}</div>
+    <div class="inapp-how how-c"><b>${installPrompt?'버튼이 안 되면':'이렇게 해요'}</b>${how}</div>
     <button class="link-btn" data-act="install-skip">그냥 여기서 볼게요</button></div>`;}
 
 /* 가족 연락처 관리 — '도와주세요'를 누르면 맨 위 사람에게 먼저 전화해요. 앱을 안 쓰는 가족도 번호만 넣어 둘 수 있어요 */
