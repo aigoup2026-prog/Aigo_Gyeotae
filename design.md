@@ -44,7 +44,7 @@
 | `members` | user_id (auth.uid), name, rel, phone, role (`primary` 주 간병인 / `admin` 주 관리자 / `family` 가족 / `helper` 간병인 / `daily` 일일 도우미), **expires_at** (daily 만료), app_less bool, sos_first bool, consent_at, last_seen_at | me, FAM, sosFirst, consent, S.role | 역할 5개(0018, 2026-11-05). 주 간병인은 방에 한 명(부분 유니크). 역할별 권한은 `permissions.md` |
 | `invites` | code, role (`admin`/`family`/`helper`/`daily`), expires_at, used_at, created_by | ?join= | 1회용·기한제. R2: 가족 초대는 `admin`으로 발급(invite-issue), 체크 제약에 admin 포함(0023) |
 | `minds` | member_id, day date(KST), v numeric(0~1), note, share bool, created_at | S.minds(d,v,at,note,share), S.mindShare | R2(0023). 하루 1행 unique(room_id, day) → upsert. primary만 insert/update, 구성원 select. 화면은 **`minds_shared` 뷰(security_invoker)** 로 읽어 share=false 한 마디를 가린다(가족은 share=false 날의 값도 화면에서 숨김). 트리거 minds_push → share+note 있을 때만 'minds.insert' 푸시 |
-| `relink_codes` | code char(6), expires_at (10분), used_at, created_by | relink | 1회용 |
+| `relink_codes` | code char(6), expires_at (10분), used_at, created_by, **member_id**(2026-11-17, 어느 자리로 잇는지 — 비면 주 간병인) | relink | 1회용. member_id 가 있는 숫자는 운영자 페이지에서만 만든다 |
 | `moods` | kind (`ok`/`hard`), sent_at, member_id | pick, pickAt, news | 주 간병인만 insert. "보낸 소식" 목록 = moods ∪ sos (프로토타입은 도와주세요도 news에 넣음) |
 | `sos` | started_at, acked_by, acked_at, no_response bool, ended_at | sos, sosAck, sosAckBy | 주 간병인만 insert |
 | `tasks` | label, time_desc, repeat (`none`/`daily`/`weekday`/`dow`), dow int[], **date date**, alarm_at time, self bool, ask_status (`none`/`asked`/`taken`), ask_by, **ended bool**, created_by | tasks(l,s,r,date,alarm,self,ask) | taskIdx 대신 uuid. date·ended로 달력 |
@@ -63,7 +63,7 @@
 ### 꼭 지킬 규칙
 - 할 일–당번 연결은 `slots.task_id`(uuid). 할 일 삭제 시 `ON DELETE SET NULL`.
 - 당번 맡기: `UPDATE slots SET assignee=$me WHERE id=$id AND assignee IS NULL` → 영향 행 0이면 실패 안내.
-- 초대·재연결·카드 링크: 코드 **발급과 확인 모두** Edge Function(service_role)에서. `invites`·`relink_codes`·`care_card_links`는 RLS만 켜고 anon 정책 없음 → 클라이언트는 읽기·쓰기 불가. 초대 발급 권한(주 간병인=가족·도우미, 가족·도우미=도우미만)은 `invite-issue`가 호출자의 `members.role`로 검사한다.
+- 초대·재연결·카드 링크: 코드 **발급과 확인 모두** Edge Function(service_role)에서(예외: 운영자 페이지의 재연결 숫자 발급은 `ops_relink_issue` — 확인은 그대로 relink Edge Function). `invites`·`relink_codes`·`care_card_links`는 RLS만 켜고 anon 정책 없음 → 클라이언트는 읽기·쓰기 불가. 초대 발급 권한(주 간병인=가족·도우미, 가족·도우미=도우미만)은 `invite-issue`가 호출자의 `members.role`로 검사한다.
 - **"오늘"은 저장이 아니라 조회로 정한다.** `date`·`alarm_at`·`done_date`는 KST 벽시계 값이고, 오늘 기분·오늘 할 일·오늘 한 일은 `(now() at time zone 'Asia/Seoul')::date`와 비교해 읽는다. 그래서 날짜 바뀜 cron이 없어도 자정이 지나면 기분이 비고 "오늘만" 할 일이 사라진다. cron(2-3)은 `ended` 표시·지난 당번 정리·1/1 `rest_used=0`만 맡는다. 클라이언트 rollDay는 쓰지 않는다.
 - "처음부터 다시 시작" = 이 폰의 세션 삭제 + 로컬 상태 초기화. `members` 행은 남고 `user_id`만 끊긴다. **rooms/기록 삭제 없음.** 주 간병인은 재연결(2-8)로, 2-8 전에는 팀이 SQL로 복구(§5). 가족·도우미는 새 초대 링크로 다시 들어온다(초대는 1회용). 확인 창에 "기록은 남고 이 폰만 빠져요"를 적는다.
 - `members` 정책은 `members`를 다시 조회하면 재귀 오류가 나므로, 멤버십은 `security definer` 함수 `my_room_ids()`로 읽는다(아래). 만료된 일일 도우미(`expires_at` 지남)는 구성원이 아니다.

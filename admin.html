@@ -193,7 +193,7 @@ function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="
   <div class="card"><div class="ch"><b>구성원</b><span>버튼을 누르면 확인 창이 떠요 · 실행은 모두 기록돼요</span></div>
     <div class="tw"><table><tr><th>이름</th><th>역할</th><th>알림</th><th>마지막 접속</th><th></th></tr>
     ${(R.members||[]).map(m=>`<tr><td><span class="nm">${nm(m)}</span></td><td><span class="pill ${m.role==='primary'?'p-navy':'p-mute'}">${ROLE[m.role]||esc(m.role)}</span></td><td>${push(m)}</td><td class="nw">${seen(m.last_seen)}</td>
-      <td class="nw">${m.role==='primary'?`<button class="b sm" data-act="relink-issue" data-v="${R.id}">재연결 숫자 만들기</button>`:`${m.app?`<button class="b sm" data-act="m-transfer" data-v="${m.id}">주 간병인으로 넘기기</button> `:''}<button class="b sm redl" data-act="m-remove" data-v="${m.id}">내보내기</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">구성원이 없어요</td></tr>'}</table></div></div>
+      <td class="nw">${m.app||m.role==='primary'?`<button class="b sm" data-act="relink-issue" data-v="${R.id}" data-m="${m.id}">재연결 숫자</button> `:''}${m.role==='primary'?'':`${m.app?`<button class="b sm" data-act="m-transfer" data-v="${m.id}">주 간병인으로 넘기기</button> `:''}<button class="b sm redl" data-act="m-remove" data-v="${m.id}">내보내기</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">구성원이 없어요</td></tr>'}</table></div></div>
   <div class="card"><div class="ch"><b>최근 알림 (3일)</b><span>종류·받는 사람·결과 · 최대 30건</span></div>${!ST.roomNotif?'<div class="empty">불러오는 중이에요…</div>':ST.roomNotif.err?`<div class="empty">${esc(ST.roomNotif.err)}</div>`:notifTable(ST.roomNotif.items,false)}</div>
   <div class="grid2">
     <div class="card"><div class="ch"><b>쓰지 않은 초대 숫자</b><span>24시간 · 한 번만</span></div>
@@ -205,7 +205,7 @@ function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="
 function left(iso){const ms=new Date(iso)-Date.now();if(ms<=0)return '0분';const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?h+'시간':m+'분';}
 function codeCard(){const c=ST.newCode;return `<div class="card" style="background:var(--okbg);border-color:#BFDCCB;flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap">
   <div class="code">${esc(c.code.slice(0,3))} ${esc(c.code.slice(3))}</div>
-  <div style="font-size:13.5px;line-height:1.6"><b>가족방 ${c.no} · 주 간병인 재연결</b><br>${kst(c.expires_at)}까지(10분) · 이 숫자는 지금만 보여요. 전화로 불러 주세요.<br><span style="color:var(--sub)">새 폰: 첫 화면 → ‘예전에 쓰던 가족방이 있어요’ → 숫자 입력</span></div>
+  <div style="font-size:13.5px;line-height:1.6"><b>가족방 ${c.no} · ${esc(c.who||'주 간병인')} 자리로 재연결</b><br>${kst(c.expires_at)}까지(10분) · 이 숫자는 지금만 보여요. 전화로 불러 주세요.<br><span style="color:var(--sub)">새 폰: 첫 화면 → ‘예전에 쓰던 가족방이 있어요’ → 숫자 입력${c.fam?' → 가족 화면으로 돌아가요':''}</span></div>
   <button class="b" style="margin-left:auto" data-act="newcode-hide">닫기</button></div>`;}
 /* ───── 알림 기록 (2026-11-16): 어떤 종류의 알림이 누구에게 갔는지(본문은 저장하지 않아요) ───── */
 const resPill=r=>r==='sent'?'<span class="pill p-ok">보냄</span>':r==='no_subscription'?'<span class="pill p-warn">구독 없음</span>':r==='duplicate'?'<span class="pill p-mute">중복이라 안 보냄</span>':`<span class="pill p-bad">${esc(r)}</span>`;
@@ -229,12 +229,12 @@ function notifView(){const D=ST.notif;
 async function loadCodes(){ST.view='codes';ST.codes=null;render();const {data,error}=await sb.rpc('ops_codes',{p_days:7});ST.codes=error?{err:errMsg(error)}:data;render();}
 function codesView(){const D=ST.codes;
   const ST_={live:['p-ok','쓸 수 있음'],used:['p-navy','사용됨'],expired:['p-mute','기한 지남'],cancelled:['p-mute','취소함']};
-  return `<div class="top"><div><h1>재연결·초대 숫자</h1><p>재연결 6자리 · 10분 · 한 번만 / 초대 6자리 · 24시간 · 한 번만 · 확인은 서버(Edge Function)에서만</p></div><button class="b" data-act="go-codes">새로고침</button></div>
+  return `<div class="top"><div><h1>재연결·초대 숫자</h1><p>재연결 6자리 · 10분 · 한 번만 · 어느 구성원 자리로든 / 초대 6자리 · 24시간 · 한 번만 · 확인은 서버(Edge Function)에서만</p></div><button class="b" data-act="go-codes">새로고침</button></div>
   ${ST.newCode?codeCard():''}
   ${!D?'<div class="card"><div class="empty">불러오는 중이에요…</div></div>':D.err?`<div class="card"><div class="empty">${esc(D.err)}</div></div>`:`
   <div class="card"><div class="ch"><b>재연결 숫자 (최근 7일)</b><span>숫자는 가려서 보여요 · 새로 만들기는 가족방 관리에서</span></div>
-    <div class="tw"><table><tr><th>가족방</th><th>만든 사람</th><th>만든 시각</th><th>숫자</th><th>상태</th><th></th></tr>
-    ${D.relink.map(c=>{const t=ST_[c.status]||['p-mute',c.status];return `<tr><td>가족방 ${c.room_no}</td><td>${esc(c.by)}</td><td class="nw">${seen(c.created_at)}</td><td>${esc(c.code)}</td><td><span class="pill ${t[0]}">${t[1]}${c.status==='live'?' · '+left(c.expires_at):c.status==='used'?' '+kst(c.used_at):''}</span></td><td>${c.status==='live'?`<button class="b sm" data-act="code-cancel" data-k="relink" data-v="${c.id}">취소</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan="6" class="empty">최근 7일 동안 만든 재연결 숫자가 없어요</td></tr>'}</table></div></div>
+    <div class="tw"><table><tr><th>가족방</th><th>누구 자리</th><th>만든 사람</th><th>만든 시각</th><th>숫자</th><th>상태</th><th></th></tr>
+    ${D.relink.map(c=>{const t=ST_[c.status]||['p-mute',c.status];return `<tr><td>가족방 ${c.room_no}</td><td>${esc(c.for||'주 간병인')}</td><td>${esc(c.by)}</td><td class="nw">${seen(c.created_at)}</td><td>${esc(c.code)}</td><td><span class="pill ${t[0]}">${t[1]}${c.status==='live'?' · '+left(c.expires_at):c.status==='used'?' '+kst(c.used_at):''}</span></td><td>${c.status==='live'?`<button class="b sm" data-act="code-cancel" data-k="relink" data-v="${c.id}">취소</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan="7" class="empty">최근 7일 동안 만든 재연결 숫자가 없어요</td></tr>'}</table></div></div>
   <div class="card"><div class="ch"><b>쓰지 않은 초대 숫자</b><span>가족 초대</span></div>
     <div class="tw"><table><tr><th>가족방</th><th>만든 사람</th><th>남은 시간</th><th></th></tr>
     ${D.invites.map(i=>`<tr><td>가족방 ${i.room_no}</td><td>${esc(i.by)}</td><td>${left(i.expires_at)}</td><td><button class="b sm" data-act="code-cancel" data-k="invite" data-v="${i.id}">취소</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">쓰지 않은 초대 숫자가 없어요</td></tr>'}</table></div></div>`}
@@ -271,7 +271,7 @@ async function act(a,el){const v=el.dataset.v,R=ST.room,mem=R&&(R.members||[]).f
   if(a==='del-open'){ST.f={};ST.modal={kind:'del1'};render();return;}
   if(a==='del-2'){if(!gateOk())return;ST.modal={kind:'del2'};render();return;}
   if(a==='del-3'){ST.modal={kind:'del3'};render();return;}
-  if(a==='relink-issue'){const {data,error}=await sb.rpc('ops_relink_issue',{p_room:v});if(error){toast('숫자를 만들지 못했어요: '+errMsg(error));return;}ST.newCode={room:v,no:R?R.no:'',code:data.code,expires_at:data.expires_at};render();return;}
+  if(a==='relink-issue'){const mm=el.dataset.m,who=R&&(R.members||[]).find(x=>x.id===mm);const {data,error}=await sb.rpc('ops_relink_issue',{p_room:v,p_member:mm||null});if(error){toast('숫자를 만들지 못했어요: '+errMsg(error));return;}ST.newCode={room:v,no:R?R.no:'',code:data.code,expires_at:data.expires_at,who:who?whoOf(who):(data.label||'주 간병인'),fam:data.role!=='primary'};render();return;}
   const run=async(fn,args,done)=>{ST.modal.busy=true;ST.modal.err='';render();const {error}=await sb.rpc(fn,args);if(error){ST.modal.busy=false;ST.modal.err=errMsg(error);render();return;}ST.modal=null;ST.f={};await done();};
   if(a==='do-remove')return run('ops_remove_member',{p_member:ST.modal.id,p_reason:ST.f.reason},async()=>{toast('내보냈어요');openRoom(ST.roomId,ST.reveal);});
   if(a==='do-transfer')return run('ops_transfer_primary',{p_member:ST.modal.id,p_reason:ST.f.reason},async()=>{toast('주 간병인을 넘겼어요');openRoom(ST.roomId,ST.reveal);});

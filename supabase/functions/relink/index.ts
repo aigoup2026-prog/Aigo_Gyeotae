@@ -2,6 +2,7 @@
 // issue : 가족·돌봄 도우미(또는 주 간병인)가 자기 가족방의 6자리 코드를 만든다. 10분, 1회용
 // verify: 새 폰(새 익명 계정)이 코드를 넣으면, 그 가족방의 주 간병인 행(members.role='primary')의 user_id 를
 //         이 계정으로 바꾼다. 예전 폰은 자동으로 떨어진다. 기록은 그대로.
+//         2026-11-17: 숫자에 member_id 가 있으면(운영자 페이지에서 만든 숫자) 그 구성원 자리로 잇는다. 응답에 role·name.
 // 입력: { action: 'issue' } | { action: 'verify', code }
 // 상태: 2026-11-03 작성 (Phase 2-8을 앞당김, 사용자 요청)
 import { admin, callerUid, code6, cors, json } from "../_shared/supabase.ts";
@@ -60,8 +61,11 @@ Deno.serve(async (req) => {
     }
     if (new Date(rc.expires_at) < new Date()) return json({ error: "10분이 지났어요. 가족에게 새 숫자를 받아 주세요" }, 410);
 
-    const { data: primary } = await db.from("members").select("id").eq("room_id", rc.room_id).eq("role", "primary").maybeSingle();
-    if (!primary) return json({ error: "이 가족방에 주 간병인이 없어요" }, 409);
+    // 이을 자리: 숫자에 적힌 구성원, 없으면 그 방 주 간병인
+    const q = db.from("members").select("id, role, name, expires_at").eq("room_id", rc.room_id);
+    const { data: primary } = rc.member_id ? await q.eq("id", rc.member_id).maybeSingle() : await q.eq("role", "primary").maybeSingle();
+    if (!primary) return json({ error: rc.member_id ? "이 숫자의 구성원이 가족방에 없어요. 새 숫자를 받아 주세요" : "이 가족방에 주 간병인이 없어요" }, 409);
+    if (primary.expires_at && new Date(primary.expires_at) < new Date()) return json({ error: "함께하는 기간이 끝난 자리예요. 가족에게 새 초대를 받아 주세요" }, 410);
 
     // 이 계정이 같은 방에 가족·도우미로 잘못 들어가 있었다면(초대 코드로 가입한 실수) 그 행은 지운다
     await db.from("members").delete().eq("user_id", uid).eq("room_id", rc.room_id).neq("id", primary.id);
@@ -70,7 +74,7 @@ Deno.serve(async (req) => {
     const { error } = await db.from("members").update({ user_id: uid, last_seen_at: new Date().toISOString() }).eq("id", primary.id);
     if (error) return json({ error: error.message }, 500);
     await db.from("relink_codes").update({ used_at: new Date().toISOString() }).eq("id", rc.id);
-    return json({ room_id: rc.room_id, member_id: primary.id });
+    return json({ room_id: rc.room_id, member_id: primary.id, role: primary.role, name: primary.name });
   }
 
   return json({ error: "action은 issue 또는 verify" }, 400);

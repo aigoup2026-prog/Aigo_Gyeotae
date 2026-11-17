@@ -3396,7 +3396,10 @@ function relinkConnect(c){
   S._busy='가족방을 찾고 있어요';render();
   DB.relinkVerify(c).then(r=>{S._busy=null;
     if(!r.ok){toast(r.error||'숫자가 맞지 않아요. 가족에게 새 숫자를 받아 주세요');render();return;}
-    S.obDone=true;S.role='carer';S.screen=null;S.tab='home';S.rlInput='';S.jcInput='';S.joinCode=null;saveProfile();render();
+    /* 2026-11-17: 운영자가 가족 자리로 만든 숫자면 가족 화면으로 (주 간병인 숫자는 그대로) */
+    if(r.role&&r.role!=='primary'){S.obDone=true;S.role=r.role;S.viewer=r.name||S.viewer;S.screen='child';S.ktab='home';S.from=null;}
+    else{S.obDone=true;S.role='carer';S.screen=null;S.tab='home';}
+    S.rlInput='';S.jcInput='';S.joinCode=null;saveProfile();render();
     DB.start().then(st=>{if(st==='member'){rollDay();pushAskMaybe();Store.save();toast('가족방에 다시 연결됐어요');}else toast('연결은 됐지만 기록을 불러오지 못했어요. 앱을 다시 열어 주세요');render();});});}
 /* 온보딩 마무리 (ob-done의 성공 경로). 시연·실사용 공통 */
 function obFinish(g){S.obDone=true;S.role='carer';if(!DEMO){rollDay();DB.subscribe();if(!g)pushAskMaybe();}saveProfile();S.screen=null;S.tab='home';S.obGuideOnly=false;if(!g)toast(`준비가 끝났어요. ${S.me} 님, 반가워요`);}

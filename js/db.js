@@ -626,7 +626,7 @@ window.DB = (() => {
     const { data, error } = await sb().functions.invoke('relink', { body: { action: 'verify', code } });
     if (error) { const m = await fnError(error); warn('relink verify', m); return { ok: false, error: m }; }
     s.room = data.room_id; s.memberId = data.member_id;
-    return { ok: true };
+    return { ok: true, role: data.role || 'primary', name: data.name || '' };   /* 2026-11-17: 가족 자리로 잇는 숫자도 있어요 */
   }
 
   /* 설치 전에 받은 초대 코드를 잠깐 보관 (안드로이드는 홈 앱이 같은 저장소라 자동으로 이어진다. 아이폰은 사람이 입력) */
