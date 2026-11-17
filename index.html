@@ -3368,7 +3368,7 @@ function startSplash(){S.screen='splash';S.ob=0;S.obGuideOnly=false;render();set
    TODO(Supabase): Store.load / Store.save를 가족방(room_state) 불러오기·저장으로 바꾸고,
    실시간 구독으로 다른 가족의 변경을 받으면 S를 갱신한 뒤 render()를 불러 주세요. 화면 코드는 바꿀 필요가 없어요. */
 const PKEY='gyeote_profile_v1';
-const KEEP=['kidBig','restPopDay','diary','minds','mindShare','askMind','big','alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy','memberId','sosHidden','pushOff'];
+const KEEP=['kidBig','restPopDay','diary','minds','mindShare','askMind','big','alarmSeen','sosFirst','day','restYear','pickAt','me','mePhone','pt','pRel','needs','grade','consent','room','role','viewer','obDone','tasks','slots','cheers','news','card','rest','restReq','restUsed','done','pick','gradeAsked','sosAck','sosAckBy','memberId','sosHidden','pushOff','mindShareV2','mindShareFlip'];
 const Store={
   key:'gyeote_live_v1',
   load(){try{return JSON.parse(localStorage.getItem(this.key)||'null');}catch(_){return null;}},
@@ -3449,6 +3449,8 @@ function boot(){
   if(!DEMO&&!STANDALONE&&!CARD_CODE){let skip=false;try{skip=sessionStorage.getItem(INSTALL_SKIP_KEY)==='1';}catch(_){}if(!skip)S.install=true;}
   if(IN_KAKAO)S.inapp=true;
   if(!DEMO&&S.obDone){rollDay();Store.save();}
+  /* 마음 날씨 '가족에게 보여 주기' 기본 켜짐을 이미 쓰던 폰에도 한 번만 (2026-11-17 사용자). 그 뒤에 끈 건 그대로 둬요 */
+  if(!DEMO&&!S.mindShareV2){S.mindShareV2=true;S.mindShare=true;S.mindShareFlip=true;Store.save();} /* 서버 최근 기록은 db.js 스냅샷에서 켜요 */
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayTick();pushResync();}});window.addEventListener('pageshow',pushResync);setInterval(dayTick,60000); /* 시연도 '12분 전' 같은 시간이 실제로 흘러가요 */
   /* 로딩 안전망 (2026-11-17): 어떤 로딩 문구든 40초 넘게 떠 있으면 끄고 안내해요. 서버 요청은 15초 제한(db.js)이라 보통은 먼저 끝나요.
      안드로이드 태블릿 홈 화면 앱에서 '숫자를 확인하고 있어요'가 끝없이 돌던 일이 다시 생겨도 사용자가 다시 시도할 수 있게 */

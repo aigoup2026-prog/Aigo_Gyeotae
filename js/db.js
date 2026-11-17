@@ -214,7 +214,12 @@ window.DB = (() => {
     { const carer = s.role === 'carer'; const rows = snap.minds || [];
       const last = rows.slice().sort((a, b) => (a.day < b.day ? 1 : -1))[0]; const shareNow = !!(last && last.share);
       s.minds = rows.map(r => ({ id: r.id, d: r.day, v: (carer || shareNow) ? Number(r.v) : null, at: Date.parse(r.created_at), note: r.note || '', share: !!r.share }));
-      if (carer) { if (last) s.mindShare = shareNow; } else s.mindShare = shareNow; }
+      /* 2026-11-17: '보여 주기' 기본 켜짐을 이미 쓰던 폰에 한 번 적용(mindShareFlip, index boot). 최근 기록이 꺼져 있으면
+         스위치를 켠 것과 같게 그 기록만 켠다(예전 기록의 한 마디는 그대로 가려 둠). 성공하면 다시는 안 건드림 */
+      if (carer && last && s.mindShareFlip && !last.share) {
+        s.mindShare = true;
+        setMindShare(last.id, true).then(ok => { if (ok) { s.mindShareFlip = false; try { window.Store && window.Store.save(); } catch (_) {} } });
+      } else if (carer) { if (last) s.mindShare = shareNow; if (last) s.mindShareFlip = false; } else s.mindShare = shareNow; }
     // 간병일지(v3 diary {d, by, text, at}): care_notes 한 사람 하루 한 편. 쓰는 중(diaryEdit)에는 덮어쓰지 않는다
     if (!s.diaryEdit) s.diary = (snap.notes || []).map(r => ({ id: r.id, d: r.day, by: nameOf(r.member_id) || '가족', text: r.body, at: Date.parse(r.updated_at || r.created_at), mine: r.member_id === s.memberId }));
     // 엄마(주 간병인) 화면 글자 크기 — 가족방 공유(rooms.big, 0025). 가족 자기 글자 크기(kidBig)는 이 폰에만
