@@ -1484,32 +1484,38 @@ small,.small,.khint,.ob-hint,.cons-note,.empty-note,.set-font small,.kq3 small,.
 .pair{grid-template-columns:1fr 1.3fr 36px!important;align-items:center}
 .pair-del{width:36px;height:36px;border-radius:50%;background:var(--chip);color:var(--sub);font-size:20px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
 .pair-del:active{transform:scale(.92)}
-/* 하단 메뉴: 반투명 알약 (2026-11-17, 사용자 캡처 → 시안 '반투명' 선택). 양끝이 둥근 막대가 내용 위에 떠 있고 뒤가 흐리게 비쳐요(iOS 탭 막대처럼).
-   지금 탭은 연한 노란 동그라미 하나, 가운데 + 는 막대 안에. 탭별 색(쉼 하늘·돌봄 카드 남색·어두운 날씨)은 위 규칙을 따라가요.
-   z-index 3 은 예전 그대로 — 시트(9)·덮개(8)보다 아래 */
-nav{position:absolute!important;left:0;right:0;bottom:0;z-index:3!important;margin:0 10px 26px!important;border-radius:999px!important;padding:8px 6px!important;align-items:center!important;overflow:visible;
-  background:rgba(255,255,255,.42)!important;-webkit-backdrop-filter:blur(26px) saturate(1.9)!important;backdrop-filter:blur(26px) saturate(1.9)!important;
-  border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 10px 30px rgba(30,35,51,.14),inset 0 1px 0 rgba(255,255,255,.8)!important}
-#app.t-wx nav{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.45)!important}
-#app.t-card nav{background:rgba(239,230,218,.38)!important}
-/* 돌봄카드 탭: 남색 배경 위 베이지 글씨가 거의 안 보여(대비 1.2) 글씨·아이콘만 흰색으로 (2026-11-17 사용자). + 버튼과 지금 탭 동그라미 안 아이콘은 그대로 */
-#app.t-card nav button:not(.fab){color:#fff!important}
-nav::after{bottom:-17px!important}
-body.live nav{margin-bottom:calc(10px + env(safe-area-inset-bottom))!important}
-nav .nav-ind{display:none}
-nav button{gap:5px!important;font-size:13.5px!important}
-nav button svg{padding:9px!important;border-radius:50%!important;box-sizing:content-box;overflow:visible!important} /* overflow: 둥근 테두리가 그림 칸까지 동그랗게 잘라 집 아이콘 아래 양 끝이 깎이던 것 (2026-11-17) */
-nav button.on svg{background:rgba(246,221,148,.85)!important}
-#app.wx-dk nav button.on svg{background:rgba(255,255,255,.28)!important}
-.fab{margin-top:0!important;width:58px!important;height:58px!important;box-shadow:0 8px 20px rgba(242,180,60,.45)!important}
-#app.t-wx .fab,#app.t-card .fab{box-shadow:0 8px 20px rgba(0,0,0,.22)!important}
-/* 막대가 내용 위에 떠서, 맨 아래 내용이 막대에 가리지 않게 아래 여백을 더 둬요 */
-.scroll{padding-bottom:150px!important}
-/* 예전엔 내용을 메뉴 밑으로 86px 깔았는데(#app>.scroll:has(+nav)), 메뉴가 떠 있으니 그만큼 잘려요 → 0 */
-#app>.scroll:has(+nav){margin-bottom:0!important;padding-bottom:150px!important}
-/* 알림 띠(토스트)가 떠 있는 메뉴에 겹치지 않게 조금 위로 */
-.toast{bottom:144px!important}
-body.live .toast{bottom:calc(128px + env(safe-area-inset-bottom))!important}
+/* 하단 탭 바·가족 탭 톱니 (2026-11-17, 팀 '곁에 프로토타입 v3 하단 배너 및 설정 수정.html' CSS 그대로 옮김) */
+/* ═══ 탭 바: 떠 있는 유리 캡슐 ═══ */
+nav{margin:0 14px 30px;border-radius:999px;padding:7px 7px!important;border:1px solid rgba(255,255,255,.7)!important;box-shadow:0 10px 30px rgba(30,35,51,.12),inset 0 1px 0 rgba(255,255,255,.6)!important;align-items:center!important}
+nav::after{bottom:-21px!important}
+#app>.scroll:has(+nav){margin-bottom:-102px;padding-bottom:140px!important}
+#app.t-flat>.scroll:has(+nav){padding-bottom:116px!important}
+nav button{min-height:56px!important;gap:2px!important}
+nav button svg{padding:2px 8px!important}
+.fab{width:52px!important;height:52px!important;margin-top:0!important;box-shadow:0 6px 14px rgba(242,180,60,.4)!important}
+#app.t-card .fab{box-shadow:0 6px 14px rgba(40,49,73,.3)!important}
+#app.t-wx .fab{box-shadow:0 6px 14px rgba(0,0,0,.2)!important}
+nav .nav-ind{top:7.5px;height:34px;width:46px;left:calc(7px + (var(--i) + .5) * (100% - 14px) / 5);margin-left:-23px;border-radius:0;background:none!important}
+nav .nav-ind.go{animation:navSlide .5s cubic-bezier(.3,.9,.3,1) both}
+@keyframes navSlide{from{left:calc(7px + (var(--i0) + .5) * (100% - 14px) / 5)}to{left:calc(7px + (var(--i) + .5) * (100% - 14px) / 5)}}
+nav button{font-size:12.5px!important;letter-spacing:-.3px}
+nav .nav-ind::before{width:38px;height:38px;margin:-19px 0 0 -19px;background:#F9DB86}nav .nav-ind::after{width:24px;height:24px;margin:-12px 0 0 -12px;background:#F5C451}
+#app.wx-dk nav .nav-ind::before{background:rgba(249,219,134,.9)}
+#app.t-flat nav,#app.wx-dk.t-flat nav{border:1px solid rgba(255,255,255,.35)!important}
+/* 탭 바: 거의 투명한 유리 */
+nav{background:rgba(255,255,255,.22)!important;-webkit-backdrop-filter:blur(16px) saturate(1.8)!important;backdrop-filter:blur(16px) saturate(1.8)!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 8px 26px rgba(30,35,51,.10),inset 0 1px 0 rgba(255,255,255,.7)!important}
+#app.t-card nav{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.45)!important}
+#app.t-flat nav{background:rgba(255,255,255,.12)!important}
+#app.wx-dk.t-flat nav{background:rgba(255,255,255,.08)!important}
+#app.t-card nav button{color:rgba(255,255,255,.82)!important}#app.t-card nav button.on{color:#fff!important}
+/* 가족 탭 오른쪽 위 설정 톱니 */
+.set-gear{flex:none;width:44px;height:44px;margin-top:12px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);color:var(--ink);box-shadow:0 1px 0 rgba(30,35,51,.06),inset 0 0 0 1px rgba(30,35,51,.08);transition:transform .35s var(--spring)}
+.set-gear:active{transform:scale(.92) rotate(30deg)}
+.set-gear svg{width:23px;height:23px}
+/* 실사용 폰: 아래 여백은 안전 여백 + 12px (팀 지시문 권장), 알림 띠는 탭 바 위로 */
+body.live nav{margin-bottom:calc(env(safe-area-inset-bottom) + 12px)!important}
+.toast{bottom:114px!important}
+body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 /* 목소리 녹음·재생 (2026-11-17, ADR-020). 재생기 = 팀 '재생 위치 표시' 시안 1, 녹음 중 = 시안 5 */
 .vp{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:4px 22px 22px 22px;background:#FBEBD6;transition:background-color .4s;width:100%;min-width:0}
 .vp.playing{background:#F9E1BE}
@@ -2583,10 +2589,7 @@ function vFamily(){
     return sl?`오늘 ${sl.t} · ${sl.w.replace(/엄마 /g,'').replace(/아빠/g,'영수 님')}`:t?`${t.l} 맡았어요`:FAM[n].role==='helper'?'돌봄을 돕는 분':'';};
   const call=n=>DEMO?`<button class="fcall" data-act="sos-call" data-v="fam:${esc(n)}" aria-label="${esc(n)}에게 전화">${PH_IC}</button>`:telOf(n)?`<a class="fcall" href="tel:${telOf(n)}" aria-label="${esc(n)}에게 전화">${PH_IC}</a>`:'';
   return `<div class="scroll">
-    <div class="h3hd"><div><div class="hi">내 화면과 우리 가족</div><h1 class="hq">설정</h1></div><span class="me-av">${esc((S.me||'나')[0])}</span></div>
-    <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.big?'on':''}" data-act="mom-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.big?'on':''}" data-act="mom-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
-    ${DEMO?'':vPushSeg()}
-    <div class="white klist"><button data-act="guide"><span>사용법 다시 보기<small>오늘 · 쉼 · 돌봄 카드 · 설정</small></span><span class="go">›</span></button>${DEMO?'':PRIVACY_ROW}</div>
+    <div class="h3hd"><div><div class="hi">함께 돌보는 사람들</div><h1 class="hq">가족</h1></div><button class="set-gear" data-act="set-open" aria-label="설정 열기">${ICON.gear.replace('width="26" height="26"','width="23" height="23"')}</button></div>
     <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 가족 팀</h2>
       <div class="small">링크를 받은 가족은 앱을 설치하지 않아도 ${esc(S.me||'')} 님 소식을 보고 안부를 전할 수 있어요.</div>
       <div class="members">${ns.length?ns.map(n=>`<span class="member">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}</span>`).join(''):'<span class="empty-note">아직 들어온 가족이 없어요</span>'}</div>
@@ -2601,10 +2604,17 @@ function vFamily(){
       </div></div>`).join('')||'<div class="empty-note">가족이 남긴 안부가 여기에 모여요.</div>'}
       ${S.cheers.length>2?`<button class="more-btn" data-act="cheers-all">${S.cheersAll?'접기 ⌃':`안부 모두 보기 (${S.cheers.length}) ⌄`}</button>`:''}
     </div>
-    ${DEMO?'<button class="btn line" data-act="open-child">자녀에게 보이는 화면 보기</button><button class="btn line" data-act="sheet-demo">시연 메뉴 열기</button>':''}
-    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">${DEMO?'이 폰의 기록을 모두 지울까요?':'이 폰을 가족방에서 뺄까요?'}</b><span class="small">${DEMO?'이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.':'기록은 가족방에 남고 이 폰만 빠져요. 다시 들어오려면 가족에게 새 초대나 재연결 숫자를 받아야 해요.'}</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">${DEMO?'지우고 처음부터':'이 폰만 빼기'}</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
+    ${DEMO?'<button class="btn line" data-act="open-child">자녀에게 보이는 화면 보기</button>':''}
   </div>`;
 }
+/* 설정 시트 (2026-11-17 팀 수정본: 가족 탭 오른쪽 위 톱니로 열어요). 실사용 줄(알림·개인정보·처음부터)은 예전 설정 탭에서 그대로 옮김 */
+function vSetSheet(){return `<div class="sheet-h"><b style="font-size:20px">설정</b><button class="mini" data-act="sheet-close">닫기</button></div>
+    <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.big?'on':''}" data-act="mom-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.big?'on':''}" data-act="mom-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
+    ${DEMO?'':vPushSeg()}
+    <div class="white klist"><button data-act="guide"><span>사용법 다시 보기<small>오늘 · 쉼 · 돌봄카드 · 가족</small></span><span class="go">›</span></button>${DEMO?'':PRIVACY_ROW}</div>
+    ${DEMO?'<button class="btn line" data-act="sheet-demo">시연 메뉴 열기</button>':''}
+    ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">${DEMO?'이 폰의 기록을 모두 지울까요?':'이 폰을 가족방에서 뺄까요?'}</b><span class="small">${DEMO?'이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.':'기록은 가족방에 남고 이 폰만 빠져요. 다시 들어오려면 가족에게 새 초대나 재연결 숫자를 받아야 해요.'}</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">${DEMO?'지우고 처음부터':'이 폰만 빼기'}</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint)">이 폰의 기록 지우고 처음부터 시작하기</button>')}
+`;}
 
 /* ───────── 화면: 자녀에게 보이는 화면 (원본 자녀 팀 홈 + 안부) ───────── */
 /* kidMomCard: v3에서 정리했어요 */
@@ -2768,15 +2778,17 @@ function vKidMind(){
 function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
   return `<div class="scroll kid">
     ${kidTop()}
-    <div class="h3hd"><div><div class="hi">내 화면과 우리 가족</div><h1 class="hq">설정</h1></div><span class="me-av kidc">${esc((me||'?')[0])}</span></div>
-    <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.kidBig?'on':''}" data-act="kid-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.kidBig?'on':''}" data-act="kid-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
-    ${DEMO?'':vPushSeg()}
+    <div class="h3hd"><div><div class="hi">함께 돌보는 사람들</div><h1 class="hq">가족</h1></div><button class="set-gear" data-act="set-open" aria-label="설정 열기">${ICON.gear.replace('width="26" height="26"','width="23" height="23"')}</button></div>
     <div class="white fam-team"><div class="fam-head">${famMark('m4 slow')}</div><h2 style="font-size:19px">우리 가족 팀</h2>
       <div class="small">엄마를 함께 돌보는 사람들이에요. 링크만 있으면 앱을 설치하지 않아도 들어올 수 있어요.</div>
       <div class="members">${ns.map(n=>`<span class="member ${n===me?'me':''}">${av(n,'sm')}${esc(FAM[n].rel)} ${esc(n)}${n===me?' (나)':''}</span>`).join('')}</div>
       <button class="link-btn" data-act="contacts-open" style="align-self:flex-start;margin-left:-10px">가족 연락처 관리</button>
       <button class="btn primary" data-act="invite">${ICON.kakao}카톡으로 가족 초대하기</button>
 </div>
+  </div>`;}
+function vKidSetSheet(){return `<div class="sheet-h"><b style="font-size:20px">설정</b><button class="mini" data-act="sheet-close">닫기</button></div>
+    <div class="white set-font"><div><b>글자 크기</b><small>눈이 편한 크기로 골라 주세요</small></div><div class="seg3"><button class="${!S.kidBig?'on':''}" data-act="kid-big" data-v="0"><span style="font-size:15px">가</span>보통</button><button class="${S.kidBig?'on':''}" data-act="kid-big" data-v="1"><span style="font-size:21px">가</span>크게</button></div></div>
+    ${DEMO?'':vPushSeg()}
     <div class="white klist">
       <button data-act="kid-momset"><span>엄마 화면 설정<small>글자 크기를 엄마 눈에 맞춰요</small></span><span class="go">›</span></button>
       <button data-act="relink-make"><span>엄마 폰 다시 연결<small>폰을 바꿨을 때 숫자 6자리로 이어요</small></span><span class="go">›</span></button>
@@ -2787,7 +2799,7 @@ function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
       <b class="relink-code">${S.relink.code}</b><span class="small">10분 동안 쓸 수 있어요</span>
       <button class="mini" data-act="relink-close">닫기</button></div>`:''}
     ${DEMO?'':(S.resetAsk?`<div class="white" style="align-items:center;text-align:center;gap:10px;border:2px solid #C8321F"><b style="font-size:17px">이 폰의 기록을 모두 지울까요?</b><span class="small">이름·할 일·돌봄 카드·가족 목록이 지워지고 첫 화면부터 다시 시작해요. 되돌릴 수 없어요.</span><div style="display:flex;gap:8px;width:100%"><button class="btn line" data-act="reset-no">취소</button><button class="btn primary" style="background:#8E2F1F" data-act="reset-yes">지우고 처음부터</button></div></div>`:'<button class="link-btn" data-act="reset-ask" style="color:var(--faint);align-self:center">이 폰의 기록 지우고 처음부터 시작하기</button>')}
-  </div>`;}
+`;}
 function vChild(){return ({home:vKidHome,mind:vKidMind,card:vCard,family:vKidFam})[S.ktab||'home']();}
 /* 가족방 다시 연결 — 폰을 바꾸거나 기록이 지워졌을 때 가족이 준 6자리 숫자로 복구
    TODO(Supabase): relink-make에서 서버가 10분짜리 코드를 만들고, relink-go에서 코드를 확인해 이 기기를 그 가족방의 간병인으로 다시 연결하세요. */
@@ -2919,14 +2931,13 @@ function vWeekSheet(){const wk=mindWeek(),low=lowDays(),notes=wk.map(x=>({x,m:S.
     <button class="white mshare" data-act="mind-share" aria-pressed="${!!S.mindShare}"><span>가족에게 보여 주기<small>${S.mindShare?'가족 화면에 내 마음 날씨가 보여요':'지금은 나만 봐요'}</small></span><span class="ftog ${S.mindShare?'on':''}"></span></button>`;}
 function vMeSheet(){return `<div class="me-sh"><span class="me-av big">${esc((S.me||'나')[0])}</span><div><b>${esc(S.me||'')} 님</b><small>${esc(S.pt||'')} 님을 돌보고 있어요</small></div></div>
     <div class="white klist">
-      <button data-act="guide"><span>사용법 다시 보기<small>오늘 · 쉼 · 돌봄 카드 · 설정</small></span><span class="go">›</span></button>
-      <button data-act="tab" data-v="family"><span>설정 열기<small>글자 크기 · 우리 가족</small></span><span class="go">›</span></button>
+      <button data-act="set-open"><span>설정 열기<small>글자 크기 · 사용법</small></span><span class="go">›</span></button>
       <button data-act="me-big" hidden><span>글자 크게 보기<small>${S.big?'지금 크게 보고 있어요':'지금은 보통 크기예요'}</small></span><span class="ftog ${S.big?'on':''}"></span></button>
       <button data-act="me-photo"><span>프로필 사진<small>곧 바꿀 수 있어요</small></span><span class="go">›</span></button>
     </div>
     ${DEMO?'<button class="demo-link" data-act="sheet-demo">시연 메뉴 열기</button>':''}
     <button class="btn line" data-act="sheet-close">닫기</button>`;}
-function vSheet(){if(S.sheet==='share')return vShareSheet();if(S.sheet==='week')return vWeekSheet();if(S.sheet==='me')return vMeSheet();
+function vSheet(){if(S.sheet==='set')return S.screen==='child'?vKidSetSheet():vSetSheet();if(S.sheet==='share')return vShareSheet();if(S.sheet==='week')return vWeekSheet();if(S.sheet==='me')return vMeSheet();
   if(S.sheet==='cal')return vCal();
   if(S.sheet==='contacts')return vFamEdit();
   if(S.sheet==='order'){const ns=Object.keys(FAM),first=S.sosFirst||ns[0];
@@ -2976,8 +2987,8 @@ function render(){
   else if(S.screen==='cardview') body=vCardView();
   else body=({home:vHome,rest:vRest,card:vCard,family:vFamily})[S.tab]();
   if(S.install&&!S.inapp)body=''; /* 설치 안내가 떠 있는 동안은 뒤 화면을 그리지 않아요 (겹쳐 보이는 것 방지) */
-  const tabs=[['home','오늘',ICON.home],['rest','쉼',ICON.moon],['card','돌봄카드',ICON.card],['family','설정',ICON.gear||ICON.fam]];
-  const ktabs=[['home','오늘',ICON.home],['mind','엄마 마음',ICON.moon],['card','돌봄카드',ICON.card],['family','설정',ICON.gear||ICON.fam]];
+  const tabs=[['home','오늘',ICON.home],['rest','쉼',ICON.moon],['card','돌봄카드',ICON.card],['family','가족',ICON.fam||ICON.gear]];
+  const ktabs=[['home','오늘',ICON.home],['mind','엄마 마음',ICON.moon],['card','돌봄카드',ICON.card],['family','가족',ICON.fam||ICON.gear]];
   const NIk=k=>{const i=k<0?-1:k<2?k:k+1;if(i<0)return '';const key='k'+i,i0=window._navIk!=null&&window._navIk!==i?window._navIk:i;window._navIk=i;return `<i class="nav-ind ${i0!==i?'go':''}" style="--i:${i};--i0:${i0}" aria-hidden="true"></i>`;};
   const kBtn=([k,l,i])=>`<button class="${(S.ktab||'home')===k?'on':''} ${(S.ktab||'home')===k&&S._tabChanged?'bump':''}" data-act="ktab" data-v="${k}" ${(S.ktab||'home')===k?'aria-current="page"':''}>${i}${l}</button>`;
   const KFAB=`<button class="fab" data-act="fab" aria-label="엄마 할 일 넣어 드리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`;
@@ -3406,6 +3417,7 @@ document.addEventListener('click',e=>{
         DB.ensureRoom().then(ok=>{S._busy=null;if(ok)S.ob=5;else toast('가족방을 만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
       S.ob=st===2?4:Math.min(6,S.ob+1);break;}
     case 'ob-cons':S.consent[v]=!S.consent[v];S._keep=true;break;
+    case 'set-open':S.sheet='set';S._keep=true;break; /* 가족 탭 오른쪽 위 톱니 → 설정 시트 (2026-11-17 팀 수정본) */
     case 'voice':startVoice(v);return;
     case 'rec-start':recStart(v);return;
     case 'rec-stop':recStop();return;
