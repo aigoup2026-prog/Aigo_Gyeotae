@@ -19,7 +19,7 @@
 - 호스팅: Vercel 정적.
 - 백엔드: Supabase — Auth 익명, Postgres+RLS, Realtime, Edge Functions(Deno), pg_cron+pg_net. 서울 리전.
 - 푸시: Web Push VAPID + `web-push`.
-- 제외: SMS, 카카오 로그인, Storage, Next.js.
+- 제외: SMS, 카카오 로그인, Storage(예외: 목소리 녹음 `voices` 버킷만, ADR-020), Next.js.
 
 ## 코딩 원칙
 - **화면은 프로토타입 그대로.** 2026-11-14 개편 R2 뒤 기준 프로토타입은 **팀원 v2_3**(`docs/team/`)이고, 실사용 가족은 같은 4탭에 `FAMV()` 분기만(redesign-r2.md §2). 바뀌는 건 데이터 출처뿐. 새 화면은 설치 안내·알림 받기·도와주세요 실패·개인정보처리방침 4개(+R2 돌봄 카드 저장 시트)만. 다른 UI 변경은 하지 않는다.

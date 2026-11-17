@@ -88,6 +88,7 @@
 - 팀원 토큰(v2_3): accent #1E6B66, bg #F7F4EE, line #E7E1D6, warm #FFF6E4/#F0DDB4/#6B4A12. 팀원 안과 섞을 때는 **팀원 파라미터(색·슬라이더·하늘 그리기 코드)를 그대로** 쓴다 — 비슷하게 새로 그리면 이질감이 난다(2026-11-12 피드백).
 - 간병인 본인 상태 팝업: 가운데 카드, "본인의 상태는 어떤가요?" / 좋아요·안 좋아요 / 이대로 보내기, 건너뛰기 줄 작게.
 
+- **목소리(11-17, ADR-020)**: 실사용 간병일지·안부·마음 날씨 한 마디의 '말로 …' = 녹음(MediaRecorder, mp4 우선, 1분). 버킷 voices(비공개), 칸 voice_path·voice_sec, 정책은 objects.name 으로 적을 것(하위 질의에서 name 이 members.name 으로 읽힌 버그), my_room_ids() 는 `as t(rid)` 로. 마음 날씨 목소리는 minds_shared 뷰·Storage 정책 둘 다 share 로 가림. 90일 정리 voice-cleanup(KST 04:20). ?demo·이름 칸은 받아 적기.
 - **하단 메뉴(11-17)**: 반투명 알약(사용자 캡처 → 시안 '반투명'). nav 는 #app 안 absolute(z 3, 시트 9·덮개 8 아래), 내용 깔기 -86px 는 0으로, .scroll 아래 여백 150px, 토스트 bottom 144px(실사용 128px+안전 여백). 탭 글자 '돌봄카드'. 탭별 색 규칙(t-wx·t-card·wx-dk)은 그대로 따라감.
 
 ## 8. 미결 (사용자 결정 대기)

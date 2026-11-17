@@ -202,7 +202,7 @@ window.DB = (() => {
     } else if (!s.restReq || s.restReq.id) { s.restReq = null; s.rest.asked = false; }   // 서버에 없으면 비움 (아직 저장 안 된 로컬 신청은 둔다)
     // 안부(2-5): 가족이 남긴 글. 주 간병인 화면은 안 읽은 것(read_at null)을 가족 탭 배지로, 새로 온 것은 강조(fresh)
     const known = new Set((s.cheers || []).map(c => c.id));
-    s.cheers = (snap.cheers || []).map(r => ({ id: r.id, name: nameOf(r.from_member) || '가족', text: r.body, at: Date.parse(r.created_at), read: !!r.read_at }));
+    s.cheers = (snap.cheers || []).map(r => ({ id: r.id, name: nameOf(r.from_member) || '가족', text: r.body || '', at: Date.parse(r.created_at), read: !!r.read_at, vpath: r.voice_path || null, vsec: r.voice_sec || 0 }));
     if (s.role === 'carer') {
       s.unread = s.cheers.filter(c => !c.read).length;
       const fresh = s.cheers.find(c => !c.read && !known.has(c.id));
@@ -213,7 +213,7 @@ window.DB = (() => {
     // 가족: 켜져 있으면 이번 주 마음 값(v)을 보여 주고, 한 마디는 그 기록을 공유했을 때만(뷰가 가림). 꺼져 있으면 값도 가린다
     { const carer = s.role === 'carer'; const rows = snap.minds || [];
       const last = rows.slice().sort((a, b) => (a.day < b.day ? 1 : -1))[0]; const shareNow = !!(last && last.share);
-      s.minds = rows.map(r => ({ id: r.id, d: r.day, v: (carer || shareNow) ? Number(r.v) : null, at: Date.parse(r.created_at), note: r.note || '', share: !!r.share }));
+      s.minds = rows.map(r => ({ id: r.id, d: r.day, v: (carer || shareNow) ? Number(r.v) : null, at: Date.parse(r.created_at), note: r.note || '', share: !!r.share, vpath: r.voice_path || null, vsec: r.voice_sec || 0 }));
       /* 2026-11-17: '보여 주기' 기본 켜짐을 이미 쓰던 폰에 한 번 적용(mindShareFlip, index boot). 최근 기록이 꺼져 있으면
          스위치를 켠 것과 같게 그 기록만 켠다(예전 기록의 한 마디는 그대로 가려 둠). 성공하면 다시는 안 건드림 */
       if (carer && last && s.mindShareFlip && !last.share) {
@@ -221,7 +221,7 @@ window.DB = (() => {
         setMindShare(last.id, true).then(ok => { if (ok) { s.mindShareFlip = false; try { window.Store && window.Store.save(); } catch (_) {} } });
       } else if (carer) { if (last) s.mindShare = shareNow; if (last) s.mindShareFlip = false; } else s.mindShare = shareNow; }
     // 간병일지(v3 diary {d, by, text, at}): care_notes 한 사람 하루 한 편. 쓰는 중(diaryEdit)에는 덮어쓰지 않는다
-    if (!s.diaryEdit) s.diary = (snap.notes || []).map(r => ({ id: r.id, d: r.day, by: nameOf(r.member_id) || '가족', text: r.body, at: Date.parse(r.updated_at || r.created_at), mine: r.member_id === s.memberId }));
+    if (!s.diaryEdit) s.diary = (snap.notes || []).map(r => ({ id: r.id, d: r.day, by: nameOf(r.member_id) || '가족', text: r.body || '', at: Date.parse(r.updated_at || r.created_at), mine: r.member_id === s.memberId, vpath: r.voice_path || null, vsec: r.voice_sec || 0 }));
     // 엄마(주 간병인) 화면 글자 크기 — 가족방 공유(rooms.big, 0025). 가족 자기 글자 크기(kidBig)는 이 폰에만
     s.big = !!snap.room.big;
     // 돌봄 카드: 서버 행이 있으면 그걸로. 고치는 중(cardEdit)에는 덮어쓰지 않는다 (입력 중인 내용이 날아가지 않게)
@@ -264,10 +264,10 @@ window.DB = (() => {
       // 날짜 있는 할 일은 cron(2-3)이 ended 로 표시한 뒤에도 달력에 남아야 한다 → 끝난 것도 날짜 기준으로 따로 읽는다
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', true).not('date', 'is', null).gte('date', sinceCal).order('created_at'),
       sb().from('care_card').select('*').eq('room_id', room).maybeSingle(),
-      sb().from('cheers').select('id, from_member, body, read_at, created_at').eq('room_id', room).order('created_at', { ascending: false }).limit(30),
+      sb().from('cheers').select('id, from_member, body, read_at, created_at, voice_path, voice_sec').eq('room_id', room).order('created_at', { ascending: false }).limit(30),
       sb().from('rest_requests').select('*').eq('room_id', room).gte('date', isoDay(0)).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
-      sb().from('care_notes').select('id, member_id, body, day, created_at, updated_at').eq('room_id', room).gte('day', isoDay(-60)).order('day').limit(200),   // 간병일지(0024·0025, 최근 60일)
+      sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at, voice_path, voice_sec').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
+      sb().from('care_notes').select('id, member_id, body, day, created_at, updated_at, voice_path, voice_sec').eq('room_id', room).gte('day', isoDay(-60)).order('day').limit(200),   // 간병일지(0024·0025, 최근 60일)
     ]);
     const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
@@ -411,24 +411,53 @@ window.DB = (() => {
   }
 
   /* ───────── 안부 (2-5) ───────── */
-  async function sendCheer(text) {          // 가족 → 주 간병인. 푸시는 DB 트리거(cheers.insert)가 보낸다
+  async function sendCheer(text, voice) {   // 가족 → 주 간병인. 푸시는 DB 트리거(cheers.insert)가 보낸다. voice: { path, sec } (0034)
     const s = S(); if (!sb() || !s.room || !s.memberId) return false;
-    const body = String(text || '').trim().slice(0, 500); if (!body) return false;
-    const { error } = await sb().from('cheers').insert({ room_id: s.room, from_member: s.memberId, body });
+    const body = String(text || '').trim().slice(0, 500); if (!body && !voice) return false;
+    const { error } = await sb().from('cheers').insert({ room_id: s.room, from_member: s.memberId, body: body || null, voice_path: voice ? voice.path : null, voice_sec: voice ? voice.sec : null });
     if (error) { warn('cheer send', error); return false; }
     return true;
   }
   async function saveMind(rec, share) {       // 주 간병인의 오늘 마음 날씨(0~1)·한 마디·보여 주기. 하루 한 행(room_id, day) upsert. 푸시는 트리거 minds_push 가 보낸다
     const s = S(); if (!sb() || !s.room || !rec || rec.v == null) return false;
-    const { error } = await sb().from('minds').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, v: rec.v, note: rec.note || null, share: !!share }, { onConflict: 'room_id,day' });
+    const { error } = await sb().from('minds').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, v: rec.v, note: rec.note || null, share: !!share, voice_path: rec.vpath || null, voice_sec: rec.vpath ? (rec.vsec || null) : null }, { onConflict: 'room_id,day' });
     if (error) { warn('saveMind', error); return false; }
     return true;
   }
   async function saveDiary(rec) {           // 오늘 내 간병일지 한 편: 있으면 고치고 없으면 새로(room·member·day 유니크). 푸시 없음, 실시간만
     const s = S(); if (!sb() || !s.room || !rec) return null;
-    const { data, error } = await sb().from('care_notes').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, body: rec.text, updated_at: new Date().toISOString() }, { onConflict: 'room_id,member_id,day' }).select('id').single();
+    const { data, error } = await sb().from('care_notes').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, body: rec.text || null, voice_path: rec.vpath || null, voice_sec: rec.vpath ? (rec.vsec || null) : null, updated_at: new Date().toISOString() }, { onConflict: 'room_id,member_id,day' }).select('id').single();
     if (error) { warn('saveDiary', error); return null; }
     return data;
+  }
+  /* ───────── 목소리 녹음 (Storage voices, 0034·ADR-020) ─────────
+     경로 <room>/<kind>/<uuid>.<ext>, kind: note(간병일지) | cheer(안부) | mind(마음 날씨). 권한은 Storage 정책이 본다 */
+  async function uploadVoice(kind, blob) {
+    const s = S(); if (!sb() || !s.room || !blob) return null;
+    if (!(await uid())) return null;
+    const type = (blob.type || 'audio/webm').split(';')[0];
+    const ext = type.includes('mp4') || type.includes('aac') || type.includes('m4a') ? 'm4a' : type.includes('ogg') ? 'ogg' : type.includes('mpeg') ? 'mp3' : 'webm';
+    const path = `${s.room}/${kind}/${crypto.randomUUID()}.${ext}`;
+    try {
+      const { error } = await timed(sb().storage.from('voices').upload(path, blob, { contentType: type, upsert: false }), 30000);
+      if (error) { warn('uploadVoice', error); return null; }
+      return path;
+    } catch (e) { warn('uploadVoice', e); return null; }
+  }
+  const voiceUrls = {};   // 경로 → { url, until } (서명 주소 1시간, 50분까지 다시 씀)
+  async function voiceUrl(path) {
+    if (!sb() || !path) return null;
+    const c = voiceUrls[path]; if (c && c.until > Date.now()) return c.url;
+    try {
+      const { data, error } = await timed(sb().storage.from('voices').createSignedUrl(path, 3600));
+      if (error || !data) { warn('voiceUrl', error); return null; }
+      voiceUrls[path] = { url: data.signedUrl, until: Date.now() + 50 * 60 * 1000 };
+      return data.signedUrl;
+    } catch (e) { warn('voiceUrl', e); return null; }
+  }
+  async function removeVoice(path) {        // 다시 녹음해 바꿀 때 옛 파일(올린 본인만)
+    if (!sb() || !path) return;
+    try { await sb().storage.from('voices').remove([path]); } catch (_) {}
   }
   async function setMindShare(id, on) {     // 오늘 기록이 없을 때 '보여 주기' 스위치 → 가장 최근 내 기록의 share (본인 행만, minds_update)
     const s = S(); if (!sb() || !s.room || !id) return false;
@@ -659,7 +688,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

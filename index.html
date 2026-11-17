@@ -1510,6 +1510,33 @@ nav button.on svg{background:rgba(246,221,148,.85)!important}
 /* 알림 띠(토스트)가 떠 있는 메뉴에 겹치지 않게 조금 위로 */
 .toast{bottom:144px!important}
 body.live .toast{bottom:calc(128px + env(safe-area-inset-bottom))!important}
+/* 목소리 녹음·재생 (2026-11-17, ADR-020). 재생기 = 팀 '재생 위치 표시' 시안 1, 녹음 중 = 시안 5 */
+.vp{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:4px 22px 22px 22px;background:#FBEBD6;transition:background-color .4s;width:100%;min-width:0}
+.vp.playing{background:#F9E1BE}
+.vp .pbtn{position:relative;flex:none;width:52px;height:52px;border-radius:50%;background:#4A5D70;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(74,93,112,.25);transition:transform .35s cubic-bezier(.34,1.45,.64,1),background-color .3s,color .3s}
+.vp .pbtn:active{transform:scale(.9)}.vp .pbtn svg{width:22px;height:22px;display:block}
+.vp.playing .pbtn{background:#F2B43C;color:#1E2333;box-shadow:0 6px 14px rgba(242,180,60,.4)}
+.vp .wave{position:relative;flex:1;min-width:0;height:42px}
+.vp .wl{position:absolute;inset:0;display:flex;align-items:center;gap:2px;pointer-events:none;overflow:hidden}
+.vp .wl i{flex:1;min-width:1.5px;border-radius:9px;background:#DCCDB6}
+.vp .wl.fill i{background:#4A5D70}
+.vp .tm{flex:none;font-size:15px;font-weight:800;color:#3A3F4E;min-width:34px;margin-left:-4px;font-variant-numeric:tabular-nums}
+.vclip{display:flex;flex-direction:column;gap:8px;width:100%}
+.vacts{display:flex;gap:8px;flex-wrap:wrap}
+.vacts button{height:42px;padding:0 16px;border-radius:12px;border:1px solid #D3CCBF;background:#fff;font-size:15px;font-weight:700;color:#1E2333}
+.vnote{font-size:13.5px;color:#6E6A64}
+.vrec5{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0;width:100%}
+.vrec5 .t{font-size:22px;font-weight:800;color:#8E2F1F}
+.vrec5 .ring{--p:0;width:108px;height:108px;border-radius:50%;background:conic-gradient(#C8321F calc(var(--p)*100%),#EFE4D6 0);display:flex;align-items:center;justify-content:center}
+.vrec5 .ring .in{width:90px;height:90px;border-radius:50%;background:#C8321F;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #FFFDF9}
+.vrec5 .ring .in i{width:28px;height:28px;border-radius:6px;background:#fff}
+.vrec5 .ring:active .in{transform:scale(.94)}
+.vrec5 b{font-size:17px}.vrec5 .sub{font-size:13.5px;color:#6E6A64}
+.glass.mvoice{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:22px}
+.glass.mvoice small{font-size:13px;color:#3A3F4E;padding-left:4px}
+/* 녹음하는 동안엔 아래 남기기·닫기 버튼을 숨겨 끝내기 하나만 보이게 */
+#app.reclive [data-act=mind-note-save],#app.reclive .btn[data-act=mind-pop-close],#app.reclive [data-act=mind-note-close],#app.reclive [data-act=diary-save],#app.reclive [data-act=diary-cancel],#app.reclive [data-act=cheer-text-send],#app.reclive [data-act=cheer-kakao-send],#app.reclive [data-act=compose-close]{display:none!important}
+@media (prefers-reduced-motion:reduce){.vp,.vp .pbtn{transition:none}}
 </style>
 </head>
 <body>
@@ -1717,9 +1744,78 @@ const FAMILY_ART=`<svg viewBox="0 0 300 172" width="100%" role="img" aria-label=
 function obChips(list,cur,act,multi){return `<div class="ob-chips">${list.map(x=>{const on=multi?cur.includes(x):cur===x;return `<button class="ob-chip ${on?'on':''}" data-act="${act}" data-v="${x}" aria-pressed="${on}">${on?`<span class="ck">${ICON.check}</span>`:''}${x}</button>`;}).join('')}</div>`;}
 /* ───────── 말로 답하기 (브라우저 음성 인식 · 한국어) ─────────
    크롬·삼성 인터넷·사파리에서 동작해요. 카톡 안 브라우저 등 지원하지 않는 곳에서는 안내만 띄워요. */
+/* ───────── 목소리 녹음·재생 (2026-11-17, ADR-020, voice-design.md) ─────────
+   실사용에서 간병일지(diaryIn)·안부(cheerText)·마음 날씨 한 마디(mindNoteIn)의 '말로 …'는 받아 적지 않고 목소리를 녹음해 보내요.
+   녹음 중 = 시안 5(가운데 큰 정지 버튼 + 1분 둘레), 재생기 = 팀 '재생 위치 표시' 시안 1(색만 차올라요). ?demo 와 이름 칸은 받아 적기 그대로 */
+const REC_IDS=['cheerText','diaryIn','mindNoteIn'],REC_MAX=60;
+const CLIPS={};            /* 보내기 전 녹음: id → { blob, url, sec } (폰 안에만) */
+let VREC={};               /* 녹음 중: { mr, chunks, stream, start, id, timer, cancel } */
+const fmtSec=t=>{t=Math.max(0,Math.round(t||0));return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;};
+const recOk=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+function recMime(){for(const t of ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']){try{if(MediaRecorder.isTypeSupported(t))return t;}catch(_){}}return '';} /* 아이폰과 같이 들을 수 있게 mp4 먼저 */
+async function recStart(id){
+  if(!recOk()){toast('목소리를 남길 수 없어요. 글로 적어 주세요');return;}
+  if(VREC.mr)return;stopVoice();vpStop();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mt=recMime();
+    const mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);
+    VREC={mr,chunks:[],stream,start:Date.now(),id,timer:null,cancel:false};
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)VREC.chunks.push(e.data);};
+    mr.onstop=()=>{const R=VREC;clearInterval(R.timer);try{stream.getTracks().forEach(t=>t.stop());}catch(_){}
+      const sec=Math.max(1,Math.min(REC_MAX,Math.round((Date.now()-R.start)/1000)));
+      VREC={};S.recId=null;
+      if(!R.cancel&&R.chunks.length){clipDrop(id);const blob=new Blob(R.chunks,{type:(mr.mimeType||mt||'audio/webm')});CLIPS[id]={blob,url:URL.createObjectURL(blob),sec};}
+      S._keep=true;render();};
+    mr.start(250);S.recId=id;S._keep=true;render();VREC.timer=setInterval(recTick,250);
+  }catch(e){VREC={};S.recId=null;toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'마이크를 쓸 수 있게 허락해 주세요':'목소리를 남길 수 없어요. 글로 적어 주세요');render();}
+}
+function recTick(){if(!VREC.mr)return;const t=(Date.now()-VREC.start)/1000;const el=document.querySelector('.vrec5');
+  if(el){el.querySelector('.t').textContent=fmtSec(Math.min(REC_MAX,Math.floor(t)));el.querySelector('.ring').style.setProperty('--p',Math.min(1,t/REC_MAX).toFixed(3));}
+  if(t>=REC_MAX)recStop();}
+function recStop(cancel){if(!VREC.mr)return;VREC.cancel=!!cancel;try{VREC.mr.stop();}catch(_){VREC={};S.recId=null;}}
+function clipDrop(id){const c=CLIPS[id];if(c){if(VP.key==='clip:'+id)vpStop();try{URL.revokeObjectURL(c.url);}catch(_){}}delete CLIPS[id];}
+/* 녹음 칸: 녹음 전 버튼 / 녹음 중(시안 5) / 녹음 끝(재생기 + 다시 하기·지우기) */
+function vRecBox(id,label){
+  if(S.recId===id){const t=VREC.start?Math.min(REC_MAX,Math.floor((Date.now()-VREC.start)/1000)):0;
+    return `<div class="vrec5" role="group" aria-label="녹음하고 있어요"><span class="t num">${fmtSec(t)}</span><button class="ring" style="--p:${(t/REC_MAX).toFixed(3)}" data-act="rec-stop" aria-label="녹음 끝내기"><span class="in"><i></i></span></button><b>누르면 녹음이 끝나요</b><span class="sub">둘레가 다 차면(1분) 저절로 끝나요</span></div>`;}
+  const c=CLIPS[id];
+  if(c)return `<div class="vclip">${vPlayer('clip:'+id,c.sec)}<div class="vacts"><button data-act="rec-start" data-v="${id}">다시 하기</button><button data-act="rec-del" data-v="${id}">지우기</button></div><span class="vnote">1분까지 남길 수 있어요. 글은 같이 써도 되고 비워도 돼요.</span></div>`;
+  return `<button class="ob-voice" data-act="rec-start" data-v="${id}">${ICON.mic}${label}</button>`;}
+/* 재생기 (팀 시안 1: 표시 없이 남색이 왼쪽부터 차올라요) */
+const VPI={play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5c0-.8.9-1.3 1.6-.9l11 6.9c.7.4.7 1.4 0 1.8l-11 6.9c-.7.4-1.6-.1-1.6-.9z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.6"/><rect x="14" y="4" width="4.5" height="16" rx="1.6"/></svg>'};
+function vWave(key){let seed=0;for(const ch of String(key))seed=(seed*31+ch.charCodeAt(0))%9973;seed=seed%7+1; /* 팀 파일의 파형 만들기 그대로 */
+  let st=seed*9301+49297;const r=()=>(st=(st*16807)%2147483647)/2147483647,n=30,sm=a=>a.map((x,i)=>((a[i-1]??x)+x*2+(a[i+1]??x))/4);
+  let v=[...Array(n)].map((_,i)=>.45+r()*.55+.25*Math.sin(i/n*Math.PI*3+seed));v=sm(sm(v));
+  return v.map((x,i)=>`<i style="height:${Math.round(Math.max(.16,Math.min(1,x*Math.sin(Math.PI*(i+.5)/n)**.45*.95))*100)}%"></i>`).join('');}
+const VP={audio:null,key:null,sec:0,raf:0};
+function vPlayer(key,sec){const me=VP.key===key&&VP.audio,on=me&&!VP.audio.paused,dur=me&&isFinite(VP.audio.duration)&&VP.audio.duration>0?VP.audio.duration:(sec||1);
+  const f=me?Math.min(1,(VP.audio.currentTime||0)/dur):0,w=vWave(key);
+  return `<div class="vp ${on?'playing':''}" data-vp="${esc(key)}"><button class="pbtn" data-act="vp-play" data-v="${esc(key)}" data-sec="${sec||0}" aria-label="${on?'멈추기':'듣기'}">${on?VPI.pause:VPI.play}</button><span class="wave" aria-hidden="true"><span class="wl">${w}</span><span class="wl fill" style="clip-path:inset(0 ${(100-f*100).toFixed(1)}% 0 0)">${w}</span></span><span class="tm num">${fmtSec(on||f?f*dur:sec)}</span></div>`;}
+function vpPaint(){vpDraw();if(VP.audio&&!VP.audio.paused)VP.raf=requestAnimationFrame(vpPaint);}
+function vpDraw(){const a=VP.audio;if(!a)return;const dur=isFinite(a.duration)&&a.duration>0?a.duration:(VP.sec||1),f=Math.min(1,(a.currentTime||0)/dur);
+  document.querySelectorAll(`[data-vp="${CSS.escape(VP.key)}"]`).forEach(el=>{el.classList.toggle('playing',!a.paused);const fl=el.querySelector('.wl.fill');if(fl)fl.style.clipPath=`inset(0 ${(100-f*100).toFixed(1)}% 0 0)`;
+    const tm=el.querySelector('.tm');if(tm)tm.textContent=fmtSec(f*dur);const b=el.querySelector('.pbtn');if(b){const want=a.paused?'play':'pause';if(b.dataset.ic!==want){b.dataset.ic=want;b.innerHTML=VPI[want];b.setAttribute('aria-label',a.paused?'듣기':'멈추기');}}});
+}
+function vpStop(){if(VP.audio){try{VP.audio.pause();}catch(_){}}cancelAnimationFrame(VP.raf);const k=VP.key;VP.audio=null;VP.key=null;
+  if(k)document.querySelectorAll(`[data-vp="${CSS.escape(k)}"]`).forEach(el=>{el.classList.remove('playing');const fl=el.querySelector('.wl.fill');if(fl)fl.style.clipPath='inset(0 100% 0 0)';const b=el.querySelector('.pbtn');if(b){b.innerHTML=VPI.play;b.dataset.ic='play';}});}
+async function vpToggle(key,sec){
+  if(VP.key===key&&VP.audio){if(VP.audio.paused){if(VP.audio.ended)VP.audio.currentTime=0;VP.audio.play().catch(()=>{});vpPaint();}else{VP.audio.pause();vpPaint();}return;}
+  vpStop();let src=null;
+  if(key.startsWith('clip:')){const c=CLIPS[key.slice(5)];src=c&&c.url;}
+  else if(key.startsWith('v:')&&!DEMO){src=await DB.voiceUrl(key.slice(2));}
+  if(!src){toast('목소리를 불러오지 못했어요. 인터넷을 확인해 주세요');return;}
+  const a=new Audio(src);VP.audio=a;VP.key=key;VP.sec=sec||0;
+  a.onended=()=>{vpDraw();};a.ontimeupdate=()=>{vpDraw();}; /* 화면이 뒤에 있어 그리기 틀이 멈춰도 시간이 흐르면 채움이 따라와요 */a.onerror=()=>{if(VP.audio===a){vpStop();toast('이 폰에서는 이 목소리를 재생할 수 없어요');}};
+  a.play().then(vpPaint).catch(()=>{if(VP.audio===a){vpStop();toast('이 폰에서는 이 목소리를 재생할 수 없어요');}});}
+/* 녹음을 올린 뒤 done({path,sec}) */
+function upClip(id,kind,done){const c=CLIPS[id];if(!c){done(null);return;}S._busy='목소리를 올리고 있어요';render();
+  DB.uploadVoice(kind,c.blob).then(path=>{S._busy=null;if(!path){toast('목소리를 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();return;}
+    const sec=c.sec;clipDrop(id);done({path,sec});render();});}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
-const voiceBtn=(id,label='말로 답하기')=>`<button class="ob-voice ${S.listening===id?'on':''}" data-act="voice" data-v="${id}" aria-pressed="${S.listening===id}">${ICON.mic}${S.listening===id?'듣고 있어요 · 다 말하면 눌러 주세요':label}</button>`;
+const voiceBtn=(id,label='말로 답하기')=>(!DEMO&&REC_IDS.includes(id))?vRecBox(id,label):voiceBtnSTT(id,label);
+const voiceBtnSTT=(id,label='말로 답하기')=>`<button class="ob-voice ${S.listening===id?'on':''}" data-act="voice" data-v="${id}" aria-pressed="${S.listening===id}">${ICON.mic}${S.listening===id?'듣고 있어요 · 다 말하면 눌러 주세요':label}</button>`;
 const FREE_TEXT=['cheerText','mindNoteIn']; /* 이름이 아니라 문장을 받아 적는 칸 */
 /* "김순자입니다", "순자라고 해요" → "김순자" */
 const cleanName=t=>String(t).replace(/[.,!?~·]/g,' ').trim().split(/\s+/).join('')
@@ -2064,7 +2160,7 @@ function vMindPop(){
       <textarea class="ed cheer-ta" id="mindNoteIn" rows="3" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(r&&r.note)||'')}</textarea>
       ${voiceBtn('mindNoteIn','말로 남기기')}
       <div class="macts"><button class="btn line" data-act="mind-pop-close">닫기</button><button class="btn primary" data-act="mind-note-save">남기기</button></div></div>`;
-  const done=`<div class="mp-b">${r&&r.note?`<div class="kquote">“${esc(r.note)}”<small>오늘 남긴 한 마디</small></div>`:''}<div class="macts"><button class="btn line" data-act="mind-note">한 마디 고치기</button><button class="btn primary" data-act="mind-pop-close">확인</button></div></div>`;
+  const done=`<div class="mp-b">${r&&r.note?`<div class="kquote">“${esc(r.note)}”<small>오늘 남긴 한 마디</small></div>`:''}${r&&r.vpath?vPlayer('v:'+r.vpath,r.vsec):''}<div class="macts"><button class="btn line" data-act="mind-note">한 마디 고치기</button><button class="btn primary" data-act="mind-pop-close">확인</button></div></div>`;
   return `<div class="mp-scrim ${S._mindPopNew?'in':''}" data-act="mind-pop-close"></div><div class="mpop ${S._mindPopNew?'in':''}" tabindex="-1" role="dialog" aria-modal="true" aria-label="오늘 마음 날씨를 남겼어요">${top}${st==='note'?note:st==='done'?done:ask}</div>`;}
 function vMind(){
   const rec=todayMind(),ed=!rec||rec.v==null||S.mindEdit,v=ed?(S.mindDraft??.5):rec.v;
@@ -2077,7 +2173,7 @@ function vMind(){
       <textarea class="ed cheer-ta" id="mindNoteIn" rows="3" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(rec&&rec.note)||'')}</textarea>
       ${voiceBtn('mindNoteIn','말로 남기기')}
       <div style="display:flex;gap:8px"><button class="btn line" data-act="mind-note-close">취소</button><button class="btn primary" data-act="mind-note-save">남기기</button></div></div>`
-    :rec&&rec.note?`<button class="glass msay" data-act="mind-note"><i>${ICON.mic}</i><span><span class="p">“${esc(rec.note)}”</span><small>오늘 한 마디 · ${S.mindShare?'가족도 볼 수 있어요':'나만 보기'}</small></span></button>`:'';
+    :(rec&&rec.vpath?`<div class="glass mvoice">${vPlayer('v:'+rec.vpath,rec.vsec)}<small>오늘 한 마디 · ${S.mindShare?'가족도 들을 수 있어요':'나만 듣기'}</small></div>`:'')+(rec&&rec.note?`<button class="glass msay" data-act="mind-note"><i>${ICON.mic}</i><span><span class="p">“${esc(rec.note)}”</span><small>오늘 한 마디 · ${S.mindShare?'가족도 볼 수 있어요':'나만 보기'}</small></span></button>`:'');
   const tm=rec&&rec.at?`${new Date(rec.at).getHours()<12?'오전':'오후'} ${new Date(rec.at).getHours()%12||12}:${String(new Date(rec.at).getMinutes()).padStart(2,'0')}`:'';
   const rv=elig()!=='yes'?{k:'가족휴가제',v:'등급 필요',b:'알아보기'}:q?{k:`${esc(q.dateLabel)} 쉬는 날`,v:qn>=4?'확정':`${qn}/4`,b:'보기'}:{k:'가족휴가제 · 남은 날',v:`${12-S.restUsed}일`,b:'신청'};
   return `${wxScene(v)}
@@ -2501,7 +2597,7 @@ function vFamily(){
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>받은 안부</h2>${S.cheers.length?`<span class="small">${S.cheers.length}개</span>`:''}</div>
       ${S.cheers.slice(0,S.cheersAll?99:2).map(c=>`<div class="cheer ${S.freshCheer&&S.freshCheer.id===c.id?'fresh':''}">${av(c.name)}<div class="body">
         <div class="hd"><b>${esc(FAM[c.name]?.rel||'')} ${esc(c.name)}</b><span>${whenOf(c)}</span></div>
-        ${c.voice?`<button class="play ${S.playing===c.id?'on':''}" data-act="play" data-v="${c.id}">${ICON.play}<span>목소리 ${c.voice}초</span><span class="pbar"><i></i></span></button>`:`<p>${esc(c.text)}</p>`}
+        ${c.voice?`<button class="play ${S.playing===c.id?'on':''}" data-act="play" data-v="${c.id}">${ICON.play}<span>목소리 ${c.voice}초</span><span class="pbar"><i></i></span></button>`:`${c.vpath?vPlayer('v:'+c.vpath,c.vsec):''}${c.text?`<p>${esc(c.text)}</p>`:''}`}
       </div></div>`).join('')||'<div class="empty-note">가족이 남긴 안부가 여기에 모여요.</div>'}
       ${S.cheers.length>2?`<button class="more-btn" data-act="cheers-all">${S.cheersAll?'접기 ⌃':`안부 모두 보기 (${S.cheers.length}) ⌄`}</button>`:''}
     </div>
@@ -2573,10 +2669,10 @@ function vDiary(){
         <div class="bk-today"><div class="bk-date"><b>${dayLabel(today)}</b><span>오늘</span></div>
         ${edit?`<textarea class="bk-ta" id="diaryIn" rows="5" placeholder="오늘 있었던 일을 적어 주세요.\n예: 밤에 잠을 잘 못 주무셨어요.\n예: 병원에서 약을 바꾸자고 하셨어요.">${esc(S.diaryDraft!=null?S.diaryDraft:(mine&&mine.text)||'')}</textarea>
           <div class="bk-acts">${voiceBtn('diaryIn','말로 쓰기')}<span style="flex:1"></span>${mine?'<button class="btn line" data-act="diary-cancel">취소</button>':''}<button class="btn primary" data-act="diary-save">남기기</button></div>`
-          :`<p class="bk-text">${esc(mine.text)}</p><div class="bk-meta"><span>${byLabel(me)} · 가족 모두가 같이 봐요</span><button class="bk-edit" data-act="diary-edit">고치기</button></div>`}
+          :`${mine.text?`<p class="bk-text">${esc(mine.text)}</p>`:''}${mine.vpath?vPlayer('v:'+mine.vpath,mine.vsec):''}<div class="bk-meta"><span>${byLabel(me)} · 가족 모두가 같이 봐요</span><button class="bk-edit" data-act="diary-edit">고치기</button></div>`}
         </div>
         <div class="bk-sep"><span>지난 기록</span></div>
-        ${groups.length?groups.map(g=>`<div class="bk-day"><div class="bk-date sm"><b>${dayLabel(g.d)}</b>${rel(g.d)?`<span>${rel(g.d)}</span>`:''}</div>${g.items.map(x=>`<div class="bk-entry"><div class="be-hd">${av(x.by,'xs')}<b>${x.by===me?'나':esc(x.by)}</b><span class="tm">${new Date(x.at).getHours()<12?'오전':'오후'} ${new Date(x.at).getHours()%12||12}:${String(new Date(x.at).getMinutes()).padStart(2,'0')}</span></div><p>${esc(x.text)}</p></div>`).join('')}</div>`).join('')
+        ${groups.length?groups.map(g=>`<div class="bk-day"><div class="bk-date sm"><b>${dayLabel(g.d)}</b>${rel(g.d)?`<span>${rel(g.d)}</span>`:''}</div>${g.items.map(x=>`<div class="bk-entry"><div class="be-hd">${av(x.by,'xs')}<b>${x.by===me?'나':esc(x.by)}</b><span class="tm">${new Date(x.at).getHours()<12?'오전':'오후'} ${new Date(x.at).getHours()%12||12}:${String(new Date(x.at).getMinutes()).padStart(2,'0')}</span></div>${x.text?`<p>${esc(x.text)}</p>`:''}${x.vpath?vPlayer('v:'+x.vpath,x.vsec):''}</div>`).join('')}</div>`).join('')
           :'<div class="bk-empty">아직 지난 기록이 없어요.<br>하루 한 줄이면 충분해요.</div>'}
       </div>
     </div>
@@ -2652,7 +2748,7 @@ function vKidMind(){
   const r=S.mindShare?momMind():null,v=r?r.v:.58,wk=mindWeek(),low=lowDays(),rq=S.restReq,rn=rq?rq.steps.filter(Boolean).length:0;
   const tel=digits(S.mePhone),call=DEMO?`<button class="btn line" data-act="sos-call" data-v="carer-call">${PH_IC}전화</button>`:tel?`<a class="btn line" href="tel:${tel}">${PH_IC}전화</a>`:'';
   const days=`<div class="mdays">${wk.map(x=>`<div class="mday ${x.n===0?'today':''}">${x.v==null?'<span class="no"></span>':miniSky(x.v,'kw'+x.n)}<span>${x.w}</span></div>`).join('')}</div>`;
-  const notes=S.minds.filter(m=>m.note&&m.d>=isoDay(-6)).sort((a,b)=>b.d<a.d?-1:1).slice(0,4);
+  const notes=S.minds.filter(m=>(m.note||m.vpath)&&m.d>=isoDay(-6)).sort((a,b)=>b.d<a.d?-1:1).slice(0,4);
   const q=notes[0];
   return `<div class="scroll kid km3">
     ${kidTop()}
@@ -2660,13 +2756,13 @@ function vKidMind(){
     <div class="white bars3"><div class="bh"><b>엄마 마음 날씨</b><span>${S.mindShare?(low?`흐린 날 <b class="num">${low}</b>일`:'맑은 한 주'):'엄마가 공유하지 않았어요'}</span></div>
       <div class="pills3">${wk.map(x=>{const lv=x.v==null?0:Math.max(.14,x.v);const L=x.v==null?0:Math.min(4,Math.floor(x.v*5));return `<div><span class="pt"><i style="height:${lv*100}%;background:${['#2D5390','#5D7183','#95B0A6','#7FB6C9','#F2B43C'][L]}"></i></span><em class="${x.n===0?'on':''}">${x.n===0?'오늘':x.w}</em></div>`;}).join('')}</div>
       ${low>=3?`<div class="khint">흐린 날이 많았어요. 엄마에게 쉬는 날을 권해 보세요.</div>`:''}</div>
-    ${q?`<div class="white kq3"><span class="qi"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><p>“${esc(q.note)}”</p><small>엄마가 남긴 한 마디 · ${q.d===isoDay(0)?'오늘':q.d===isoDay(-1)?'어제':q.d===isoDay(-2)?'그제':mdOf(q.d)}</small></span></div>`:''}
+    ${q?`<div class="white kq3"><span class="qi"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">${q.note?`<p>“${esc(q.note)}”</p>`:''}${q.vpath?vPlayer('v:'+q.vpath,q.vsec):''}<small>엄마가 남긴 한 마디 · ${q.d===isoDay(0)?'오늘':q.d===isoDay(-1)?'어제':q.d===isoDay(-2)?'그제':mdOf(q.d)}</small></span></div>`:''}
     ${rq?`<button class="white mrest" data-act="child-rest"><span class="ric">${ICON.moon}</span><span><span class="k">엄마 쉬는 날 · ${esc(rq.dateLabel)}</span><span class="v">${rn>=4?'<b>확정됐어요</b>':`신청 중 <b>${rn}/4</b>`}</span></span><span class="mpill">${rn>=4?'보기':'이어서 돕기'}</span></button>`
       :`<button class="white mrest" data-act="child-rest"><span class="ric">${ICON.moon}</span><span><span class="k">엄마 쉬는 날</span><span class="v">올해 <b>${12-S.restUsed}일</b> 남았어요</span></span><span class="mpill">신청 돕기</span></button>`}
     ${S.compose==='text'?`<div class="white" style="gap:10px"><b style="font-size:17px">엄마에게 안부</b>
       <textarea class="ed cheer-ta" id="cheerText" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
       ${voiceBtn('cheerText','말로 남기기')}
-      <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn kakao-btn" style="font-size:16px" data-act="cheer-kakao-send">${ICON.kakao}카톡으로 보내기</button></div></div>`
+      <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn kakao-btn" style="font-size:16px" data-act="cheer-kakao-send">${!DEMO&&CLIPS.cheerText?'보내기':ICON.kakao+'카톡으로 보내기'}</button></div></div>`
     :`<div class="kacts">${call}<button class="btn sunbtn" data-act="compose" data-v="text">${ICON.kakao}안부 보내기</button></div>`}
   </div>`;}
 function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
@@ -2913,6 +3009,7 @@ function render(){
   html=html.split('\u0001').join(''); /* esc()가 넣은 보호 표시 지우기 */
   const shOld=app.querySelector('.sheet.cal'),shKeep=shOld?shOld.scrollTop:0;
   const mn=document.getElementById('mindNoteIn');if(mn&&(S.mindNote||S.mindPop==='note'))S.mindNoteDraft=mn.value;const dyi=document.getElementById('diaryIn');if(dyi&&S.diaryOpen)S.diaryDraft=dyi.value;
+  app.classList.toggle('reclive',!!S.recId);
   app.classList.toggle('bigtext',S.screen==='child'?!!S.kidBig:!!S.big&&S.screen!=='onboard');
   app.innerHTML=html;app.classList.toggle('t-wx',!!app.querySelector('.wx-scene'));app.classList.toggle('t-flat',!!app.querySelector('.wxs'));app.classList.toggle('t-card',!!app.querySelector('.card3'));if(!app.querySelector('.wx-scene'))app.classList.remove('wx-dk');else{const wv=(()=>{const r=todayMind(),ed=!r||r.v==null||S.mindEdit;return ed?(S.mindDraft??.5):r.v;})();app.classList.toggle('wx-dk',wv<.32);}
   if(S.sheet==='cal'&&!S._calNew){const sh=app.querySelector('.sheet.cal');if(sh)sh.scrollTop=shKeep;}S._calNew=false;
@@ -2966,6 +3063,7 @@ if(e.target.id==='draftInput'){S.draft=e.target.value;document.querySelectorAll(
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el)return;
   const a=el.dataset.act, v=el.dataset.v;
+  if(S.recId&&!['rec-stop','rec-start','vp-play','rec-del'].includes(a))recStop(true); /* 녹음 중 다른 곳을 누르면 녹음은 버려요 (2026-11-17) */
   switch(a){
     case 'tab':S.mindPop=null;S.restPop=false;if(v==='rest'&&todayMind()&&todayMind().v!=null)setTimeout(()=>{if(maybeRestPop())render();},900);S.diaryOpen=false;S.savePop=null;if(S.tab!==v)S._tabChanged=true;S.tab=v;S.screen=null;S.from=null;S.restOpen=false;S.mindEdit=false;S.mindNote=false;if(v==='family'){S._readNow=S.unread;S.unread=0;S._toast=null;
         if(!DEMO&&S.role==='carer'&&S.cheers.some(c=>!c.read)){S.cheers.forEach(c=>c.read=true);DB.markCheersRead();}}break;
@@ -3095,10 +3193,11 @@ document.addEventListener('click',e=>{
     case 'diary-close':{const el=document.querySelector('.book');if(el&&!el.classList.contains('out')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const ta=document.getElementById('diaryIn');if(ta)S.diaryDraft=ta.value;el.classList.add('out');document.querySelector('.dy-scrim')?.classList.add('out');setTimeout(()=>{S.diaryOpen=false;S._keep=true;render();},380);return;}S.diaryOpen=false;S._keep=true;break;}
     case 'diary-edit':S.diaryEdit=true;S.diaryDraft=null;S._keep=true;break;
     case 'diary-cancel':S.diaryEdit=false;S.diaryDraft=null;S._keep=true;break;
-    case 'diary-save':{const ta=document.getElementById('diaryIn'),t=(ta?ta.value:'').trim();if(!t){toast('한 줄만 적어도 돼요');S._keep=true;break;}
-      const me=whoAmI(),old=diaryToday();if(old){old.text=t;old.at=Date.now();}else S.diary.push({d:isoDay(0),by:me,text:t,at:Date.now(),mine:true});
-      if(!DEMO){const rec=diaryToday();DB.saveDiary(rec).then(r=>{if(r){rec.id=r.id;}else{toast('일지를 서버에 저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});} /* 간병일지 → care_notes(0025) */
-      S.diaryEdit=false;S.diaryDraft=null;S._keep=true;S._diarySaved=true;toast(noFam()?'오늘 일지를 남겼어요':'오늘 일지를 남겼어요');break;}
+    case 'diary-save':{const ta=document.getElementById('diaryIn'),t=(ta?ta.value:'').trim(),clip=!DEMO&&CLIPS.diaryIn,o0=diaryToday();if(!t&&!clip&&!(o0&&o0.vpath)){toast('한 줄만 적어도 돼요');S._keep=true;break;}
+      const fin=voice=>{const me=whoAmI(),old=diaryToday(),prev=old&&old.vpath;if(old){old.text=t;old.at=Date.now();if(voice){old.vpath=voice.path;old.vsec=voice.sec;}}else S.diary.push({d:isoDay(0),by:me,text:t,at:Date.now(),mine:true,vpath:voice?voice.path:null,vsec:voice?voice.sec:0});
+      if(!DEMO){const rec=diaryToday();DB.saveDiary(rec).then(r=>{if(r){rec.id=r.id;if(voice&&prev&&prev!==voice.path)DB.removeVoice(prev);}else{toast('일지를 서버에 저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});} /* 간병일지 → care_notes(0025), 목소리 0034 */
+      S.diaryEdit=false;S.diaryDraft=null;S._keep=true;S._diarySaved=true;toast('오늘 일지를 남겼어요');};
+      if(clip){upClip('diaryIn','note',fin);return;}fin(null);break;}
     case 'ktab':S.ktab=v;S.kidEdit=false;if(S._prevK!==v)S._tabChanged=true;S._prevK=v;S.adding=false;S.compose=false;S.slotAdding=false;S.diaryOpen=false;S.savePop=null;break;
     case 'kid-edit':S.kidEdit=!S.kidEdit;S.doneOpen=S.kidEdit||S.doneOpen;S._keep=true;break;
     case 'kid-take':{const t=S.tasks[v];if(t&&t.ask==='open'){t.ask=S.viewer;t.justTaken=true;const sl=S.slots.find(x=>x.taskIdx===+v);if(sl){sl.who=S.viewer;sl.mine=true;}toast(`‘${t.l}’ 맡았어요`);
@@ -3168,16 +3267,17 @@ document.addEventListener('click',e=>{
     case 'close-child':S.screen=null;S.tab='home';S.diaryOpen=false;S.savePop=null;break;
     case 'compose':S.compose=v;S.cheerDraft='';S._keep=true;break;
     case 'compose-close':stopVoice();S.compose=false;S._keep=true;break;
-    case 'cheer-text-send':{const t=(document.getElementById('cheerText')?.value||'').trim();if(!t){toast('보낼 말을 적어 주세요');S._keep=true;break;}S._keep=true;
-      /* 실사용: 서버(cheers)에 남기고 응답을 받은 뒤에만 '보냈어요'. 엄마 폰에는 실시간·푸시로 간다 */
-      if(!DEMO){stopVoice();busy(`${S.me} 님에게 안부를 보내는 중이에요`,async()=>{const ok=await DB.sendCheer(t);if(ok){S.compose=false;S.cheerDraft='';toast(`안부를 보냈어요. ${S.me} 님 앱 가족 탭에 떠요`);}else toast('안부를 보내지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();});return;}
+    case 'cheer-text-send':{const t=(document.getElementById('cheerText')?.value||'').trim(),clip=!DEMO&&CLIPS.cheerText;if(!t&&!clip){toast('보낼 말을 적어 주세요');S._keep=true;break;}S._keep=true;
+      /* 실사용: 서버(cheers)에 남기고 응답을 받은 뒤에만 '보냈어요'. 엄마 폰에는 실시간·푸시로 간다. 목소리 안부 0034 */
+      if(!DEMO){stopVoice();const go=voice=>busy(`${S.me} 님에게 안부를 보내는 중이에요`,async()=>{const ok=await DB.sendCheer(t,voice);if(ok){S.compose=false;S.cheerDraft='';toast(`안부를 보냈어요. ${S.me} 님 앱 가족 탭에 떠요`);}else toast('안부를 보내지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();});if(clip){upClip('cheerText','cheer',go);return;}go(null);return;}
       busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,t);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;}
     case 'cheer-send':S._keep=true;
       if(!DEMO){busy('엄마에게 안부를 보내는 중이에요',async()=>{const ok=await DB.sendCheer(v);if(ok){S.compose=false;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');}else toast('안부를 보내지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();});return;}
       busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,v);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;
     case 'done-toggle':S.doneOpen=!S.doneOpen;S._foldAnim=S.doneOpen;S._keep=true;break;
     case 'team-toggle':S.teamOpen=!S.teamOpen;S._keep=true;break;
-    case 'cheer-kakao-send':{const t=(document.getElementById('cheerText')?.value||'').trim();if(!t){toast('보낼 말을 적어 주세요');S._keep=true;break;}
+    case 'cheer-kakao-send':{if(!DEMO&&CLIPS.cheerText){backFire('cheer-text-send');return;} /* 목소리 안부는 카톡으로 못 보내서 앱으로만 */
+      const t=(document.getElementById('cheerText')?.value||'').trim();if(!t){toast('보낼 말을 적어 주세요');S._keep=true;break;}
       /* 카톡으로 보내고(공유창), 앱에도 남겨 엄마 가족 탭 '받은 안부'에 떠요. TODO(Supabase): 안부를 가족방에 저장 */
       if(!DEMO){shareOr('곁에',t,'');S._keep=true;DB.sendCheer(t).then(ok=>{if(ok){S.compose=false;S.cheerDraft='';toast('안부를 보냈어요. 엄마 앱 가족 탭에도 남아요');}else toast('안부를 저장하지 못했어요. 인터넷을 확인해 주세요');render();});break;}
       receiveCheer(S.viewer,t);S.compose=false;S._keep=true;toast(DEMO?'(시연) 카톡으로 보내고, 엄마 앱에도 남겼어요':'안부를 보냈어요. 엄마 앱 가족 탭에도 남아요');break;}
@@ -3263,14 +3363,17 @@ document.addEventListener('click',e=>{
     case 'me-photo':S._keep=true;toast('프로필 사진은 곧 바꿀 수 있어요');break;
     case 'week-open':S.sheet='week';S._keep=true;break;
     case 'mind-note-voice':if(S.mindPop)S.mindPop='note';else S.mindNote=true;S.mindNoteDraft=null;S._keep=true;
+      if(!DEMO){setTimeout(()=>recStart('mindNoteIn'),150);break;} /* 실사용: 목소리 녹음 (2026-11-17) */
       setTimeout(()=>{if(!SR){const el=document.getElementById('mindNoteIn');if(el)el.focus();toast('말로 적기가 안 돼요. 글로 적어 주세요');return;}try{startVoice('mindNoteIn');}catch(_){}},120);break;
     case 'mind-ask-off':S.mindAskOff=isoDay(0);S._keep=true;break;
     case 'mind-note':if(S.mindPop){S.mindPop='note';S.mindNoteDraft=null;S._keep=true;break;}S.mindNote=true;S.mindNoteDraft=null;S._keep=true;break;
     case 'mind-note-close':S.mindNote=false;S.mindNoteDraft=null;S._keep=true;break;
-    case 'mind-note-save':{const t=((document.getElementById('mindNoteIn')||{}).value||'').trim();const r=todayMind();
-      if(r)r.note=t;else if(t)S.minds.push({d:isoDay(0),v:null,at:Date.now(),note:t});
-      if(!DEMO&&todayMind())DB.saveMind(todayMind(),S.mindShare).then(ok=>{if(!ok)toast('한 마디를 저장하지 못했어요. 인터넷을 확인해 주세요');}); /* share=true 면 트리거가 가족에게 푸시 */
-      const wasPop=!!S.mindPop;S.mindPop=null;S.mindNote=false;S.mindNoteDraft=null;S._keep=true;if(wasPop)setTimeout(()=>{if(maybeRestPop())render();},1400);toast(t?(S.mindShare&&!noFam()?'한 마디를 남겼어요':'오늘 한 마디를 남겼어요'):wasPop?'오늘 마음 날씨를 남겼어요':'한 마디를 지웠어요');break;}
+    case 'mind-note-save':{const t=((document.getElementById('mindNoteIn')||{}).value||'').trim(),clip=!DEMO&&CLIPS.mindNoteIn;
+      const fin=voice=>{const r=todayMind(),prev=r&&r.vpath;
+      if(r){r.note=t;if(voice){r.vpath=voice.path;r.vsec=voice.sec;}}else if(t||voice)S.minds.push({d:isoDay(0),v:null,at:Date.now(),note:t,vpath:voice?voice.path:null,vsec:voice?voice.sec:0});
+      if(!DEMO&&todayMind())DB.saveMind(todayMind(),S.mindShare).then(ok=>{if(!ok)toast('한 마디를 저장하지 못했어요. 인터넷을 확인해 주세요');else if(voice&&prev&&prev!==voice.path)DB.removeVoice(prev);}); /* share=true 면 트리거가 가족에게 푸시. 목소리 0034 */
+      const said=t||voice||(todayMind()||{}).vpath;const wasPop=!!S.mindPop;S.mindPop=null;S.mindNote=false;S.mindNoteDraft=null;S._keep=true;if(wasPop)setTimeout(()=>{if(maybeRestPop())render();},1400);toast(said?(S.mindShare&&!noFam()?'한 마디를 남겼어요':'오늘 한 마디를 남겼어요'):wasPop?'오늘 마음 날씨를 남겼어요':'한 마디를 지웠어요');};
+      if(clip){upClip('mindNoteIn','mind',fin);return;}fin(null);break;}
     case 'mind-tell':S._keep=true;if(noFam()){toast('가족을 초대하면 전할 수 있어요');break;}
       /* 실사용: 서버 함수 mind_tell → 가족 전원 푸시(하루 한 번). 받았다고 답한 뒤에만 '전했어요' */
       if(!DEMO){DB.mindTell().then(ok=>{toast(ok?`${famList()}에게 요즘 힘들다고 전했어요`:'전하지 못했어요. 인터넷을 확인해 주세요');render();});break;}
@@ -3304,6 +3407,10 @@ document.addEventListener('click',e=>{
       S.ob=st===2?4:Math.min(6,S.ob+1);break;}
     case 'ob-cons':S.consent[v]=!S.consent[v];S._keep=true;break;
     case 'voice':startVoice(v);return;
+    case 'rec-start':recStart(v);return;
+    case 'rec-stop':recStop();return;
+    case 'rec-del':clipDrop(v);S._keep=true;break;
+    case 'vp-play':vpToggle(v,+(el.dataset.sec||0));return;
     case 'relink-open':stopVoice();S.screen='relink';S.rlInput='';break;
     case 'relink-back':S.screen='onboard';S.ob=0;break;
     case 'relink-make':if(!DEMO){S._keep=true;S._busy='숫자를 만들고 있어요';render();

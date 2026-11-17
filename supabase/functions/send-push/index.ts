@@ -90,8 +90,10 @@ function message(event: string, members: Member[], record: Record<string, unknow
     case "tasks.alarm":  // 약·할 일 알림(cron). 문구는 앱 안 알림 창과 같은 말투
       return { title: /약/.test(String(record.label)) ? "약 드실 시간이에요" : "할 일 시간이에요", body: `“${record.label}” · ${record.alarm_at}`, url: "/", tag: `alarm:${record.id}` };
     case "cheers.insert": {  // 안부: 가족 이름 + 글 앞부분 (길면 자른다)
-      const t = String(record.body ?? ""); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
-      return { title: `${by(record.from_member)} 안부`, body: `“${short}”`, url: "/", tag: `cheer:${record.id}` };
+      const t = String(record.body ?? "").trim(); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
+      const vs = Number(record.voice_sec || 0), vlen = vs ? `${Math.floor(vs / 60)}:${String(vs % 60).padStart(2, "0")}` : "";   // 목소리 안부(0034, ADR-020)
+      const body = vs ? (short ? `목소리 안부 (${vlen}) · “${short}”` : `목소리 안부를 보냈어요 (${vlen})`) : `“${short}”`;
+      return { title: `${by(record.from_member)} 안부`, body, url: "/", tag: `cheer:${record.id}` };
     }
     case "rest.step": {  // 쉼 신청 4단계. 문구는 앱 화면(STEPS·KIND_SHORT)과 같은 말
       const STEPS = ["기관 찾기", "기관에 전화해 날짜 확인", "이용 계약", "쉬는 날 확정"];
@@ -116,7 +118,8 @@ function message(event: string, members: Member[], record: Record<string, unknow
     case "minds.insert": {  // 마음 날씨: 제목에 날씨 말, 본문에 한 마디 앞부분 (문구는 앱 쉼 화면 SKY_WORD 와 같다)
       const v = Number(record.v ?? 0.5); const word = ["비가 와요", "많이 흐려요", "조금 흐려요", "맑아요", "활짝 맑아요"][Math.min(4, Math.floor(v * 5))];
       const t = String(record.note ?? ""); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
-      return { title: `${carer} 오늘 마음 날씨 · ${word}`, body: short ? `“${short}”` : "오늘 마음 날씨를 남겼어요.", url: "/", tag: `mind:${record.day}` };
+      const vs = Number(record.voice_sec || 0);   // 목소리 한 마디(0034, ADR-020)
+      return { title: `${carer} 오늘 마음 날씨 · ${word}`, body: short ? `“${short}”` : vs ? `목소리로 한 마디를 남겼어요 (${Math.floor(vs / 60)}:${String(vs % 60).padStart(2, "0")})` : "오늘 마음 날씨를 남겼어요.", url: "/", tag: `mind:${record.day}` };
     }
     case "mind.tell":
       return { title: `${carer} 소식`, body: "요즘 마음이 힘들다고 하셨어요. 안부 전화나 한 마디를 남겨 주세요.", url: "/", tag: `mindtell:${record.day}` };

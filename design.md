@@ -12,7 +12,8 @@
 | 백엔드 | Supabase: Auth(익명), Postgres+RLS, Realtime, Edge Functions, pg_cron+pg_net, 서울 리전 | 무료 범위, 서버 코드 최소 |
 | 푸시 | Web Push (VAPID) + `web-push` 라이브러리 (Edge Function) | 앱 꺼져도 알림 |
 | 브라우저 API | SpeechRecognition(말로 남기기), Web Share(초대), Notification, `tel:` | 프로토타입이 이미 사용 |
-| 제외 | SMS(솔라피), 카카오 로그인, Storage(녹음) | 2차 이후 |
+| 제외 | SMS(솔라피), 카카오 로그인 | 2차 이후 |
+| 저장소 | Supabase Storage 비공개 버킷 `voices`(목소리 녹음만, 1분·90일, 2026-11-17 ADR-020) | MediaRecorder 로 녹음(안드로이드 webm/opus, 아이폰 mp4/aac) |
 
 기본 플랫폼: 안드로이드(크롬·삼성 인터넷). 아이폰(사파리 16.4+)은 홈 화면 설치 후에만 푸시·로그인 유지.
 
@@ -53,8 +54,8 @@
 | `care_card` | meds jsonb, routine, when_anxious, likes, avoid, contacts jsonb, updated_by, updated_at | card | room당 1행. 모양(2-4): meds = `{items:[[약,시간]], note:'보관 위치'}`, routine = `[[시간,할 일]]` JSON 문자열, contacts = `[[이름,번호]]` |
 | `care_card_links` | code, expires_at, created_by | cardShare | 읽기 전용 공유. RLS 예외 |
 | `calendar_feeds` | code(24자), created_by, revoked_at, last_fetched_at, fetch_count | S.calFeed | 캘린더 구독 주소(밀어내기, 2026-11-06). 가족방당 유효 1개. 코드 테이블 취급(정책 없음, Edge만) |
-| `care_notes` | member_id, body(≤500), created_at | S.notes(id, who, text, at, mine) | 특이사항(0024, 2026-11-14). 가족방 전원 select, can_edit insert, 본인 delete. 최근 60건 읽음. realtime 채널 포함, 푸시 없음 |
-| `cheers` | body, from_member, read_at | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
+| `care_notes` | member_id, body(≤500, 목소리만 있으면 비어도 됨), created_at, **voice_path, voice_sec**(0034) | S.notes(id, who, text, at, mine) | 특이사항(0024, 2026-11-14). 가족방 전원 select, can_edit insert, 본인 delete. 최근 60건 읽음. realtime 채널 포함, 푸시 없음 |
+| `cheers` | body(목소리만 있으면 비어도 됨), from_member, read_at, **voice_path, voice_sec**(0034) | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
 | `rest_requests` | date, kind, steps_done jsonb (4단계·완료자), org_memo, assignee | rest, restReq | |
 | `push_subscriptions` | member_id, endpoint, p256dh, auth, user_agent, dead_at | (새로) | endpoint 유니크(기기당 1행). 폰이 방에서 빠질 때(처음부터 다시 시작·가족방 옮기기) 그 구성원의 행을 지운다 — 남기면 같은 폰이 다음 방에서 저장할 때 endpoint 충돌이 옛 방 행 수정이 되어 RLS에 막힌다(2026-11-10). 다음 방에서 앱을 열면 Push.sync가 다시 저장. 2026-11-10: 앱이 앞으로 올 때(visibilitychange·pageshow)마다 Push.resync — 5분에 한 번, 직전 실패면 바로. 가족 화면 '알림' 줄의 끄기는 폰 구독 해제 + 이 구성원 행 삭제(`removePushSubscriptions`), 켜기는 Push.enable. 직접 끈 폰(`S.pushOff`, 폰 저장)은 묻지도 되살리지도 않는다 |
 | `members.last_seen_at` | (있던 칸) | 2026-11-10 | 앱이 서버와 연결될 때마다(DB.start) 자기 행에 now()를 쓴다(members_update_self). 운영자가 "이 폰이 언제 앱을 열었나"를 봐서 알림·흔적 문제를 가린다 |
@@ -188,6 +189,7 @@ R2(2026-11-14) 뒤 역할은 primary·admin 둘이라 위 표의 family+helper �
 
 cron SQL의 날짜 비교는 전부 `(now() at time zone 'Asia/Seoul')::date` / `::time` 기준. 저장된 `date`·`alarm_at`은 KST 벽시계 값.
 | 정리 (90일 지난 로그, dead 구독, 만료 코드) | 매일 04:00 | `0 19 * * *` | 파일럿 중 |
+| 목소리 정리 `voice_cleanup()` → Edge `voice-cleanup`: 90일 지난 녹음 파일을 Storage API 로 지우고 voice_path 비움(글·행은 남김) | 매일 04:20 | `20 19 * * *` | 2026-11-17 |
 
 ### 클라이언트 ↔ DB (supabase-js)
 - 읽기: 로그인 직후 room 전체 스냅샷 1회 → `S`에 채움(서버 행 → 프로토타입 배열, 인덱스는 화면 전용) → realtime 구독은 **테이블당 채널 1개**(`room:{room_id}:{table}`). 한 채널에 바인딩을 여러 개 묶으면 이벤트가 오지 않는다. 구독 전 `sb.realtime.setAuth(세션 토큰)` 필수. 변경 이벤트는 300ms 디바운스 후 스냅샷 재로드. 모든 앱 테이블은 `replica identity full`(0006) — 없으면 UPDATE/DELETE가 RLS·필터를 통과 못 한다.
