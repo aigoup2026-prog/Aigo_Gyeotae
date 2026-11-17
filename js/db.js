@@ -18,13 +18,22 @@ window.DB = (() => {
   /* 내 계정 id. "처음부터 다시 시작"으로 로그아웃한 뒤에는 처음 로그인 결과(sbReady)가 낡은 값이라,
      지금 세션을 다시 확인하고 없으면 익명으로 새로 로그인한다 (2026-11-06: 로그아웃 뒤 가족방 만들기가 RLS로 실패하던 버그) */
   let signedOut = false;   // detachThisPhone 이 로그아웃했을 때만 true → 그때만 새 익명 로그인 (일시적 세션 누락으로 계정이 바뀌지 않게)
+  /* 2026-11-17: 폰에서 로그인·서버 요청이 응답 없이 멈추면 '숫자를 확인하고 있어요'가 끝없이 돌았다(안드로이드 태블릿 홈 화면 앱).
+     로그인과 Edge 함수 기다림에 시간 제한을 둔다 — 넘으면 오류로 돌려주고 화면이 안내 문구를 띄운다 */
+  const LIMIT_MS = 15000;
+  const SLOW = '서버 응답이 늦어요. 앱을 닫았다 다시 열고 한 번 더 눌러 주세요';
+  const timed = (p, ms = LIMIT_MS) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+  /* Edge 함수 부르기 — 시간 제한 + 예외도 { error } 로 돌려줘요 (fnError 가 message 를 읽어요) */
+  const invoke = (fn, body) => timed(sb().functions.invoke(fn, { body }))
+    .catch(e => ({ data: null, error: { message: e?.message === 'timeout' ? SLOW : (e?.message || '알 수 없는 오류') } }));
+
   async function uid() {
-    const r = await window.sbReady;
     try {
-      const { data: { session } } = await sb().auth.getSession();
+      const r = await timed(window.sbReady);
+      const { data: { session } } = await timed(sb().auth.getSession());
       if (session) return session.user.id;
       if (!signedOut && r?.user?.id) return r.user.id;
-      const { data, error } = await sb().auth.signInAnonymously();
+      const { data, error } = await timed(sb().auth.signInAnonymously());
       signedOut = false;
       if (error) { warn('anon sign-in', error); return null; }
       return data.user?.id ?? null;
@@ -384,14 +393,14 @@ window.DB = (() => {
   async function cardShareIssue(days) {
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
     if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
-    const { data, error } = await sb().functions.invoke('card-share', { body: { action: 'issue', days: +days || 3 } });
+    const { data, error } = await invoke('card-share', { action: 'issue', days: +days || 3 });
     if (error) { const m = await fnError(error); warn('card share', m); return { error: m }; }
     return data;
   }
   /* 링크를 받은 사람이 ?card=코드 로 열 때. 로그인·가족방 없이 그 카드만 읽는다. { card, pt, me, mePhone, expires_at } 또는 { error } */
   async function cardRead(code) {
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
-    const { data, error } = await sb().functions.invoke('card-share', { body: { action: 'read', code } });
+    const { data, error } = await invoke('card-share', { action: 'read', code });
     if (error) { const m = await fnError(error); warn('card read', m); return { error: m }; }
     return Object.assign(data, { card: cardIn(data.card || {}, data.editor) });
   }
@@ -555,7 +564,7 @@ window.DB = (() => {
   async function calFeed(action) {
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
     if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
-    const { data, error } = await sb().functions.invoke('calendar-feed', { body: { action } });
+    const { data, error } = await invoke('calendar-feed', { action });
     if (error) { const m = await fnError(error); warn('calendar-feed ' + action, m); return { error: m }; }
     return data;
   }
@@ -592,7 +601,7 @@ window.DB = (() => {
   async function issueInvite(role, days) {        // role: family | helper | daily(days 1·3·7)
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
     if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
-    const { data, error } = await sb().functions.invoke('invite-issue', { body: { role, days } });
+    const { data, error } = await invoke('invite-issue', { role, days });
     if (error) { const m = await fnError(error); warn('invite-issue', m); return { error: m }; }
     return data;
   }
@@ -602,7 +611,7 @@ window.DB = (() => {
   async function acceptInvite({ code, name, rel, phone, consent, move }) {
     const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
     if (!(await uid())) return { ok: false, error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
-    const { data, error } = await sb().functions.invoke('invite-accept', { body: { code, name, rel, phone, consent: !!consent, move: !!move } });
+    const { data, error } = await invoke('invite-accept', { code, name, rel, phone, consent: !!consent, move: !!move });
     if (error) { const m = await fnError(error); warn('invite-accept', m); return { ok: false, error: m }; }
     if (data.ask_move) return { ok: false, askMove: true, current: data.current || {} };
     if (data.moved) stop();                               // 예전 방 구독이 남아 있으면 끊는다
@@ -616,7 +625,7 @@ window.DB = (() => {
   async function relinkIssue() {
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
     if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
-    const { data, error } = await sb().functions.invoke('relink', { body: { action: 'issue' } });
+    const { data, error } = await invoke('relink', { action: 'issue' });
     if (error) { const m = await fnError(error); warn('relink issue', m); return { error: m }; }
     return data;
   }
@@ -624,7 +633,7 @@ window.DB = (() => {
   /* 2026-11-10: 실패는 'error'로 돌려준다. 전에는 전부 'none'이라 폰이 "없는 숫자예요"라고 잘못 안내했다 */
   async function relinkPeek(code) {
     if (!sb()) return { kind: 'error', reason: 'nolib' };
-    const { data, error } = await sb().functions.invoke('relink', { body: { action: 'peek', code } });
+    const { data, error } = await invoke('relink', { action: 'peek', code });
     if (error) { const m = await fnError(error); warn('relink peek', m); return { kind: 'error', reason: m }; }
     return data || { kind: 'error', reason: 'empty' };
   }
@@ -632,7 +641,7 @@ window.DB = (() => {
   async function relinkVerify(code) {
     const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
     if (!(await uid())) return { ok: false, error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
-    const { data, error } = await sb().functions.invoke('relink', { body: { action: 'verify', code } });
+    const { data, error } = await invoke('relink', { action: 'verify', code });
     if (error) { const m = await fnError(error); warn('relink verify', m); return { ok: false, error: m }; }
     s.room = data.room_id; s.memberId = data.member_id;
     return { ok: true, role: data.role || 'primary', name: data.name || '' };   /* 2026-11-17: 가족 자리로 잇는 숫자도 있어요 */

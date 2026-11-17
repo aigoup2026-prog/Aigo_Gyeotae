@@ -3298,13 +3298,14 @@ document.addEventListener('click',e=>{
       /* 실사용: 숫자가 초대 코드인지 재연결 숫자인지 서버에 물어 알맞은 쪽으로 보낸다 (두 화면을 헷갈려도 되게) */
       /* 2026-11-10: 먼저 로그인(익명)을 끝내고 묻는다. 확인 요청이 실패하면 '없는 숫자'가 아니라 연결 문제로 안내한다 */
       if(!DEMO){S._keep=true;S._busy='숫자를 확인하고 있어요';render();
-        DB.uid().then(u=>{if(!u){S._busy=null;toast('서버에 연결하지 못했어요. 인터넷을 확인하고 잠시 뒤 다시 눌러 주세요');render();return;}
+        DB.uid().then(u=>{if(!u){S._busy=null;toast('서버에 연결하지 못했어요. 앱을 닫았다 다시 열고 한 번 더 눌러 주세요');render();return;}
         return DB.relinkPeek(c).then(p=>{S._busy=null;
-          if(p.kind==='error'){toast('숫자를 확인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();return;}
+          if(p.kind==='error'){toast('숫자를 확인하지 못했어요. 앱을 닫았다 다시 열고 한 번 더 눌러 주세요');render();return;}
           if(p.kind==='relink'){toast('예전 가족방을 다시 연결하는 숫자예요');relinkConnect(c);return;}
           if(p.kind==='invite'){if(p.usable===false){toast('이미 썼거나 기한이 지난 초대 코드예요. 새 초대를 받아 주세요');render();return;}
             S.joinCode=c;S.jn={role:p.role==='helper'?'helper':p.role==='daily'?'daily':'family',name:'',rel:'',phone:'',agree:false,code:c};S.screen='join';render();return;}
-          toast('없는 숫자예요. 다시 확인해 주세요');render();});});return;}
+          toast('없는 숫자예요. 다시 확인해 주세요');render();});})
+        .catch(e=>{console.warn('[곁에] join-code',e);S._busy=null;toast('숫자를 확인하지 못했어요. 앱을 닫았다 다시 열고 한 번 더 눌러 주세요');render();});return;} /* 2026-11-17: 예외가 나도 로딩이 꺼지게 */
       S.joinCode=c;S.jn={role:'family',name:'',rel:'',phone:'',agree:false,code:c};S.screen='join';break;}
     case 'ob-prev':S.ob=S.ob===4?2:Math.max(0,S.ob-1);break;
     case 'ob-more':S._consMore=!S._consMore;S._keep=true;break;
@@ -3417,6 +3418,13 @@ function boot(){
   if(IN_KAKAO)S.inapp=true;
   if(!DEMO&&S.obDone){rollDay();Store.save();}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayTick();pushResync();}});window.addEventListener('pageshow',pushResync);setInterval(dayTick,60000); /* 시연도 '12분 전' 같은 시간이 실제로 흘러가요 */
+  /* 로딩 안전망 (2026-11-17): 어떤 로딩 문구든 40초 넘게 떠 있으면 끄고 안내해요. 서버 요청은 15초 제한(db.js)이라 보통은 먼저 끝나요.
+     안드로이드 태블릿 홈 화면 앱에서 '숫자를 확인하고 있어요'가 끝없이 돌던 일이 다시 생겨도 사용자가 다시 시도할 수 있게 */
+  if(!DEMO){let busyMsg=null,busySince=0;setInterval(()=>{
+    if(!S._busy){busyMsg=null;return;}
+    if(S._busy!==busyMsg){busyMsg=S._busy;busySince=Date.now();return;}
+    if(Date.now()-busySince>40000){console.warn('[곁에] 로딩이 너무 길어 껐어요:',busyMsg);busyMsg=null;S._busy=null;toast('응답이 늦어요. 앱을 닫았다 다시 열고 한 번 더 해 주세요');render();}
+  },2000);}
   if(CARD_CODE){S.screen='cardview';
     /* 실사용: 서버에서 그 가족 카드만 받아 온다. 기한이 지났거나 없는 링크는 안내만 */
     if(!DEMO){S.card=blank().card;S.pt='';S.me='';S.mePhone='';S._busy='돌봄 카드를 불러오는 중이에요';render();
