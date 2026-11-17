@@ -31,6 +31,9 @@ window.DB = (() => {
     } catch (e) { warn('uid', e); return null; }
   }
 
+  /* 서버 함수(Edge)를 부르기 전 확인용 문구 — uid() 가 로그인 상태를 맞춰 주지 못했을 때 */
+  const NO_LOGIN = '로그인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요';
+
   async function myMember() {
     const u = await uid(); if (!u || !sb()) return null;
     const { data, error } = await sb().from('members').select('id, room_id, role, name, expires_at').eq('user_id', u).order('created_at', { ascending: false }).limit(1).maybeSingle();
@@ -380,6 +383,7 @@ window.DB = (() => {
   /* 공유 링크 발급(Edge card-share). days: '1'|'3'|'7'. 돌려주는 값: { code, expires_at, link } 또는 { error } */
   async function cardShareIssue(days) {
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
     const { data, error } = await sb().functions.invoke('card-share', { body: { action: 'issue', days: +days || 3 } });
     if (error) { const m = await fnError(error); warn('card share', m); return { error: m }; }
     return data;
@@ -550,6 +554,7 @@ window.DB = (() => {
      status: { url, webcal, created_at, last_fetched_at, fetch_count } 또는 { url: null } / issue: 새 주소(있던 주소는 끊김) / revoke: 끄기 */
   async function calFeed(action) {
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
     const { data, error } = await sb().functions.invoke('calendar-feed', { body: { action } });
     if (error) { const m = await fnError(error); warn('calendar-feed ' + action, m); return { error: m }; }
     return data;
@@ -586,6 +591,7 @@ window.DB = (() => {
   /* 초대 코드 발급. role: 'family' | 'helper'. 돌려주는 값: { code, link, expires_at } 또는 { error } */
   async function issueInvite(role, days) {        // role: family | helper | daily(days 1·3·7)
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
     const { data, error } = await sb().functions.invoke('invite-issue', { body: { role, days } });
     if (error) { const m = await fnError(error); warn('invite-issue', m); return { error: m }; }
     return data;
@@ -595,6 +601,7 @@ window.DB = (() => {
   /* move: 이 폰이 다른 가족방 구성원일 때 옮기겠다는 뜻. 없으면 서버가 { askMove, current } 로 되묻는다 (2026-11-10) */
   async function acceptInvite({ code, name, rel, phone, consent, move }) {
     const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
+    if (!(await uid())) return { ok: false, error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
     const { data, error } = await sb().functions.invoke('invite-accept', { body: { code, name, rel, phone, consent: !!consent, move: !!move } });
     if (error) { const m = await fnError(error); warn('invite-accept', m); return { ok: false, error: m }; }
     if (data.ask_move) return { ok: false, askMove: true, current: data.current || {} };
@@ -608,6 +615,7 @@ window.DB = (() => {
   /* 가족 화면에서 6자리 발급. 돌려주는 값: { code, expires_at } 또는 { error } */
   async function relinkIssue() {
     if (!sb()) return { error: '서버에 연결되지 않았어요' };
+    if (!(await uid())) return { error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
     const { data, error } = await sb().functions.invoke('relink', { body: { action: 'issue' } });
     if (error) { const m = await fnError(error); warn('relink issue', m); return { error: m }; }
     return data;
@@ -623,6 +631,7 @@ window.DB = (() => {
   /* 새 폰에서 코드 확인 → 이 계정이 그 가족방의 주 간병인이 된다. 성공 시 S.room/S.memberId 채움 */
   async function relinkVerify(code) {
     const s = S(); if (!sb()) return { ok: false, error: '서버에 연결되지 않았어요' };
+    if (!(await uid())) return { ok: false, error: NO_LOGIN };   // 초기화 뒤 로그아웃 상태여도 먼저 다시 로그인 (2026-11-17)
     const { data, error } = await sb().functions.invoke('relink', { body: { action: 'verify', code } });
     if (error) { const m = await fnError(error); warn('relink verify', m); return { ok: false, error: m }; }
     s.room = data.room_id; s.memberId = data.member_id;

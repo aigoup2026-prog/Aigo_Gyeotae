@@ -3265,9 +3265,10 @@ document.addEventListener('click',e=>{
       const miss=st===1&&!S.me.trim()?'이름을 적어 주세요':st===1&&S.mePhone&&digits(S.mePhone).length!==11?'전화번호 8자리를 모두 넣어 주세요':st===2&&!S.pRel?'누구를 돌보시는지 골라 주세요':st===2&&!S.pt.trim()?'돌보시는 분 성함을 적어 주세요':st===2&&!S.grade?'등급을 골라 주세요. 모르시면 ‘없음·잘 몰라요’를 눌러 주세요':st===2&&S.grade==='3~5등급'&&!S._demSet&&!S.needs.includes('치매·기억력')?'치매 진단 여부를 골라 주세요':st===4&&!S.consent.req?'필수 동의를 눌러 주세요':'';
       if(miss){toast(miss);S._keep=true;break;}
       if(st===5){S.ob=6;S.obGuideOnly=false;S._top=true;break;}
-      /* 실사용: 동의(3단계)를 지나는 순간 서버에 가족방을 만든다. 그래야 다음 단계 초대 링크가 진짜 가족방을 가리킨다 */
-      if(!DEMO&&st===3&&!(S.room&&S.memberId)){S._busy='가족방을 만들고 있어요';render();
-        DB.ensureRoom().then(ok=>{S._busy=null;if(ok)S.ob=4;else toast('가족방을 만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
+      /* 실사용: 동의(4단계 화면)를 지나는 순간 서버에 가족방을 만든다. 그래야 다음 단계 '카톡으로 보내기' 초대 링크가 진짜 가족방을 가리킨다.
+         2026-11-17: R2(11-14)에서 조건이 없는 3단계를 보게 바뀌어 실행되지 않았음 → 초대가 '가족방 구성원이 아니에요'·초기화 뒤 '로그인이 필요해요'로 실패 */
+      if(!DEMO&&st===4&&!(S.room&&S.memberId)){S._busy='가족방을 만들고 있어요';render();
+        DB.ensureRoom().then(ok=>{S._busy=null;if(ok)S.ob=5;else toast('가족방을 만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
       S.ob=st===2?4:Math.min(6,S.ob+1);break;}
     case 'ob-cons':S.consent[v]=!S.consent[v];S._keep=true;break;
     case 'voice':startVoice(v);return;
