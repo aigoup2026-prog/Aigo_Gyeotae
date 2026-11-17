@@ -1498,7 +1498,7 @@ nav::after{bottom:-17px!important}
 body.live nav{margin-bottom:calc(10px + env(safe-area-inset-bottom))!important}
 nav .nav-ind{display:none}
 nav button{gap:5px!important;font-size:13.5px!important}
-nav button svg{padding:9px!important;border-radius:50%!important;box-sizing:content-box}
+nav button svg{padding:9px!important;border-radius:50%!important;box-sizing:content-box;overflow:visible!important} /* overflow: 둥근 테두리가 그림 칸까지 동그랗게 잘라 집 아이콘 아래 양 끝이 깎이던 것 (2026-11-17) */
 nav button.on svg{background:rgba(246,221,148,.85)!important}
 #app.wx-dk nav button.on svg{background:rgba(255,255,255,.28)!important}
 .fab{margin-top:0!important;width:58px!important;height:58px!important;box-shadow:0 8px 20px rgba(242,180,60,.45)!important}
