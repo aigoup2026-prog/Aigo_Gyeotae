@@ -1652,7 +1652,7 @@ const example=()=>({
 /* 실사용 모드의 첫 상태: 예시 데이터 없이 빈 상태 */
 const blank=()=>Object.assign(example(),{
   screen:'onboard', me:'', pRel:'', pt:'', needs:[], grade:'', invite:{}, done:{},
-  tasks:[], slots:[], cheers:[], news:[], minds:[], mindShare:false, askMind:false, diary:[],
+  tasks:[], slots:[], cheers:[], news:[], minds:[], mindShare:true /* 2026-11-17 사용자: 마음 날씨는 가족에게 보여 주는 게 기본, 원하는 사람만 끔. 이미 쓰는 폰·기록은 고른 대로 */, askMind:false, diary:[],
   card:{meds:[],medNote:'',routine:[],calm:'',like:'',avoid:'',contacts:[],edited:null},
   mePhone:'', consent:{req:false,push:false}, viewer:'', role:'carer', obDone:false, restUsed:0
 });
