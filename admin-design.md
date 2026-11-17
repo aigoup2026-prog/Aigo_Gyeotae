@@ -127,6 +127,7 @@
 | 구성원 내보내기 | `ops_remove_member(p_member, p_reason)` | 앱 `remove_member` 와 같은 규칙(주 간병인 불가, 기록 참조 시 연결만 끊음) + 구독 행 삭제 |
 | 주 간병인 넘기기 | `ops_transfer_primary(p_member, p_reason)` | 앱 `transfer_primary` 와 같은 규칙(앱 쓰는 구성원만) |
 | 재연결 숫자 만들기 | `ops_relink_issue(p_room)` → 6자리 | relink_codes insert(10분·1회), 999999 제외, 숫자는 응답에 한 번만. **확인은 지금처럼 relink Edge Function 에서만** |
+| 구성원 '재연결 숫자' 버튼 (11-17) | 주 간병인은 늘, 가족은 앱 없음(app_less)·기간 끝남이 아니면 늘 — **폰 연결이 끊긴 자리에도**. 알림 칸은 앱 없음 / **연결 끊김**(user_id 없음) / 켬 / 구독 없음. `ops_room_detail` 이 linked·app_less 를 돌려줌(0033) | |
 | 재연결·초대 숫자 취소 | `ops_code_cancel(p_kind, p_id)` | expires_at = now() (행은 지우지 않음) |
 | 발급 목록 | `ops_codes(p_days)` | 숫자 가림(앞 2·끝 1), 상태 = 쓸 수 있음/사용됨/기한 지남/취소함 |
 | 무소식 시각 | `ops_set_no_news_at(p_room, p_time)` | 앱 set_no_news_at 와 같은 범위 |

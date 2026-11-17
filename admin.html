@@ -185,7 +185,10 @@ async function openRoom(id,reveal){ST.view='room';ST.roomId=id;ST.reveal=!!revea
   const n=await sb.rpc('ops_notifications',{p_room:id,p_hours:72,p_limit:30});if(ST.roomId===id){ST.roomNotif=n.error?{err:errMsg(n.error)}:n.data;render();}}
 function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="empty">불러오는 중이에요…</div></div>';
   const nm=m=>ST.reveal&&m.name?esc(m.name)+(m.rel?' <span class="s">'+esc(m.rel)+'</span>':''):esc(m.label);
-  const push=m=>!m.app?'<span class="pill p-mute">앱 없음</span>':m.subs>0?'<span class="pill p-ok">켬</span>':'<span class="pill p-mute">구독 없음</span>';
+  /* 2026-11-17: '앱 없음'(원래 앱을 안 쓰는 가족)과 '연결 끊김'(폰 연결이 풀린 자리 → 재연결 숫자로 다시 이음)을 나눠 보여요.
+     linked·app_less 는 0033 부터 와요. 옛 응답이면 app 으로 짐작 */
+  const linked=m=>m.linked!==undefined?m.linked:m.app, appLess=m=>!!m.app_less;
+  const push=m=>appLess(m)?'<span class="pill p-mute">앱 없음</span>':!linked(m)?'<span class="pill p-warn">연결 끊김</span>':m.subs>0?'<span class="pill p-ok">켬</span>':'<span class="pill p-mute">구독 없음</span>';
   const C=R.counts||{};
   return `<div class="top"><div><h1>가족방 ${R.no}${ST.reveal&&R.patient?' <span style="font-size:16px;color:var(--sub)">'+esc(R.patient)+' 님</span>':''}</h1><p>만든 시각 ${made(R.created_at)} · 구성원 ${C.members||0}명 · 무소식 ${esc(R.no_news_at||'')}${ST.reveal?' · 실명 보기 중 (기록됨)':''}</p></div>
     <div style="display:flex;gap:8px"><button class="b" data-act="go-today">← 점검판</button>${ST.reveal?'':`<button class="b" data-act="reveal">실명 보기</button>`}<button class="b" data-act="room" data-v="${R.id}">새로고침</button></div></div>
@@ -193,7 +196,7 @@ function roomView(){const R=ST.room;if(!R)return '<div class="card"><div class="
   <div class="card"><div class="ch"><b>구성원</b><span>버튼을 누르면 확인 창이 떠요 · 실행은 모두 기록돼요</span></div>
     <div class="tw"><table><tr><th>이름</th><th>역할</th><th>알림</th><th>마지막 접속</th><th></th></tr>
     ${(R.members||[]).map(m=>`<tr><td><span class="nm">${nm(m)}</span></td><td><span class="pill ${m.role==='primary'?'p-navy':'p-mute'}">${ROLE[m.role]||esc(m.role)}</span></td><td>${push(m)}</td><td class="nw">${seen(m.last_seen)}</td>
-      <td class="nw">${m.app||m.role==='primary'?`<button class="b sm" data-act="relink-issue" data-v="${R.id}" data-m="${m.id}">재연결 숫자</button> `:''}${m.role==='primary'?'':`${m.app?`<button class="b sm" data-act="m-transfer" data-v="${m.id}">주 간병인으로 넘기기</button> `:''}<button class="b sm redl" data-act="m-remove" data-v="${m.id}">내보내기</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">구성원이 없어요</td></tr>'}</table></div></div>
+      <td class="nw">${m.role==='primary'||(!appLess(m)&&!(m.expires_at&&new Date(m.expires_at)<new Date()))?`<button class="b sm" data-act="relink-issue" data-v="${R.id}" data-m="${m.id}">재연결 숫자</button> `:''}${m.role==='primary'?'':`${m.app?`<button class="b sm" data-act="m-transfer" data-v="${m.id}">주 간병인으로 넘기기</button> `:''}<button class="b sm redl" data-act="m-remove" data-v="${m.id}">내보내기</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">구성원이 없어요</td></tr>'}</table></div></div>
   <div class="card"><div class="ch"><b>최근 알림 (3일)</b><span>종류·받는 사람·결과 · 최대 30건</span></div>${!ST.roomNotif?'<div class="empty">불러오는 중이에요…</div>':ST.roomNotif.err?`<div class="empty">${esc(ST.roomNotif.err)}</div>`:notifTable(ST.roomNotif.items,false)}</div>
   <div class="grid2">
     <div class="card"><div class="ch"><b>쓰지 않은 초대 숫자</b><span>24시간 · 한 번만</span></div>
