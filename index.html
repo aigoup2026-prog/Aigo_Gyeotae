@@ -548,6 +548,8 @@ nav button.on{color:var(--accent);font-weight:700}
 .cal-btn svg{width:18px;height:18px}
 .sheet.cal{max-height:90%;gap:12px;padding-top:18px;animation:none}.sheet.cal.sin{animation:up .3s ease}
 .cal-h{display:flex;justify-content:space-between;align-items:center}.cal-h b{font-size:20px;font-weight:800}
+.cal-hm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;min-width:0}
+.cal-feed-chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--accent);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .cal-arr{width:44px;height:44px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--ink2)}
 .cal-g{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
 .cdow{text-align:center;font-size:13px;font-weight:700;color:var(--faint);padding:4px 0}.cdow.sun{color:#C0503A}.cdow.sat{color:#3A6FB0}
@@ -2760,13 +2762,16 @@ function vCal(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+(S.calOf
   for(let d=1;d<=days;d++){const iso=isoOf(new Date(y,m,d)),ev=calEvents(iso),wd=(first+d-1)%7;
     g+=`<button class="cd ${wd===0?'sun':wd===6?'sat':''} ${iso===today?'today':''} ${iso===sel?'sel':''} ${ev.some(e=>e.k==='r')?'rest':''}" data-act="cal-day" data-v="${iso}" aria-label="${m+1}월 ${d}일${ev.length?', 일정 '+ev.length+'개':''}"><span class="n">${d}</span><span class="cdots">${[...new Set(ev.filter(e=>e.k!=='r').map(e=>e.k))].map(k=>`<i class="k-${k}"></i>`).join('')}</span></button>`;}
   const list=calEvents(sel);
-  return `<div class="cal-h"><button class="cal-arr" data-act="cal-mon" data-v="-1" aria-label="지난달">‹</button><b>${y}년 ${m+1}월</b><button class="cal-arr" data-act="cal-mon" data-v="1" aria-label="다음 달">›</button></div>
+  return `<div class="cal-h"><button class="cal-arr" data-act="cal-mon" data-v="-1" aria-label="지난달">‹</button><span class="cal-hm"><b>${y}년 ${m+1}월</b>${DEMO?'':`<button class="cal-feed-chip" data-act="calfeed-open" aria-label="다른 캘린더에서 보기 · 캘린더 앱에 넣기">${CAL_IC}캘린더 앱에 넣기</button>`}</span><button class="cal-arr" data-act="cal-mon" data-v="1" aria-label="다음 달">›</button></div>
     <div class="cal-g">${g}</div>
     <div class="cal-lg"><span><i class="k-r"></i>쉬는 날</span><span><i class="k-h"></i>병원·검진</span><span><i class="k-o"></i>그 밖의 일</span></div>
     <b class="cal-dh">${mdOf(sel).replace('/','월 ').replace('(','일 (')}${sel===today?' · 오늘':''}</b>
     ${list.length?list.map(e=>`<div class="cal-ev"><span class="bar k-${e.k}"></span><div><b>${e.t}</b>${e.s?`<span>${e.s}</span>`:''}</div></div>`).join(''):'<div class="empty-note">이날은 일정이 없어요.</div>'}
     ${sel>=today?`<button class="add-link" data-act="cal-add" data-v="${sel}">+ 이날 일정 넣기</button>`:''}
+    ${!DEMO&&S.calFeed&&S.calFeed.open?vCalFeed():''}
     <button class="btn line" data-act="sheet-close">닫기</button>`;}
+/* 캘린더 구독 들어가는 곳 (2026-11-17, 사용자 선택 시안 C): 달력 위 달 이름 옆 작은 버튼 → 달력 맨 아래에 펼쳐요. 실사용만 */
+const CAL_IC=`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`;
 /* 캘린더 연동(밀어내기): 가족방 구독 주소를 네이버·구글·아이폰 캘린더에 넣으면 돌봄 일정의 날짜와 종류([곁에] 할 일·당번·쉬는 날)만 보여요.
    주소 만들기는 주 간병인·주 관리자·가족. 실사용만, ?demo 없음 (calendar-feed-design.md) */
 function vCalFeed(){const f=S.calFeed;
@@ -2774,7 +2779,7 @@ function vCalFeed(){const f=S.calFeed;
   const guide=`<details class="small" style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">캘린더 앱에 넣는 방법</summary>
       <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px"><span><b>네이버 캘린더</b> 설정 → 캘린더 구독 → 주소 붙여 넣기</span><span><b>구글 캘린더</b> 다른 캘린더 + → URL로 추가</span><span><b>아이폰</b> 설정 → 캘린더 → 계정 추가 → 기타 → 구독 캘린더 추가 (webcal 주소)</span><span><b>삼성 캘린더</b> 구글 계정으로 넣으면 같이 보여요</span>
       <span style="color:var(--sub)">보통 다음 날 반영돼요(아이폰은 설정에서 15분으로). 급한 일은 곁에 알림이 알려요.</span></div></details>`;
-  return `<div class="white" style="border:2px solid var(--accent);gap:8px"><h2 style="font-size:18px">다른 캘린더에서 보기</h2>
+  return `<div class="white calfeed-box" style="border:2px solid var(--accent);gap:8px"><h2 style="font-size:18px">다른 캘린더에서 보기</h2>
     ${f.loading?'<span class="small">주소를 확인하고 있어요</span>'
     :f.url?`<span class="small">이 주소를 캘린더 앱에 '구독'으로 넣으면 돌봄 일정(할 일 이름·시간·맡은 사람·쉬는 날)이 보여요. <b>주소를 아는 사람은 누구나 볼 수 있으니</b> 약 이름 같은 건 할 일 제목에 쓰지 않는 게 안전해요.</span>
       <input class="add-input" readonly value="${esc(f.url)}" aria-label="캘린더 구독 주소" onclick="this.select()">
@@ -3198,7 +3203,8 @@ document.addEventListener('click',e=>{
     case 'child-card':S.screen='child';S.ktab='card';break;
     case 'sheet-demo':S.sheet='demo';S._keep=true;break;
     case 'sheet-close':S.sheet=null;S._keep=true;break;
-    case 'calfeed-open':{S.calFeed={open:true,loading:true};S._keep=true;DB.calFeed('status').then(r=>{S.calFeed=Object.assign({open:true},r.error?{url:null}:r);render();});break;}
+    case 'calfeed-open':{S.calFeed={open:true,loading:true};S._keep=true;DB.calFeed('status').then(r=>{S.calFeed=Object.assign({open:true},r.error?{url:null}:r);render();});
+      setTimeout(()=>{const b=document.querySelector('.calfeed-box');if(b)b.scrollIntoView({block:'start',behavior:'smooth'});},60);break;} /* 달력 위 버튼으로 열면 맨 아래 펼친 곳으로 (2026-11-17) */
     case 'calfeed-close':S.calFeed=null;S._keep=true;break;
     case 'calfeed-make':case 'calfeed-remake':{S._keep=true;S._busy='주소를 만들고 있어요';render();DB.calFeed('issue').then(r=>{S._busy=null;if(r.error){toast(r.error);}else{S.calFeed=Object.assign({open:true},r);toast(a==='calfeed-remake'?'새 주소를 만들었어요. 예전 주소는 이제 안 열려요':'주소를 만들었어요. 캘린더 앱에 넣어 주세요');}render();});return;}
     case 'calfeed-revoke':{S._keep=true;DB.calFeed('revoke').then(r=>{if(r.error)toast(r.error);else{S.calFeed={open:true,url:null};toast('껐어요. 캘린더 앱에서는 더 안 보여요');}render();});return;}
