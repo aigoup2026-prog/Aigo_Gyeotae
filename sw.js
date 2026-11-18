@@ -1,10 +1,10 @@
 /* 곁에 서비스 워커
    1단계: 앱 셸 캐시 (인터넷이 약해도 화면이 뜨게)
    5단계: 푸시 수신·알림 클릭 (send-push가 보내는 payload 형식에 맞춰 채워요) */
-const CACHE = 'gyeotae-shell-v38';   // v38: 팀 v3_5 하단 탭 바·가족 탭·톱니 설정
+const CACHE = 'gyeotae-shell-v39';   // v39: 앱 아이콘 펭귄 셋으로
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png',
-  '/icons/favicon-32.png', '/icons/icon.svg', '/fonts/noto-sans-kr.css', '/js/vendor/supabase-2.49.1.min.js',
+  '/icons/favicon-32.png', '/icons/favicon.ico', '/icons/icon-192-maskable.png', '/fonts/noto-sans-kr.css', '/js/vendor/supabase-2.49.1.min.js',
   '/fonts/pretendard.css', '/js/vendor/html2canvas-1.4.1.min.js', '/js/vendor/jspdf-2.5.1.umd.min.js'];
 
 self.addEventListener('install', e => {
