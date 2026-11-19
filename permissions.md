@@ -31,6 +31,8 @@
 | 할 일 했어요 | 완료 표시 | O/O | RLS task_done | |
 | 부탁하기 | 올리기 | O/X | 화면 + RLS tasks_update | 가족 화면엔 부탁하기 버튼 없음(11/14) |
 | 부탁 맡았어요 | 고치기 | X/O | RLS + ask_status 조건 | |
+| 부탁 취소(포스터 시안, 2026-11-20) | 되돌리기 | O/X | 화면 + RLS tasks_update(ask_status=none·ask_by=null) | 맡은 가족이 있어도 풀림. 알림 없음 |
+| 부탁 읽음(포스터 시안, 2026-11-20) | 남기기·보기 | 남기기 X/O · 보기 O/O | RLS task_reads(select my_room_ids, insert 본인 member 행만, 고치기·지우기 정책 없음) | 가족이 오늘 화면에서 그 부탁을 보면 1회 기록. 다시 부탁·취소하면 트리거가 그 할 일의 읽음을 비움. 알림 없음 (0037) |
 | 이번 주 당번 | 만들기·지우기·맡기·다녀왔어요 | O/O | RLS slots, 함수 claim_slot | |
 | 돌봄 카드 | 고치기·저장(이미지)·링크 발급 | O/O | RLS care_card, Edge card-share | 저장은 폰 안에서 그림 |
 | 간병일지(v3, 옛 특이사항 테이블) | 보기·쓰기·고치기 | O/O | RLS care_notes(select 전원, insert can_edit, update·delete 본인) | 한 사람 하루 한 편(room·member·day 유니크). 알림 없음, 실시간만 (0024·0025, 2026-11-14) |

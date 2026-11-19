@@ -54,6 +54,7 @@
 | `care_card` | meds jsonb, routine, when_anxious, likes, avoid, contacts jsonb, updated_by, updated_at | card | room당 1행. 모양(2-4): meds = `{items:[[약,시간]], note:'보관 위치'}`, routine = `[[시간,할 일]]` JSON 문자열, contacts = `[[이름,번호]]` |
 | `care_card_links` | code, expires_at, created_by | cardShare | 읽기 전용 공유. RLS 예외 |
 | `calendar_feeds` | code(24자), created_by, revoked_at, last_fetched_at, fetch_count | S.calFeed | 캘린더 구독 주소(밀어내기, 2026-11-06). 가족방당 유효 1개. 코드 테이블 취급(정책 없음, Edge만) |
+| `task_reads` | task_id, member_id(읽은 가족), read_at · PK(task_id, member_id) | S.tasks[i].reads(가족 이름 배열, 부탁 중일 때만) | 0037 (2026-11-20 포스터 시안). select 같은 방 전원, insert 본인 행만, 고치기·지우기 정책 없음. tasks.ask_status 가 asked·none 으로 바뀌면 트리거 task_reads_reset 이 그 할 일 행을 지움. realtime 채널 포함, 알림 없음 |
 | `care_notes` | member_id, body(≤500, 목소리만 있으면 비어도 됨), created_at, **voice_path, voice_sec**(0034) | S.notes(id, who, text, at, mine) | 특이사항(0024, 2026-11-14). 가족방 전원 select, can_edit insert, 본인 delete. 최근 60건 읽음. realtime 채널 포함, 푸시 없음 |
 | `cheers` | body(목소리만 있으면 비어도 됨), from_member, read_at, **voice_path, voice_sec**(0034) | cheers | 말로 남기기는 클라이언트 음성 인식 → body |
 | `rest_requests` | date, kind, steps_done jsonb (4단계·완료자), org_memo, assignee | rest, restReq | |

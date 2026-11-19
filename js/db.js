@@ -165,6 +165,7 @@ window.DB = (() => {
       if (r.ask_status === 'asked') t.ask = 'open';
       else if (r.ask_status === 'taken') t.ask = nameOf(r.ask_by) || '가족';
       if (prev.justTaken) t.justTaken = true;
+      if (r.ask_status === 'asked') t.reads = (snap.reads || []).filter(x => x.task_id === r.id).map(x => nameOf(x.member_id)).filter(Boolean);   // 부탁 읽음: 가족 이름 (0037)
       if (prev._snooze) t._snooze = prev._snooze;
       // "오늘"은 조회 규칙(design §2): 오늘만 할 일은 KST 오늘 만든 것만, 날짜 정한 할 일은 지난 날짜면 끝난 것
       if (r.ended || (r.repeat === 'none' && !r.date && !r.self && kstDay(r.created_at) < today) || (r.date && r.date < today)) t.gone = t.ended = true;
@@ -253,7 +254,7 @@ window.DB = (() => {
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
     const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
-    const [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn] = await Promise.all([
+    const [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn, tr] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().rpc('room_members'),   // 역할에 따라 전화번호를 가린 구성원 목록 (0018)
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
@@ -268,11 +269,12 @@ window.DB = (() => {
       sb().from('rest_requests').select('*').eq('room_id', room).gte('date', isoDay(0)).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at, voice_path, voice_sec').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
       sb().from('care_notes').select('id, member_id, body, day, created_at, updated_at, voice_path, voice_sec').eq('room_id', room).gte('day', isoDay(-60)).order('day').limit(200),   // 간병일지(0024·0025, 최근 60일)
+      sb().from('task_reads').select('task_id, member_id').eq('room_id', room),   // 부탁 읽음(0037, 포스터 시안)
     ]);
-    const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn, tr].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data, rest: rr.data, minds: mi.data, notes: cn.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data, rest: rr.data, minds: mi.data, notes: cn.data, reads: tr.data });
     return true;
   }
 
@@ -291,7 +293,7 @@ window.DB = (() => {
     /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
     try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
     /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
-    channel = ['tasks', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers', 'rest_requests', 'minds', 'care_notes'].map(table =>
+    channel = ['tasks', 'task_reads', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers', 'rest_requests', 'minds', 'care_notes'].map(table =>
       sb().channel('room:' + s.room + ':' + table)
         .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
         .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
@@ -352,6 +354,22 @@ window.DB = (() => {
     if (!sb() || !id) return false;
     const { error } = await sb().from('tasks').update({ ask_status: 'asked', ask_by: null }).eq('id', id);
     if (error) { warn('ask', error); return false; }
+    return true;
+  }
+
+  /* 부탁 취소 (포스터 시안, 2026-11-20): 맡은 가족이 있어도 되돌려요. 읽음은 서버 트리거가 비워요 */
+  async function unaskTask(id) {
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('tasks').update({ ask_status: 'none', ask_by: null }).eq('id', id);
+    if (error) { warn('unask', error); return false; }
+    return true;
+  }
+
+  /* 부탁 읽음: 가족이 오늘 화면에서 부탁을 보면 한 번 남겨요. 이미 있으면 그대로 (0037) */
+  async function readAsk(id) {
+    const s = S(); if (!sb() || !id || !s.memberId || !s.room) return false;
+    const { error } = await sb().from('task_reads').upsert({ room_id: s.room, task_id: id, member_id: s.memberId }, { onConflict: 'task_id,member_id', ignoreDuplicates: true });
+    if (error) { warn('read ask', error); return false; }
     return true;
   }
 
@@ -688,7 +706,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();
