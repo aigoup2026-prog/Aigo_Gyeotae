@@ -116,6 +116,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 *{-webkit-tap-highlight-color:transparent}
 :where(button,a,[data-act]):not(:disabled):active{filter:brightness(.9)}
 :where(.scrim,.sv-scrim,.cs-scrim,.zbk-scrim,.dy-scrim,.pop-scrim,.scroll,nav):active{filter:none}
+/* 탭 바(유리 캡슐) 안 버튼은 어둡게 하지 않아요 — 아이폰에서 유리 효과가 다시 그려지며 탭 바가 내려갔다 올라오는 것처럼 보였어요(11-20). 탭 바는 노란 동그라미가 눌림 표시 */
+nav:active,nav *:active{filter:none!important}
 .scroll.enter{animation:fadeIn .22s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}}
 .home-top{display:flex;justify-content:space-between;align-items:center}
