@@ -4639,7 +4639,7 @@ function zRow(i,kid){const t=S.tasks[i],open=t.ask==='open',dn=!!S.done[i],pill=
   const who=t.self||t.mine?(kid?'엄마':'나'):t.pt?`${S.pt||'영수'} 님`:'';
   const meta=esc((t.s||'').replace(/\s*·\s*/g,', '));
   return `<div class="z-row ak-host ${t.taking?'taking':''} ${dn?'done':''} ${S._justDone==i&&dn?'just':''}" data-v="${i}">
-    ${kid?`<span class="z-chk ${dn?'on':''}">${Z_IC.check}</span>`:`<button class="z-chk ${dn?'on':''}" data-act="task" data-v="${i}" aria-pressed="${dn}" aria-label="${esc(t.l)} ${dn?'다 한 일 취소':'다 했어요'}">${Z_IC.check}</button>`}
+    ${/* 2026-11-20: 가족도 체크해요(권한표 '할 일 했어요' 가족 O) — 주 간병인과 같은 버튼 */''}<button class="z-chk ${dn?'on':''}" data-act="task" data-v="${i}" aria-pressed="${dn}" aria-label="${esc(t.l)} ${dn?'다 한 일 취소':'다 했어요'}">${Z_IC.check}</button>
     <div class="z-rt"><b>${esc(kid&&(t.self||t.mine)?t.l.replace(/^내 /,'엄마 '):t.l)}</b>${open?`<span class="s">${askStatus(t)}</span>`:meta?`<span class="s z-chip">${/^(오전|오후)?\s?\d{1,2}(시|:\d{2})/.test(meta)?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>':''}${meta}</span>`:''}</div>
     ${kid?(S.kidEdit?`<button class="z-act" data-act="task-del" data-v="${i}">빼기</button>`:open?`<button class="z-act solid" data-act="kid-take" data-v="${i}">내가 할게요</button>`:''):pill?`<button class="z-act quiet" data-act="ask" data-v="${i}" aria-label="${esc(t.l)} 가족에게 부탁하기">부탁하기</button>`:un?`<button class="z-act x-unask" data-act="ask-cancel" data-v="${i}" aria-label="${esc(t.l)} 부탁 취소하기">취소</button>`:''}
   </div>`;}
@@ -4657,7 +4657,7 @@ function zWeekStrip(){const today=isoDay(0),sun=new Date();sun.setHours(0,0,0,0)
     return `<button class="${iso===today?'on':''} ${iso<today?'past':''}" data-act="cal-open-day" data-v="${iso}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일${ev.length?', 일정 '+ev.length+'개':''}"><small>${KD[i]}</small><b>${d.getDate()}</b><i class="${ev.length?'':'no'}"></i></button>`;}).join('')}</div>`;}
 function zToday(kid){
   const idx=S.tasks.map((t,i)=>i).filter(i=>!S.tasks[i].gone&&showsToday(S.tasks[i]));
-  const stay=i=>!kid&&S._stay===i&&Date.now()-S._stayAt<1500;
+  const stay=i=>S._stay===i&&Date.now()-S._stayAt<1500;   /* 11-20: 가족도 체크하니 같은 1.1초 머무름 */
   const mine=idx.filter(i=>!takenT(S.tasks[i]));
   const todo=mine.filter(i=>!S.done[i]||stay(i)),done=mine.filter(i=>S.done[i]&&!stay(i)),tk=idx.filter(i=>takenT(S.tasks[i]));
   const dN=mine.filter(i=>S.done[i]).length,nx=zNext(kid);
