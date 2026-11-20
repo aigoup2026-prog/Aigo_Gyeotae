@@ -2395,6 +2395,18 @@ body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 /* 자녀 화면: 오른쪽 '고치기' 버튼을 가리지 않게 펭귄은 그 왼쪽에 */
 #app .z-today.kid .z-pmask{right:78px}
 
+/* 2026-11-20 돌봄 카드 사진 저장 시트(시안 B + 폰 세로형). PDF·링크 만들기 대신 */
+#app .cs-scrim{position:absolute;inset:0;background:rgba(21,21,21,.42);z-index:50;animation:fadeIn .2s ease}
+#app .cs-sheet{position:absolute;left:0;right:0;bottom:0;z-index:51;background:#FAFAF8;border-radius:28px 28px 0 0;padding:14px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;color:#151515;animation:csUp .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes csUp{from{transform:translateY(100%)}to{transform:none}}
+#app .cs-grab{width:44px;height:5px;border-radius:3px;background:#D6D3CC;align-self:center}
+#app .cs-h{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}#app .cs-h b{font-size:21px;font-weight:800}#app .cs-h span{font-size:13px;color:rgba(21,21,21,.55)}
+#app .cs-prev{height:min(330px,42vh);border-radius:18px;background:#EDEBE5;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;border:1px solid #E2DFD8;padding:10px 0}
+#app .cs-prev img{width:86%;height:auto;border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.14)}
+#app .cs-prev .cs-wait{align-self:center;font-size:15px;color:rgba(21,21,21,.6)}
+#app .cs-btn{height:58px;border-radius:18px;border:0;font:inherit;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+#app .cs-btn.pri{background:#151515;color:#fff}#app .cs-btn.line{background:#fff;color:#151515;border:1.5px solid #151515}
+#app .cs-btn:disabled{opacity:.4}#app .cs-btn svg{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -3526,6 +3538,17 @@ async function saveCardPdf(){
     pdf.save(cardFileName());
   }finally{el.remove();}
 }
+/* 돌봄 카드 사진 저장 시트: 미리보기 → 사진으로 저장 / 카톡 등으로 보내기 (2026-11-20, 시안 B + 폰 세로형 cardImage) */
+function vCardSave(){const st=S.cardSave,img=S._cardImg,ok=st==='ready'&&img;
+  const DLI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+  const SNI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6"/></svg>';
+  return `<div class="cs-scrim" data-act="card-save-close"></div>
+  <div class="cs-sheet" role="dialog" aria-modal="true" aria-label="돌봄 카드 사진">
+    <i class="cs-grab"></i><div class="cs-h"><b>돌봄 카드 사진</b><span>한 장으로 저장돼요</span></div>
+    <div class="cs-prev">${ok?`<img src="${img.url}" alt="${esc(S.pt||'')} 님 돌봄 카드">`:`<span class="cs-wait">${st==='fail'?'사진을 만들지 못했어요. 다시 눌러 주세요':'사진을 만들고 있어요…'}</span>`}</div>
+    <button class="cs-btn pri" data-act="card-save-album" ${ok?'':'disabled'}>${DLI}사진으로 저장</button>
+    <button class="cs-btn line" data-act="card-save-share" ${ok?'':'disabled'}>${SNI}카톡 등으로 보내기</button>
+  </div>`;}
 function vSavePop(){const st=S.savePop;
   return `<div class="sv-scrim ${S._saveNew?'in':''}" ${st==='saving'?'':'data-act="save-close"'}></div>
   <div class="svpop ${S._saveNew?'in':''} ${st}" role="dialog" aria-modal="true" aria-label="돌봄 카드 저장" tabindex="-1">
@@ -3881,7 +3904,7 @@ function render(){
   const nav=(S.screen||S.from==='child')?knav:`<nav aria-label="주요 메뉴">${NI(tabs.findIndex(t=>t[0]===S.tab))}${tabs.slice(0,2).map(navBtn).join('')}${FAB}${tabs.slice(2).map(navBtn).join('')}</nav>`;
   const sbar=`<div class="sbar"><span id="sbClock">${clockNow()}</span><span class="sb-ic">${ICON.signal}${ICON.wifi}${ICON.batt}</span></div>`;
   const shNew=!!S.sheet&&(S.sheet!==window._shLast||(S.sheet==='cal'&&S._calNew));window._shLast=S.sheet; /* 아래 창이 새로 열릴 때만 올라오는 움직임 (11-20) */
-  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal':''} ${shNew?'sin':''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
+  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal':''} ${shNew?'sin':''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.cardSave?vCardSave():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
       <span class="pop-ic">${ICON.clock}</span>
       <div id="popT" class="pop-t">오늘 아직 엄마 소식이 없어요</div>
       <div class="pop-b">오후 2시까지 소식이 없으면 영주, 지훈에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
@@ -3959,7 +3982,7 @@ document.addEventListener('click',e=>{
   const a=el.dataset.act, v=el.dataset.v;
   if(S.recId&&!['rec-stop','rec-start','vp-play','rec-del'].includes(a))recStop(true); /* 녹음 중 다른 곳을 누르면 녹음은 버려요 (2026-11-17) */
   switch(a){
-    case 'tab':S.mindPop=null;S.restPop=false;if(v==='rest'&&todayMind()&&todayMind().v!=null)setTimeout(()=>{if(maybeRestPop())render();},900);S.diaryOpen=false;S.savePop=null;if(S.tab!==v)S._tabChanged=true;S.tab=v;S.screen=null;S.from=null;S.restOpen=false;S.mindEdit=false;S.mindNote=false;if(v==='family'){S._readNow=S.unread;S.unread=0;S._toast=null;
+    case 'tab':S.cardSave=null;S.mindPop=null;S.restPop=false;if(v==='rest'&&todayMind()&&todayMind().v!=null)setTimeout(()=>{if(maybeRestPop())render();},900);S.diaryOpen=false;S.savePop=null;if(S.tab!==v)S._tabChanged=true;S.tab=v;S.screen=null;S.from=null;S.restOpen=false;S.mindEdit=false;S.mindNote=false;if(v==='family'){S._readNow=S.unread;S.unread=0;S._toast=null;
         if(!DEMO&&S.role==='carer'&&S.cheers.some(c=>!c.read)){S.cheers.forEach(c=>c.read=true);DB.markCheersRead();}}break;
     case 'help-no':S.helpAsk=false;S._keep=true;toast('보내지 않았어요');break;
     case 'help-yes':S.helpAsk=false;S._keep=true;S.pick='help';S._justPicked=true;S.sosAckBy=null;
@@ -4078,7 +4101,12 @@ document.addEventListener('click',e=>{
     case 'confirm-yes':{const c=S.confirm;S.confirm=null;if(!c)break;S._keep=true;S._busy=c.act==='role-primary'?'주 간병인을 넘기는 중이에요':'내보내는 중이에요';render();
       (c.act==='role-primary'?DB.transferPrimary(c.name):DB.removeMember(c.name)).then(r=>{S._busy=null;toast(r.ok?(c.act==='role-primary'?`${c.name} 님이 주 간병인이 됐어요`:`${c.name} 님을 내보냈어요`):(r.error||'처리하지 못했어요'));DB.reload();render();});return;}
       copyText(inviteLink('helper'));toast('돌봄 도우미 초대 링크를 복사했어요');S._keep=true;break;
-    case 'card-pdf':{if(S.savePop==='saving')break;S.savePop='saving';S._saveNew=true;S._keep=true;const t0=Date.now();
+    case 'card-pdf':{S.cardSave='loading';S._keep=true;S.cardShare=null; /* 2026-11-20: PDF·링크 대신 사진 */
+      cardImage().then(r=>{S._cardImg=r;if(S.cardSave){S.cardSave='ready';render();}},()=>{if(S.cardSave){S.cardSave='fail';render();}});break;}
+    case 'card-save-album':cardSaveTo('album');S._keep=true;break;
+    case 'card-save-share':cardSaveTo('share');S._keep=true;break;
+    case 'card-save-close':S.cardSave=null;S._keep=true;break;
+    case 'card-pdf-old':{if(S.savePop==='saving')break;S.savePop='saving';S._saveNew=true;S._keep=true;const t0=Date.now();
       setTimeout(()=>saveCardPdf().then(()=>'done',()=>'fail').then(r=>setTimeout(()=>{if(S.savePop==='saving'){S.savePop=r;render();}},Math.max(0,700-(Date.now()-t0)))),60);break;}
     case 'save-link':S.savePop=null;S.cardShare={days:'3'};S._keep=true;S._scrollShare=true;break;
     case 'card-print':S.savePop=null;S._keep=true;setTimeout(()=>window.print(),300);break;
@@ -4092,7 +4120,7 @@ document.addEventListener('click',e=>{
       if(!DEMO){const rec=diaryToday();DB.saveDiary(rec).then(r=>{if(r){rec.id=r.id;if(voice&&prev&&prev!==voice.path)DB.removeVoice(prev);}else{toast('일지를 서버에 저장하지 못했어요. 인터넷을 확인해 주세요');DB.reload();}});} /* 간병일지 → care_notes(0025), 목소리 0034 */
       S.diaryEdit=false;S.diaryDraft=null;S._keep=true;S._diarySaved=true;toast('오늘 일지를 남겼어요');};
       if(clip){upClip('diaryIn','note',fin);return;}fin(null);break;}
-    case 'ktab':S.ktab=v;S.kidEdit=false;if(S._prevK!==v)S._tabChanged=true;S._prevK=v;S.adding=false;S.compose=false;S.slotAdding=false;S.diaryOpen=false;S.savePop=null;break;
+    case 'ktab':S.cardSave=null;S.ktab=v;S.kidEdit=false;if(S._prevK!==v)S._tabChanged=true;S._prevK=v;S.adding=false;S.compose=false;S.slotAdding=false;S.diaryOpen=false;S.savePop=null;break;
     case 'kid-edit':S.kidEdit=!S.kidEdit;S.doneOpen=S.kidEdit||S.doneOpen;S._keep=true;break;
     case 'kid-take':{const t=S.tasks[v];if(t&&t.ask==='open'){t.ask=S.viewer;t.justTaken=true;const sl=S.slots.find(x=>x.taskIdx===+v);if(sl){sl.who=S.viewer;sl.mine=true;}toast(`‘${t.l}’ 맡았어요`);
         if(!DEMO&&t.id)DB.takeTask(t.id).then(ok=>{if(!ok){toast('다른 가족이 먼저 맡았어요');DB.reload();}});}S._keep=true;break;}
@@ -4515,6 +4543,7 @@ function backStep(){ /* 닫을 것이 있으면 닫고 true, 없으면(맨 처�
   if(S.install||S.inapp||S.screen==='cardview'||S.screen==='splash'||S.screen==='gathered')return false;
   if(S.mindPop){backFire('mind-pop-close');return true;}
   if(S.savePop){backFire('save-close');return true;}
+  if(S.cardSave){backFire('card-save-close');return true;}
   if(S.restPop){backFire('rest-pop-close');return true;}
   if(S.alarmTask!=null){backFire('alarm-later');return true;}
   if(S.helpAsk){backFire('help-no');return true;}
@@ -4747,8 +4776,7 @@ window.vCard=function(){
       return `<button class="z-diary" data-act="diary-open"><span class="k">간병일지 <em>${dt?'오늘 남김':'오늘 아직'}</em></span><span class="hand ${ld?'':'dim'}">${ld?(ld.text?esc(ld.text):'목소리로 남겼어요'):'오늘 있었던 일을 한 줄 적어 주세요'}</span>${ld&&(ld.text||'').length>28?'<span class="more">더보기</span>':''}<span class="z-pen">${dt?'보기':'쓰기'}</span></button>`;})()}
     ${nv?`<button class="z-ticket" data-act="cal-open-day" data-v="${nv.date}"><i class="z-tkpeng" aria-hidden="true"></i><span class="z-tdt"><b class="z-num">${nvd.d}</b><small>${nvd.m}월 ${nvd.w}요일</small></span><span class="t"><small>다가오는 일정</small><b>${esc(nv.l.replace(/^영수 님 |^순자 님 /,''))}</b>${nvd.tm?`<span>${esc(nvd.tm)}</span>`:''}</span></button>`:''}
     ${share?share.outerHTML:''}
-    ${S.cardShare?vCardShare():''}
-  </div>`;};
+  </div>`;}; /* 2026-11-20: 링크 만들기(vCardShare) 뺌 — 사진 저장만 */
 
 /* ── 시작 화면 ── */
 
