@@ -4135,7 +4135,11 @@ document.addEventListener('click',e=>{
     case 'kid-edit':S.kidEdit=!S.kidEdit;S.doneOpen=S.kidEdit||S.doneOpen;S._keep=true;break;
     case 'kid-take':{const t=S.tasks[v];if(t&&t.ask==='open'){t.ask=S.viewer;t.justTaken=true;const sl=S.slots.find(x=>x.taskIdx===+v);if(sl){sl.who=S.viewer;sl.mine=true;}toast(`‘${t.l}’ 맡았어요`);
         if(!DEMO&&t.id)DB.takeTask(t.id).then(ok=>{if(!ok){toast('다른 가족이 먼저 맡았어요');DB.reload();}});}S._keep=true;break;}
-    case 'card-tile':S.cardOpen=S.cardOpen===v?null:v;S._panelNew=!!S.cardOpen;S.cardEdit=null;S._keep=true;break;
+    case 'card-tile':{if(S.cardEdit&&S._cardBak){S.card=S._cardBak;S._cardBak=null;} /* 고치던 중 다른 칸을 누르면 취소와 같아요(깔아 둔 빈 줄도 사라짐) */
+      S.cardOpen=S.cardOpen===v?null:v;S._panelNew=!!S.cardOpen;S.cardEdit=null;S._keep=true;
+      /* 2026-11-20: 비어 있는 칸을 열면 바로 고치기 상태로, 목록 칸은 빈 줄 하나를 깔아 둬요(어디에 쓰는지 바로 보이게). 저장할 때 빈 줄은 빠지고, 취소하면 원래대로 */
+      const C=S.card,empty=S.cardOpen&&(Array.isArray(C[v])?!C[v].length:v==='calm'&&!C.calm);
+      if(empty){S._cardBak=JSON.parse(JSON.stringify(C));S.cardEdit=v;if(Array.isArray(C[v]))C[v].push(['','']);}break;}
     case 'card-share-open':S.cardShare={days:'3'};S._keep=true;break;
     case 'card-share-days':S.cardShare.days=v;S._keep=true;break;
     case 'card-share-make':{const cs=S.cardShare;cs.until=untilLabel(cs.days);
@@ -4770,7 +4774,8 @@ window.vCard=function(){
   const html=_vCard0(),kid=S.screen==='child';const tmp=document.createElement('div');tmp.innerHTML=html;
   const panel=tmp.querySelector('.cpanel'),share=tmp.querySelector('.status-msg');
   const open=S.cardOpen,dt=diaryToday(),nv=nextVisit(),C=S.card;
-  const cnt={meds:C.meds.length,routine:C.routine.length,calm:C.calm?1:0,contacts:C.contacts.length};
+  const fill=r=>(r||[]).filter(([a,b])=>String(a||"").trim()||String(b||"").trim()).length; /* 빈 줄은 세지 않아요 */
+  const cnt={meds:fill(C.meds),routine:fill(C.routine),calm:C.calm?1:0,contacts:fill(C.contacts)};
   const nvd=nv?(()=>{const [y,m,d]=nv.date.split('-').map(Number);return {m,d,w:KD[new Date(y,m-1,d).getDay()],tm:(nv.s.match(/(오전|오후)\s?\d{1,2}시(\s?\d{1,2}분)?|\d{1,2}:\d{2}/)||[''])[0]};})():null;
   const CI={meds:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.9 8.9l4.2 6"/></svg>',
     routine:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
