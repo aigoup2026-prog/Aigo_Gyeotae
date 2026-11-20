@@ -2396,8 +2396,8 @@ body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 #app .z-today.kid .z-pmask{right:78px}
 
 /* 2026-11-20 돌봄 카드 사진 저장 시트(시안 B + 폰 세로형). PDF·링크 만들기 대신 */
-#app .cs-scrim{position:absolute;inset:0;background:rgba(21,21,21,.42);z-index:50;animation:fadeIn .2s ease}
-#app .cs-sheet{position:absolute;left:0;right:0;bottom:0;z-index:51;background:#FAFAF8;border-radius:28px 28px 0 0;padding:14px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;color:#151515;animation:csUp .28s cubic-bezier(.2,.8,.3,1)}
+#app .cs-scrim{position:absolute;inset:0;background:rgba(21,21,21,.42);z-index:50}#app .cs-scrim.in{animation:fadeIn .2s ease}
+#app .cs-sheet{position:absolute;left:0;right:0;bottom:0;z-index:51;background:#FAFAF8;border-radius:28px 28px 0 0;padding:14px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;color:#151515}#app .cs-sheet.in{animation:csUp .28s cubic-bezier(.2,.8,.3,1)}
 @keyframes csUp{from{transform:translateY(100%)}to{transform:none}}
 #app .cs-grab{width:44px;height:5px;border-radius:3px;background:#D6D3CC;align-self:center}
 #app .cs-h{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}#app .cs-h b{font-size:21px;font-weight:800}#app .cs-h span{font-size:13px;color:rgba(21,21,21,.55)}
@@ -2882,6 +2882,10 @@ function cardSaveTo(kind){const img=S._cardImg;if(!img)return;
   /* 안드로이드·PC: 내려받기 → 갤러리의 ‘다운로드’ 앨범에 보여요 */
   const a=document.createElement('a');a.href=img.url;a.download=img.name;document.body.appendChild(a);a.click();a.remove();
   toast('저장했어요. 갤러리 ‘다운로드’ 앨범에서 볼 수 있어요');}
+/* 2026-11-20: '사진으로 저장'은 공유 창 없이 바로 내려받기만 (안드로이드: 갤러리 '다운로드', 아이폰: 파일 앱 '다운로드') */
+function cardSaveDirect(){const img=S._cardImg;if(!img)return;
+  const a=document.createElement('a');a.href=img.url;a.download=img.name;document.body.appendChild(a);a.click();a.remove();
+  toast(IS_IOS?'저장했어요. 파일 앱 ‘다운로드’에서 볼 수 있어요':'저장했어요. 갤러리 ‘다운로드’ 앨범에서 볼 수 있어요');}
 function shareOr(title,text,url){if(navigator.share){navigator.share({title,text,url}).catch(()=>{});return true;}copyText(url);return false;}
 const telBtn=(cls,tel,inner,demoAct)=>DEMO?`<button class="${cls}" ${demoAct||''}>${inner}</button>`:(tel?`<a class="${cls}" href="tel:${tel}">${inner}</a>`:'');
 
@@ -3542,12 +3546,13 @@ async function saveCardPdf(){
 function vCardSave(){const st=S.cardSave,img=S._cardImg,ok=st==='ready'&&img;
   const DLI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
   const SNI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6"/></svg>';
-  return `<div class="cs-scrim" data-act="card-save-close"></div>
-  <div class="cs-sheet" role="dialog" aria-modal="true" aria-label="돌봄 카드 사진">
+  const nw=S._csNew;S._csNew=false; /* 처음 열 때만 올라와요 — 버튼을 눌러 다시 그려도 시트는 제자리 */
+  return `<div class="cs-scrim ${nw?'in':''}" data-act="card-save-close"></div>
+  <div class="cs-sheet ${nw?'in':''}" role="dialog" aria-modal="true" aria-label="돌봄 카드 사진">
     <i class="cs-grab"></i><div class="cs-h"><b>돌봄 카드 사진</b><span>한 장으로 저장돼요</span></div>
     <div class="cs-prev">${ok?`<img src="${img.url}" alt="${esc(S.pt||'')} 님 돌봄 카드">`:`<span class="cs-wait">${st==='fail'?'사진을 만들지 못했어요. 다시 눌러 주세요':'사진을 만들고 있어요…'}</span>`}</div>
     <button class="cs-btn pri" data-act="card-save-album" ${ok?'':'disabled'}>${DLI}사진으로 저장</button>
-    <button class="cs-btn line" data-act="card-save-share" ${ok?'':'disabled'}>${SNI}카톡 등으로 보내기</button>
+    <button class="cs-btn line" data-act="card-save-share" ${ok?'':'disabled'}>${SNI}공유하기</button>
   </div>`;}
 function vSavePop(){const st=S.savePop;
   return `<div class="sv-scrim ${S._saveNew?'in':''}" ${st==='saving'?'':'data-act="save-close"'}></div>
@@ -4101,9 +4106,9 @@ document.addEventListener('click',e=>{
     case 'confirm-yes':{const c=S.confirm;S.confirm=null;if(!c)break;S._keep=true;S._busy=c.act==='role-primary'?'주 간병인을 넘기는 중이에요':'내보내는 중이에요';render();
       (c.act==='role-primary'?DB.transferPrimary(c.name):DB.removeMember(c.name)).then(r=>{S._busy=null;toast(r.ok?(c.act==='role-primary'?`${c.name} 님이 주 간병인이 됐어요`:`${c.name} 님을 내보냈어요`):(r.error||'처리하지 못했어요'));DB.reload();render();});return;}
       copyText(inviteLink('helper'));toast('돌봄 도우미 초대 링크를 복사했어요');S._keep=true;break;
-    case 'card-pdf':{S.cardSave='loading';S._keep=true;S.cardShare=null; /* 2026-11-20: PDF·링크 대신 사진 */
+    case 'card-pdf':{S.cardSave='loading';S._csNew=true;S._keep=true;S.cardShare=null; /* 2026-11-20: PDF·링크 대신 사진 */
       cardImage().then(r=>{S._cardImg=r;if(S.cardSave){S.cardSave='ready';render();}},()=>{if(S.cardSave){S.cardSave='fail';render();}});break;}
-    case 'card-save-album':cardSaveTo('album');S._keep=true;break;
+    case 'card-save-album':cardSaveDirect();S._keep=true;break;
     case 'card-save-share':cardSaveTo('share');S._keep=true;break;
     case 'card-save-close':S.cardSave=null;S._keep=true;break;
     case 'card-pdf-old':{if(S.savePop==='saving')break;S.savePop='saving';S._saveNew=true;S._keep=true;const t0=Date.now();
