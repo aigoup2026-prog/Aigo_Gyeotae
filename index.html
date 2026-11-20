@@ -1047,13 +1047,14 @@ nav button.on svg{transform:translateY(-1px)}
 #app:not(.still) .scroll>*:nth-child(4){animation-delay:.15s}#app:not(.still) .scroll>*:nth-child(5){animation-delay:.2s}#app:not(.still) .scroll>*:nth-child(n+6){animation-delay:.24s}
 #app:not(.still) .wx-scene{animation:sceneIn .8s ease both}@keyframes sceneIn{from{opacity:0}}
 #app:not(.still) .moodc{animation:viewIn .6s var(--ease) .1s both}#app:not(.still) .nextc{animation:viewIn .6s var(--ease) .16s both}
-.sheet{animation:sheetUp .55s var(--ease)!important;border-radius:30px 30px 0 0!important;background:var(--card)!important}
+.sheet{animation:none!important;border-radius:30px 30px 0 0!important;background:var(--card)!important}
+.sheet.sin{animation:sheetUp .55s var(--ease)!important} /* 11-20: 처음 열릴 때만 올라와요. 열린 채 다시 그릴 때(글자 크기·알림 등)는 그 자리에 */
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 .scrim{transition:opacity .4s ease!important}
 .t3-row{transition:transform .4s var(--spring)}.t3-row:active{transform:scale(.985)}
 .t3 .box{will-change:transform}.t3.just-checked .box{animation:boxPop .5s var(--spring)}
 .toast{border-radius:999px!important;background:rgba(30,35,51,.92)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-@media (prefers-reduced-motion:reduce){#app .scroll>*,.pills3 .pt i,.cpanel.in,.sheet,.wx-scene{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#app .scroll>*,.pills3 .pt i,.cpanel.in,.sheet,.sheet.sin,.wx-scene{animation:none!important}}
 
 .scroll>*,.ob-body>*{flex-shrink:0}
 .sunbtn svg *{fill:#3C1E1E!important}
@@ -3869,7 +3870,8 @@ function render(){
   const NI=k=>{const i=k==null?-1:k<2?k:k+1;if(i<0)return '';const i0=window._navI!=null&&window._navI!==i?window._navI:i;window._navI=i;return `<i class="nav-ind ${i0!==i?'go':''}" style="--i:${i};--i0:${i0}" aria-hidden="true"></i>`;};
   const nav=(S.screen||S.from==='child')?knav:`<nav aria-label="주요 메뉴">${NI(tabs.findIndex(t=>t[0]===S.tab))}${tabs.slice(0,2).map(navBtn).join('')}${FAB}${tabs.slice(2).map(navBtn).join('')}</nav>`;
   const sbar=`<div class="sbar"><span id="sbClock">${clockNow()}</span><span class="sb-ic">${ICON.signal}${ICON.wifi}${ICON.batt}</span></div>`;
-  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal'+(S._calNew?' sin':''):''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
+  const shNew=!!S.sheet&&(S.sheet!==window._shLast||(S.sheet==='cal'&&S._calNew));window._shLast=S.sheet; /* 아래 창이 새로 열릴 때만 올라오는 움직임 (11-20) */
+  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal':''} ${shNew?'sin':''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
       <span class="pop-ic">${ICON.clock}</span>
       <div id="popT" class="pop-t">오늘 아직 엄마 소식이 없어요</div>
       <div class="pop-b">오후 2시까지 소식이 없으면 영주, 지훈에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
@@ -3889,12 +3891,12 @@ function render(){
     }
   }
   html=html.split('\u0001').join(''); /* esc()가 넣은 보호 표시 지우기 */
-  const shOld=app.querySelector('.sheet.cal'),shKeep=shOld?shOld.scrollTop:0;
+  const shOld=app.querySelector('.sheet.show'),shKeep=shOld?shOld.scrollTop:0; /* 열린 아래 창은 다시 그려도 내려 본 자리 그대로 */
   const mn=document.getElementById('mindNoteIn');if(mn&&(S.mindNote||S.mindPop==='note'))S.mindNoteDraft=mn.value;const dyi=document.getElementById('diaryIn');if(dyi&&S.diaryOpen)S.diaryDraft=dyi.value;
   app.classList.toggle('reclive',!!S.recId);
   app.classList.toggle('bigtext',S.screen==='child'?!!S.kidBig:!!S.big&&S.screen!=='onboard');
   app.innerHTML=html;app.classList.toggle('t-wx',!!app.querySelector('.wx-scene'));app.classList.toggle('t-flat',!!app.querySelector('.wxs'));app.classList.toggle('t-card',!!app.querySelector('.card3'));if(!app.querySelector('.wx-scene'))app.classList.remove('wx-dk');else{const wv=(()=>{const r=todayMind(),ed=!r||r.v==null||S.mindEdit;return ed?(S.mindDraft??.5):r.v;})();app.classList.toggle('wx-dk',wv<.32);}
-  if(S.sheet==='cal'&&!S._calNew){const sh=app.querySelector('.sheet.cal');if(sh)sh.scrollTop=shKeep;}S._calNew=false;
+  if(S.sheet&&!shNew){const sh=app.querySelector('.sheet.show');if(sh)sh.scrollTop=shKeep;}S._calNew=false;
   if(S._scrollAdd){S._scrollAdd=false;setTimeout(()=>{const el=app.querySelector('.add-box');if(el)el.scrollIntoView({block:'center',behavior:'smooth'});},60);}
   if(S._scrollShare){S._scrollShare=false;setTimeout(()=>{const x=document.querySelector('.scroll .white[style*="border:2px solid var(--accent)"]');if(x)x.scrollIntoView({behavior:'smooth',block:'center'});},60);}
   const vk=[S.screen,S.tab,S.from,S.ob,S.ktab].join('|');const sc=app.querySelector('.scroll');
