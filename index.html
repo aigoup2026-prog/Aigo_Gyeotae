@@ -1054,7 +1054,9 @@ nav button.on svg{transform:translateY(-1px)}
 #app:not(.still) .wx-scene{animation:sceneIn .8s ease both}@keyframes sceneIn{from{opacity:0}}
 #app:not(.still) .moodc{animation:viewIn .6s var(--ease) .1s both}#app:not(.still) .nextc{animation:viewIn .6s var(--ease) .16s both}
 .sheet{animation:none!important;border-radius:30px 30px 0 0!important;background:var(--card)!important}
-.sheet.sin{animation:sheetUp .55s var(--ease)!important} /* 11-20: 처음 열릴 때만 올라와요. 열린 채 다시 그릴 때(글자 크기·알림 등)는 그 자리에 */
+.sheet.sin{animation:sheetUp .55s var(--ease)!important}
+.sheet.sout{animation:sheetDown .26s ease-in forwards!important}.scrim.sout{opacity:0!important;transition:opacity .26s}
+@keyframes sheetDown{from{transform:none}to{transform:translateY(100%)}} /* 11-20: 처음 열릴 때만 올라와요. 열린 채 다시 그릴 때(글자 크기·알림 등)는 그 자리에 */
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 .scrim{transition:opacity .4s ease!important}
 .t3-row{transition:transform .4s var(--spring)}.t3-row:active{transform:scale(.985)}
@@ -4401,7 +4403,11 @@ document.addEventListener('click',e=>{
     case 'ob-need':S.needs=S.needs.includes(v)?S.needs.filter(x=>x!==v):[...S.needs,v];break;
     case 'ob-grade':S.grade=v==='없음·잘 몰라요'?'잘 몰라요':v;if(v==='인지지원등급'&&!S.needs.includes('치매·기억력'))S.needs.push('치매·기억력');S._keep=true;break;
     case 'ob-inv':S.invite[v]=!S.invite[v];break;
-    case 'guide':S.screen='onboard';S.ob=6;S.obGuideOnly=true;break;
+    case 'guide':{ /* 11-22: 설정 창을 먼저 아래로 내리고 바로 사용법을 보여줘요 (전에는 설정 창이 사용법 위에 남아 있었어요) */
+      const go=()=>{S.sheet=null;S.screen='onboard';S.ob=6;S.obGuideOnly=true;render();};
+      const sh=document.querySelector('.sheet.show');
+      if(sh&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sh.classList.add('sout');const sc=document.querySelector('.scrim.show');if(sc)sc.classList.add('sout');setTimeout(go,260);}else go();
+      return;}
     case 'demo-onboard':S.sheet=null;startSplash();return;
   }
   persist();
