@@ -74,26 +74,29 @@ function message(event: string, members: Member[], record: Record<string, unknow
   const primaryName = members.find((m) => m.role === "primary")?.name ?? "가족";
   const carer = carerTitle(room, primaryName);                      // 가족·도우미가 받는 알림에서 주 간병인을 부르는 말
   const by = (id: unknown) => members.find((m) => m.id === id)?.name ?? "가족"; // 주 간병인이 받는 알림에서 가족 이름
+  /* 2026-11-22 사용자 결정(B): 사람 이름 뒤에 ' 님'을 붙이고 말끝은 높임말. 이름을 모르면 '가족' 그대로. '엄마'·'아빠' 호칭은 그대로 */
+  const nim = (n: string) => (n === "가족" ? n : `${n} 님`);
+  const byN = (id: unknown) => nim(by(id));
   switch (event) {
     case "sos.insert":
-      return { title: "도와주세요", body: `${josa(carer, "이", "가")} 도움을 요청했어요. 지금 바로 전화해 주세요.`, url: "/", tag: `sos:${record.id}` };
+      return { title: "도와주세요", body: `${josa(carer, "이", "가")} 도움을 요청하셨어요. 지금 바로 전화해 주세요.`, url: "/", tag: `sos:${record.id}` };
     case "sos.ack":
-      return { title: "확인했어요", body: `${josa(by(record.acked_by), "이", "가")} 확인했어요. 곧 전화가 올 거예요.`, url: "/", tag: `sos:${record.id}` };
+      return { title: "확인하셨어요", body: `${josa(byN(record.acked_by), "이", "가")} 확인하셨어요. 곧 전화가 올 거예요.`, url: "/", tag: `sos:${record.id}` };
     case "moods.insert":
-      return { title: `${carer} 오늘 기분`, body: record.kind === "hard" ? "“조금 힘들어요”를 보냈어요. 안부 한마디 전해 보세요." : "“괜찮아요”를 보냈어요.", url: "/", tag: `mood:${record.id}` };
+      return { title: `${carer} 오늘 기분`, body: record.kind === "hard" ? "“조금 힘들어요”를 보내셨어요. 안부 한마디 전해 보세요." : "“괜찮아요”를 보내셨어요.", url: "/", tag: `mood:${record.id}` };
     case "tasks.asked":
       return { title: `${carer} 부탁`, body: `“${record.label}” 맡아 줄 수 있을까요?`, url: "/", tag: `task:${record.id}` };
     case "tasks.taken":
-      return { title: "맡았어요", body: `${josa(by(record.ask_by), "이", "가")} “${record.label}”${hasBatchim(String(record.label)) ? "을" : "를"} 맡았어요.`, url: "/", tag: `task:${record.id}` };
+      return { title: "맡으셨어요", body: `${josa(byN(record.ask_by), "이", "가")} “${record.label}”${hasBatchim(String(record.label)) ? "을" : "를"} 맡으셨어요.`, url: "/", tag: `task:${record.id}` };
     case "members.insert":
-      return { title: "가족이 들어왔어요", body: `${josa(String(record.name), "이", "가")} 가족방에 들어왔어요.`, url: "/", tag: `member:${record.id}` };
+      return { title: "가족이 들어오셨어요", body: `${josa(nim(String(record.name)), "이", "가")} 가족방에 들어오셨어요.`, url: "/", tag: `member:${record.id}` };
     case "tasks.alarm":  // 약·할 일 알림(cron). 문구는 앱 안 알림 창과 같은 말투
       return { title: /약/.test(String(record.label)) ? "약 드실 시간이에요" : "할 일 시간이에요", body: `“${record.label}” · ${record.alarm_at}`, url: "/", tag: `alarm:${record.id}` };
     case "cheers.insert": {  // 안부: 가족 이름 + 글 앞부분 (길면 자른다)
       const t = String(record.body ?? "").trim(); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
       const vs = Number(record.voice_sec || 0), vlen = vs ? `${Math.floor(vs / 60)}:${String(vs % 60).padStart(2, "0")}` : "";   // 목소리 안부(0034, ADR-020)
-      const body = vs ? (short ? `목소리 안부 (${vlen}) · “${short}”` : `목소리 안부를 보냈어요 (${vlen})`) : `“${short}”`;
-      return { title: `${by(record.from_member)} 안부`, body, url: "/", tag: `cheer:${record.id}` };
+      const body = vs ? (short ? `목소리 안부 (${vlen}) · “${short}”` : `목소리 안부를 보내셨어요 (${vlen})`) : `“${short}”`;
+      return { title: `${byN(record.from_member)} 안부`, body, url: "/", tag: `cheer:${record.id}` };
     }
     case "rest.step": {  // 쉼 신청 4단계. 문구는 앱 화면(STEPS·KIND_SHORT)과 같은 말
       const STEPS = ["기관 찾기", "기관에 전화해 날짜 확인", "이용 계약", "쉬는 날 확정"];
@@ -103,7 +106,7 @@ function message(event: string, members: Member[], record: Record<string, unknow
       const step = Number(record.step ?? 0);
       const done = Array.isArray(record.steps_done) ? record.steps_done.filter(Boolean).length : step + 1;
       if (step >= 3) return { title: "쉬는 날이 잡혔어요", body: `${when} ${kind}. 그날 돌봄은 기관이 맡아요.`, url: "/", tag: `rest:${record.id}` };
-      return { title: `쉬는 날 신청 ${done}/4`, body: `${josa(by(record.actor), "이", "가")} ‘${STEPS[step]}’ 단계를 마쳤어요. (${when} ${kind})`, url: "/", tag: `rest:${record.id}` };
+      return { title: `쉬는 날 신청 ${done}/4`, body: `${josa(byN(record.actor), "이", "가")} ‘${STEPS[step]}’ 단계를 마치셨어요. (${when} ${kind})`, url: "/", tag: `rest:${record.id}` };
     }
     case "nonews.first":   // 문구는 프로토타입 가족 화면 안내와 같은 말
       return { title: `오늘 아직 ${carer} 소식이 없어요`, body: "먼저 안부 전화를 드려 보세요. 밤 10시까지 소식이 없으면 다른 가족에게도 알려요.", url: "/", tag: `nonews:${record.day}` };
@@ -114,12 +117,12 @@ function message(event: string, members: Member[], record: Record<string, unknow
     case "nonews.me2":
       return { title: "오늘 마음 날씨", body: "아직 마음 날씨를 안 남겨 주셨어요. 간병인 분의 마음을 알고 싶어요.", url: "/", tag: `nonews-me:${record.day}` };
     case "slots.done":
-      return { title: "다녀왔어요", body: `${josa(by(record.assignee), "이", "가")} “${record.label}” 다녀왔어요.`, url: "/", tag: `slot:${record.id}` };
+      return { title: "다녀오셨어요", body: `${josa(byN(record.assignee), "이", "가")} “${record.label}” 다녀오셨어요.`, url: "/", tag: `slot:${record.id}` };
     case "minds.insert": {  // 마음 날씨: 제목에 날씨 말, 본문에 한 마디 앞부분 (문구는 앱 쉼 화면 SKY_WORD 와 같다)
       const v = Number(record.v ?? 0.5); const word = ["비가 와요", "많이 흐려요", "조금 흐려요", "맑아요", "활짝 맑아요"][Math.min(4, Math.floor(v * 5))];
       const t = String(record.note ?? ""); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
       const vs = Number(record.voice_sec || 0);   // 목소리 한 마디(0034, ADR-020)
-      return { title: `${carer} 오늘 마음 날씨 · ${word}`, body: short ? `“${short}”` : vs ? `목소리로 한 마디를 남겼어요 (${Math.floor(vs / 60)}:${String(vs % 60).padStart(2, "0")})` : "오늘 마음 날씨를 남겼어요.", url: "/", tag: `mind:${record.day}` };
+      return { title: `${carer} 오늘 마음 날씨 · ${word}`, body: short ? `“${short}”` : vs ? `목소리로 한 마디를 남기셨어요 (${Math.floor(vs / 60)}:${String(vs % 60).padStart(2, "0")})` : "오늘 마음 날씨를 남기셨어요.", url: "/", tag: `mind:${record.day}` };
     }
     case "mind.tell":
       return { title: `${carer} 소식`, body: "요즘 마음이 힘들다고 하셨어요. 안부 전화나 한 마디를 남겨 주세요.", url: "/", tag: `mindtell:${record.day}` };
