@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>화면 전환 비교</title>
+<link rel="stylesheet" href="../../fonts/pretendard.css">
+<style>
+/* 2026-11-23 팀원 피드백 반영 전·후 비교 (바탕색 속도, 쉼 탭 맨 위 도형). 이미지로 렌더해서 전달 */
+body{margin:0;background:#F4F3EF;font-family:Pretendard,'Noto Sans KR',sans-serif;color:#151515}
+.wrap{width:1180px;padding:34px 40px 40px;box-sizing:border-box}
+h1{font-size:28px;margin:0 0 6px}.lead{margin:0 0 26px;color:#555;font-size:15px}
+h2{font-size:20px;margin:30px 0 4px}.sub{margin:0 0 14px;color:#666;font-size:14px}
+.row{display:grid;grid-template-columns:150px repeat(8,1fr);gap:8px;align-items:center;margin-bottom:10px}
+.lab{font-size:14px;font-weight:800;line-height:1.35}.lab small{display:block;font-weight:600;color:#777;font-size:12px}
+.ph{height:132px;border-radius:14px;position:relative;overflow:hidden;border:1px solid #DDD9D0}
+.ph b{position:absolute;left:10px;top:44px;font-size:30px;font-weight:900}
+.ph i{position:absolute;right:-14px;top:-18px;width:66px;height:52px;border-radius:30px;background:#E9DFE6}
+.ph em{position:absolute;left:8px;bottom:6px;font-style:normal;font-size:11px;color:rgba(0,0,0,.55);font-weight:700}
+.tick{display:grid;grid-template-columns:150px repeat(8,1fr);gap:8px;font-size:12.5px;color:#666;font-weight:700;margin-bottom:6px}
+.tick span{text-align:center}
+.bad{color:#C8452F}.good{color:#2F7D5B}
+.tops{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.top{border-radius:22px;overflow:hidden;position:relative;height:300px;border:1px solid #DDD9D0;background:url(_rest_now.png) top center/390px auto no-repeat}
+.band{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;padding-left:28px;font-weight:700;font-size:15px}
+.cap{margin-top:10px;font-size:14px;line-height:1.55}.cap b{font-size:15px}
+.note{margin-top:26px;font-size:13.5px;color:#666;line-height:1.6;border-top:1px solid #DDD9D0;padding-top:14px}
+</style></head><body><div class="wrap">
+<h1>화면 전환 · 전후 비교</h1>
+<p class="lead">‘오늘’(흰 바탕)에서 ‘쉼’(구름 청록)으로 넘어갈 때, 화면 내용과 바탕색이 몇 초에 맞춰지는지와 맨 위 여백 모양을 비교했어요.</p>
+
+<h2>① 바탕색이 따라오는 속도</h2>
+<p class="sub">칸마다 탭을 누른 뒤 지난 시간이에요. 글자(구름)는 0초에 바로 바뀌는데, 바탕색이 얼마나 늦게 따라오는지 보세요.</p>
+<div class="tick" id="tick"></div>
+<div id="rows"></div>
+
+<h2>② 쉼 탭 맨 위 여백 (아이폰 홈 화면 앱)</h2>
+<p class="sub">시계·배터리가 있는 맨 위 띠. 아이폰은 앱이 정해 준 ‘띠 색’으로 이 부분을 칠하고, 색을 바꾸면 스스로 천천히 바꿔요.</p>
+<div class="tops">
+  <div><div class="top"><div class="band" style="background:#F2EEE8">9:41</div></div>
+    <div class="cap"><b class="bad">처음</b> · 띠 색이 늘 베이지(#F2EEE8)<br>구름이 베이지 띠에 가려 <b>잘려 보이고</b>, 청록 바탕과 띠 색이 달라요.</div></div>
+  <div><div class="top"><div class="band" style="background:linear-gradient(90deg,#F2EEE8,#91AFA5)">9:41</div></div>
+    <div class="cap"><b class="bad">지난번(0.28초)</b> · 띠 색을 바탕색으로 바꾸게 했지만<br>아이폰이 띠 색을 <b>천천히 섞어 바꿔서</b> 여전히 늦고, 띠가 구름을 덮어요.</div></div>
+  <div><div class="top"><div class="band" style="background:transparent">9:41</div></div>
+    <div class="cap"><b class="good">이번</b> · 아이폰에서는 띠 색 지정을 뺐어요<br>띠 뒤로 앱 화면이 그대로 비쳐 <b>구름이 맨 위까지 채워지고</b>, 바탕과 같은 순간에 바뀌어요.</div></div>
+</div>
+<div class="note">재현 그림이에요(실제 아이폰 캡처 아님). 갤럭시는 맨 위 띠가 앱 화면과 따로라서 구름이 띠 아래로 들어가지는 않고, 띠 색만 바탕색과 같은 순간에 바뀌어요. 바탕색은 ‘오늘’ #FAFAF8 → ‘쉼(구름)’ #91AFA5 예시.</div>
+</div>
+<script>
+const T=[0,40,80,140,200,280,450,700],A=[250,250,248],B=[145,175,165];
+const ease=t=>t<=0?0:t>=1?1:(t=>{/* ease 근사 */return t*t*(3-2*t)})(t);
+const mix=k=>`rgb(${A.map((a,i)=>Math.round(a+(B[i]-a)*k)).join(',')})`;
+document.getElementById('tick').innerHTML='<span></span>'+T.map(t=>`<span>${t===0?'누른 순간':t+'ms'}</span>`).join('');
+const R=[['처음','0.7초에 걸쳐 바뀜',700,'bad'],['지난번','0.28초에 걸쳐 바뀜',280,'bad'],['이번','지연 없이 바로',0,'good']];
+document.getElementById('rows').innerHTML=R.map(([n,d,dur,c])=>`<div class="row"><div class="lab ${c}">${n}<small>${d}</small></div>${T.map(t=>{const k=dur?ease(t/dur):1,ok=k>=.98;
+  return `<div class="ph" style="background:${mix(k)}"><i></i><b>구름</b><em>${ok?'맞춰짐':'바탕 '+Math.round(k*100)+'%'}</em></div>`;}).join('')}</div>`).join('');
+</script></body></html>
