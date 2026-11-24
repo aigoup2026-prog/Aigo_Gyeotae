@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>스크롤 영역 시안</title>
+<link rel="stylesheet" href="../../fonts/pretendard.css">
+<style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}
+.w{width:1290px;padding:30px 36px;box-sizing:border-box}
+h1{font-size:27px;margin:0 0 6px}.lead{margin:0 0 20px;color:#555;font-size:15px;line-height:1.5}
+.grid{display:grid;grid-template-columns:150px repeat(3,1fr);gap:16px;align-items:start}
+.hd{font-size:20px;font-weight:900;text-align:center}.hd small{display:block;font-size:13px;font-weight:600;color:#666;margin-top:4px}
+.rl{font-size:15px;font-weight:800;padding-top:30px;line-height:1.4}.rl small{display:block;font-weight:600;color:#777;font-size:12.5px}
+.sh{width:100%;border-radius:26px;border:1px solid #D9D5CC;display:block}
+.cap{font-size:13.5px;line-height:1.5;margin-top:8px}.bad{color:#C8452F;font-weight:800}.good{color:#2F7D5B;font-weight:800}
+.note{margin-top:22px;font-size:13px;color:#666;line-height:1.6;border-top:1px solid #DDD9D0;padding-top:12px}
+</style></head><body><div class="w">
+<h1>쉼 탭 위·아래 잘림 — 지금 · A안 · B안</h1>
+<p class="lead">아이폰 홈 화면 앱(다이내믹 아일랜드, 시계 글자 흰색)을 흉내 낸 재현 그림이에요. 위쪽 줄은 처음 열었을 때, 아래쪽 줄은 손가락으로 조금(약 45px) 올렸을 때예요.</p>
+<div class="grid">
+  <div></div><div class="hd">지금<small>틀 위·아래 여백이 그대로</small></div><div class="hd">A안 (추천)<small>끝까지 늘리고 위쪽은 서서히 흐려짐</small></div><div class="hd">B안<small>끝까지 늘리기만</small></div>
+  <div class="rl">처음 화면<small>맨 위</small></div>
+  <div><img class="sh" src="out/now-0.png"><div class="cap"><span class="bad">‘이대로 남기기’가 탭 바 밑에 깔려 있고,</span> 스크롤 영역이 탭 바 아래에서 끝나 화면 맨 아래(홈 막대 쪽)에서 내용이 끊겨요.</div></div>
+  <div><img class="sh" src="out/a-0.png"><div class="cap"><span class="good">날짜·‘구름’ 자리는 지금과 같아요.</span> 내용이 탭 바 유리 뒤로 화면 맨 아래까지 이어지고, 조금 올리면 버튼이 탭 바 위로 다 보여요.</div></div>
+  <div><img class="sh" src="out/b-0.png"><div class="cap"><span class="good">처음 화면은 A안과 같아요.</span></div></div>
+  <div class="rl">조금 올렸을 때<small>약 45px</small></div>
+  <div><img class="sh" src="out/now-45.png"><div class="cap"><span class="bad">날짜·달력 버튼이 시계 줄 아래 선에서 칼로 자른 듯 잘려요.</span> 보내 주신 캡처의 달력 버튼 잘림이 이거예요.</div></div>
+  <div><img class="sh" src="out/a-45.png"><div class="cap"><span class="good">글이 시계 줄 근처에서 서서히 사라져요.</span> 구름은 그대로 보이고, 시계 글자와 겹치지 않아요.</div></div>
+  <div><img class="sh" src="out/b-45.png"><div class="cap"><span class="bad">날짜·달력 버튼이 시계 글자와 겹쳐요.</span> 흰 시계 글자가 읽기 어려워요.</div></div>
+</div>
+<div class="note">공통(A·B): 시계 줄·홈 막대 여백을 바깥 틀이 아니라 스크롤 영역 안쪽 여백으로 옮겨요. 그래서 내용은 위로는 시계 줄 뒤, 아래로는 탭 바 유리 뒤를 지나 화면 끝까지 이어지고, 탭 바 위에는 버튼이 다 보이게 여백을 둬요. 오늘·돌봄카드·가족 탭과 가족 화면도 같은 방식으로 맞춰요. 재현 그림이라 실제 아이폰과 여백 몇 px 차이는 있을 수 있어요.</div>
+</div></body></html>
