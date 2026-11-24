@@ -2439,6 +2439,10 @@ body.live::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe
 body.live.dark-top::before{opacity:0}
 /* 2026-11-24 A안: 탭 화면의 스크롤 영역을 화면 맨 위(시계 줄)부터 맨 아래(홈 막대)까지 늘려요.
    시계 줄·홈 막대 여백은 바깥 틀(#app) 대신 스크롤 영역 안쪽에 두고(처음 화면 배치는 그대로), 맨 위에서는 글이 서서히 흐려지며 사라져요(구름은 영역 밖이라 그대로) */
+/* 2026-11-24 1번: 홈 화면 앱에서는 앱 틀을 화면 네 모서리에 고정해요. 시계 줄 뒤까지 그리게 한 뒤 아이폰이 '높이 100%'를 시계 줄만큼 작게 계산해
+   틀이 홈 막대 위에서 끝나고 그 아래가 잘려 보였어요. 사파리(주소창 있음)에서는 흔들릴 수 있어 홈 화면 앱에만 */
+html.pwa body.live #app.phone{position:fixed!important;top:0;bottom:0;left:0;right:0;height:auto!important;max-width:520px;margin:0 auto!important}
+@media (display-mode: standalone){html body.live #app.phone{position:fixed!important;top:0;bottom:0;left:0;right:0;height:auto!important;max-width:520px;margin:0 auto!important}}
 body.live{--topsp:env(safe-area-inset-top)}
 html.pwa body.live{--topsp:calc(env(safe-area-inset-top) + 28px)}
 @media (display-mode: standalone){body.live{--topsp:calc(env(safe-area-inset-top) + 28px)}}
