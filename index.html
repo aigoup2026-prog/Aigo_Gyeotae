@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="곁에">
 <script>/* 2026-11-24: 아이폰 홈 화면 앱(시계 줄 뒤까지 그리기)은 그리기 영역 높이를 화면보다 시계 줄만큼 짧게 줘서 맨 아래 띠가 잘려요.
    화면 높이 − 창 높이(빠진 만큼)를 재서 --vpgap 에 두고, 바탕 층·앱 틀·로딩 화면을 그만큼 아래로 늘려요. 정상인 폰은 0 */
-(function(){if(navigator.standalone!==true)return;var R=document.documentElement;function f(){var g=Math.round(screen.height-window.innerHeight);if(window.innerWidth>window.innerHeight||g<0||g>100)g=0;R.style.setProperty("--vpgap",g+"px");}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);})();</script>
+(function(){if(navigator.standalone!==true)return;var R=document.documentElement;function f(){var g=Math.round(screen.height-window.innerHeight);if(window.innerWidth>window.innerHeight||g<0||g>100)g=0;R.style.setProperty("--vpgap",g+"px");}R.style.backgroundColor="#F2D45A";f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);})();</script>
 <link rel="icon" href="/icons/favicon.ico" sizes="any"><!-- 앱 아이콘: 펭귄 셋 (2026-11-18 사용자, README 안내대로) -->
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
@@ -1469,7 +1469,7 @@ nav button.on svg{color:#1E2333!important}
   /* 앱 틀 높이는 100%(= 주소창을 뺀, 실제로 보이는 높이)로 맞춰요. 100vh·100dvh나 position:fixed는
      iOS에서 주소창이 접히는 높이 기준이라 하단 탭이 잘리거나 흔들려요.
      바깥(html/body)은 스크롤·고무줄 없이 두고, 안쪽(.scroll, .ob-body)만 스크롤해요 */
-  html:has(body.live){height:100%;overflow:hidden;overscroll-behavior:none;background:#F2EEE8}
+  html:has(body.live){height:100%;overflow:hidden;overscroll-behavior:none;background:#F2EEE8;transition:background-color .4s ease} /* 11-24: 아이폰 맨 아래 띠 = 이 색. 바탕 층과 같은 속도로 */
   body.live{display:block;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
   body.live .phone{width:100%;max-width:520px;height:100%;margin:0 auto;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);transform:none!important}
   body.live .scroll,body.live .ob-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -2467,7 +2467,7 @@ html.pwa body.live #app>.scroll:has(+nav){-webkit-mask-image:linear-gradient(to 
   var el=document.getElementById('gtSplash'); if(!el) return;
   var t0=performance.now();
   function hide(){var wait=Math.max(0,SHOW-(performance.now()-t0));
-    setTimeout(function(){el.classList.add('out');var m=document.getElementById('themeColor');if(m)m.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--tab-bg').trim()||'#F7F6F2'); /* 11-24: 로딩이 끝나면 띠 색 = 지금 탭 바탕색 */setTimeout(function(){el.remove();},300);},wait);}
+    setTimeout(function(){el.classList.add('out');var R0=document.documentElement,tb=getComputedStyle(R0).getPropertyValue('--tab-bg').trim();if(tb&&document.body.classList.contains('live'))R0.style.backgroundColor=tb;var m=document.getElementById('themeColor');if(m)m.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--tab-bg').trim()||'#F7F6F2'); /* 11-24: 로딩이 끝나면 띠 색 = 지금 탭 바탕색 */setTimeout(function(){el.remove();},300);},wait);}
   if(document.readyState==='complete') hide(); else window.addEventListener('load',hide);
 })();
 </script>
@@ -4685,7 +4685,7 @@ function zApply(v){const app=document.getElementById('app');if(!app)return;
   let w=start||(intro?{bg:'#F2EEE8',ink:'#151515',sub:'rgba(21,21,21,.5)',sh:'transparent',k:'plain'}:weatherTab?ZW[zKey(v===undefined?zMoodV():v)]:{bg:'#EEEFEA',ink:'#151515',sub:'rgba(21,21,21,.5)',sh:'transparent',k:'plain'});
   const zWhite=!intro&&weatherTab&&tab==='home';app.classList.toggle('z-white',zWhite);if(zWhite){const g=w.k==='sun'||w.k==='clear'?w.sh:w.bg;w={...w,bg:'#FAFAF8',ink:'#151515',sub:'rgba(21,21,21,.8)',sh:g};}app.classList.toggle('z-start',!!start);app.classList.toggle('z-intro',!!intro);
   app.style.setProperty('--zbg',w.bg);app.style.setProperty('--zink',w.ink);app.style.setProperty('--zsub',w.sub);app.style.setProperty('--zsh',w.sh);
-  app.dataset.zw=w.k;if(!DEMO){const R=document.documentElement;R.style.setProperty('--tab-bg',w.bg);R.style.backgroundColor=w.bg; /* 11-24: 탭 바탕색은 .bg-layer 한 곳(--tab-bg)에만 */
+  app.dataset.zw=w.k;if(!DEMO){const R=document.documentElement;R.style.setProperty('--tab-bg',w.bg);{const sp0=document.getElementById('gtSplash');R.style.backgroundColor=sp0&&!sp0.classList.contains('out')?'#F2D45A':w.bg;} /* 로딩 화면이 떠 있는 동안 맨 아래 띠도 노랑 */ /* 11-24: 탭 바탕색은 .bg-layer 한 곳(--tab-bg)에만 */
     const m=document.getElementById('themeColor'),sp=document.getElementById('gtSplash');if(m&&(!sp||sp.classList.contains('out'))&&m.getAttribute('content')!==w.bg)m.setAttribute('content',w.bg);
     document.body.classList.toggle('dark-top',!intro&&weatherTab&&tab!=='home');} /* 쉼·엄마 마음(날씨 탭)은 바탕이 진해 시계 글자 막이 필요 없어요 */app.classList.toggle('z-dark',w.k==='rain'&&!zWhite);
   let sh=app.querySelector(':scope>.z-shape');if(!sh){sh=document.createElement('div');sh.className='z-shape';sh.setAttribute('aria-hidden','true');app.prepend(sh);}
@@ -4982,6 +4982,18 @@ function zHearts(m){
     const e=add(`<svg viewBox="0 0 20 18" width="100%" height="100%"><path d="M10 17.5S1 12 1 6.2A4.6 4.6 0 0 1 10 4a4.6 4.6 0 0 1 9 2.2C19 12 10 17.5 10 17.5z" fill="${c}"/></svg>`,cx-s/2,top+6-s/2,s,s);
     e.animate([{opacity:0,transform:'translate(0,6px) scale(.3)'},{opacity:1,transform:`translate(${dx*.4}px,-14px) scale(1)`,offset:.25},{opacity:1,transform:`translate(${dx}px,-46px) rotate(${dx}deg)`,offset:.7},{opacity:0,transform:`translate(${dx*1.3}px,-70px) scale(.8) rotate(${dx*1.5}deg)`}],
       {duration:1700,delay:base+400+d,fill:'both',easing:'cubic-bezier(.3,.6,.4,1)'}).onfinish=()=>e.remove();});}
+/* ── 임시 측정 표시 (2026-11-24, 아이폰 맨 아래 띠 원인 확인용 — 확인 끝나면 지워요) ──
+   오늘·쉼 탭 맨 위 날짜를 2초 안에 5번 누르면 아이폰이 앱에 준 높이 숫자가 떠요. 누르면 닫혀요 */
+(function(){let n=0,t0=0;
+  document.addEventListener('click',e=>{if(!e.target.closest('.z-date'))return;const now=Date.now();if(now-t0>2000)n=0;t0=now;if(++n<5)return;n=0;
+    const pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden';document.body.appendChild(pr);
+    const pc=getComputedStyle(pr),R=document.documentElement,rc=el=>{if(!el)return '-';const r=el.getBoundingClientRect();return Math.round(r.top)+'~'+Math.round(r.bottom);};
+    const vv=window.visualViewport;
+    const rows=[['홈 화면 앱',String(navigator.standalone)],['화면 screen',screen.width+'×'+screen.height],['창 inner',innerWidth+'×'+innerHeight],['보이는 영역 vv',vv?Math.round(vv.width)+'×'+Math.round(vv.height)+' (위 '+Math.round(vv.offsetTop)+')':'-'],['html 높이',R.clientHeight+''],['안전 여백 위/아래',pc.paddingTop+' / '+pc.paddingBottom],['--vpgap',getComputedStyle(R).getPropertyValue('--vpgap')||'0'],['앱 틀',rc(document.getElementById('app'))],['바탕 층',rc(document.querySelector('.bg-layer'))],['탭 바',rc(document.querySelector('#app nav'))],['맨 바깥 색',R.style.backgroundColor||'-'],['기기 배율',String(devicePixelRatio)],['버전',(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')||{}).content||'-']];
+    pr.remove();
+    const box=document.createElement('div');box.id='zDiag';box.style.cssText='position:fixed;left:12px;right:12px;top:110px;z-index:2147483600;background:#151515;color:#fff;border-radius:16px;padding:14px 16px;font:600 14px/1.55 -apple-system,Pretendard,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    box.innerHTML='<b style="font-size:16px">측정 표시 — 이 화면을 캡처해 주세요</b><table style="width:100%;margin-top:8px;border-collapse:collapse">'+rows.map(([k,v])=>'<tr><td style="color:#aaa;padding:2px 8px 2px 0">'+k+'</td><td style="text-align:right">'+v+'</td></tr>').join('')+'</table><div style="margin-top:8px;color:#aaa;font-size:12.5px">누르면 닫혀요</div>';
+    box.onclick=()=>box.remove();document.getElementById('zDiag')?.remove();document.body.appendChild(box);},true);})();
 /* 시연용: 컴퓨터에서 마우스로 화면을 잡고 끌어도 휴대폰처럼 위아래로 스크롤돼요 */
 (function(){let sc=null,y0=0,t0=0,moved=false;
   document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;const s=e.target.closest('#app .scroll');if(!s||s.scrollHeight<=s.clientHeight+1)return;
