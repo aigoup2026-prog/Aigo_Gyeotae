@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="곁에">
 <script>/* 2026-11-24: 아이폰 홈 화면 앱(시계 줄 뒤까지 그리기)은 그리기 영역 높이를 화면보다 시계 줄만큼 짧게 줘서 맨 아래 띠가 잘려요.
    화면 높이 − 창 높이(빠진 만큼)를 재서 --vpgap 에 두고, 바탕 층·앱 틀·로딩 화면을 그만큼 아래로 늘려요. 정상인 폰은 0 */
-(function(){if(navigator.standalone!==true)return;var R=document.documentElement;function f(){var g=Math.round(screen.height-window.innerHeight);if(window.innerWidth>window.innerHeight||g<0||g>100)g=0;R.style.setProperty("--vpgap",g+"px");}R.style.backgroundColor="#F2D45A";f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);})();</script>
+(function(){if(navigator.standalone!==true)return;var R=document.documentElement;function f(){var g=Math.round(screen.height-window.innerHeight);if(window.innerWidth>window.innerHeight||g<0||g>100)g=0;R.style.setProperty("--vpgap",g+"px");}R.style.backgroundColor="#F2D45A";f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);document.addEventListener("DOMContentLoaded",f);addEventListener("load",f);document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(f,100);});[50,300,1000,2500].forEach(function(t){setTimeout(f,t);}); /* 11-24: 켜지는 순간엔 창 높이가 아직 안 잡혀 0 이 나왔어요(측정 표시: 화면 852·창 793 인데 vpgap 0) → 여러 번 다시 재요 */})();</script>
 <link rel="icon" href="/icons/favicon.ico" sizes="any"><!-- 앱 아이콘: 펭귄 셋 (2026-11-18 사용자, README 안내대로) -->
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
