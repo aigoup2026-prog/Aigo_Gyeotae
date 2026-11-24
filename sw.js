@@ -1,7 +1,7 @@
 /* 곁에 서비스 워커
    1단계: 앱 셸 캐시 (인터넷이 약해도 화면이 뜨게)
    5단계: 푸시 수신·알림 클릭 (send-push가 보내는 payload 형식에 맞춰 채워요) */
-const CACHE = 'gyeotae-shell-v62';   // v62: 시계 줄 설정 바꾸기 전(ffad31f, 11-24 11:12) 화면으로 되돌림 — 폰이 새로 받게 번호만 올림
+const CACHE = 'gyeotae-shell-v63';   // v63: 시계 줄 띠 색·화면 바탕 같은 속도(2026-11-24)
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png', '/icons/favicon.ico', '/icons/icon-192-maskable.png', '/fonts/noto-sans-kr.css', '/js/vendor/supabase-2.49.1.min.js',

@@ -1466,7 +1466,7 @@ nav button.on svg{color:#1E2333!important}
   /* 앱 틀 높이는 100%(= 주소창을 뺀, 실제로 보이는 높이)로 맞춰요. 100vh·100dvh나 position:fixed는
      iOS에서 주소창이 접히는 높이 기준이라 하단 탭이 잘리거나 흔들려요.
      바깥(html/body)은 스크롤·고무줄 없이 두고, 안쪽(.scroll, .ob-body)만 스크롤해요 */
-  html:has(body.live){height:100%;overflow:hidden;overscroll-behavior:none;background:#F2EEE8}
+  html:has(body.live){height:100%;overflow:hidden;overscroll-behavior:none;background:#F2EEE8;transition:background-color .35s ease}
   body.live{display:block;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
   body.live .phone{width:100%;max-width:520px;height:100%;margin:0 auto;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);transform:none!important}
   body.live .scroll,body.live .ob-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -1561,7 +1561,7 @@ body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 @font-face{font-family:"ZDispFB";src:local("Noto Sans CJK KR Black"),local("NotoSansCJKkr-Black"),local("Noto Sans KR Black")}
 :root{--fh:"Nanum Pen Script","Gaegu",cursive;--fb:"IBM Plex Sans KR","Noto Sans CJK KR","Noto Sans KR",system-ui,sans-serif;--fd:"Black Han Sans","ZDispFB","Noto Sans KR",sans-serif;--fn:"Archivo","Inter Display","Inter",system-ui,sans-serif;--zbg:#E3E6E0;--zink:#151515;--zsub:rgba(21,21,21,.5);--zsh:#CDD3CB}
 .phone:not(.z-intro),.phone:not(.z-intro) button,.phone:not(.z-intro) input,.phone:not(.z-intro) textarea{font-family:var(--fb)!important;letter-spacing:-.01em}
-#app{background:var(--zbg)!important;transition:none} /* 11-23 팀원 피드백: 바탕색은 지연 없이 화면과 같은 순간에 바꿔요(0.7초 → 0.28초 → 바로) */
+#app{background:var(--zbg)!important;transition:background-color .35s ease} /* 11-24: 아이폰 시계 줄 띠는 아이폰이 스스로 섞어 바꿔요(약 0.3~0.4초). 화면 바탕도 같은 속도로 바꿔 둘이 함께 움직이게 */
 #app .z-shape{position:absolute;top:0;right:0;width:64%;aspect-ratio:1;z-index:0;pointer-events:none}
 #app .z-shape svg{width:100%;height:100%;display:block;overflow:visible}
 #app .z-shape.in{animation:zIn .45s cubic-bezier(.2,.8,.2,1) both}
@@ -2437,7 +2437,7 @@ body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
   var el=document.getElementById('gtSplash'); if(!el) return;
   var t0=performance.now();
   function hide(){var wait=Math.max(0,SHOW-(performance.now()-t0));
-    setTimeout(function(){el.classList.add('out');var m=document.querySelector('meta[name=theme-color]');if(m){if(/iPhone|iPad|iPod/i.test(navigator.userAgent))m.remove();else m.content=getComputedStyle(document.getElementById('app')).getPropertyValue('--zbg').trim()||'#F2EEE8';} /* 11-23: 아이폰은 띠 색을 정하면 그 색이 구름을 덮고 천천히 바뀌어요 → 지정을 빼서 화면 바탕·도형이 맨 위까지 그대로 보이게. 안드로이드는 띠가 따로라 바탕색과 같게 */setTimeout(function(){el.remove();},300);},wait);}
+    setTimeout(function(){el.classList.add('out');var m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.getElementById('app')).getPropertyValue('--zbg').trim()||'#F2EEE8'; /* 11-24: 아이폰도 띠 색 = 지금 화면 바탕색(빼 두면 앱 기본 노랑이 남아요). 바꾸는 속도는 화면 바탕을 같은 0.35초로 맞춰 함께 움직이게 */setTimeout(function(){el.remove();},300);},wait);}
   if(document.readyState==='complete') hide(); else window.addEventListener('load',hide);
 })();
 </script>
@@ -4655,7 +4655,7 @@ function zApply(v){const app=document.getElementById('app');if(!app)return;
   let w=start||(intro?{bg:'#F2EEE8',ink:'#151515',sub:'rgba(21,21,21,.5)',sh:'transparent',k:'plain'}:weatherTab?ZW[zKey(v===undefined?zMoodV():v)]:{bg:'#EEEFEA',ink:'#151515',sub:'rgba(21,21,21,.5)',sh:'transparent',k:'plain'});
   const zWhite=!intro&&weatherTab&&tab==='home';app.classList.toggle('z-white',zWhite);if(zWhite){const g=w.k==='sun'||w.k==='clear'?w.sh:w.bg;w={...w,bg:'#FAFAF8',ink:'#151515',sub:'rgba(21,21,21,.8)',sh:g};}app.classList.toggle('z-start',!!start);app.classList.toggle('z-intro',!!intro);
   app.style.setProperty('--zbg',w.bg);app.style.setProperty('--zink',w.ink);app.style.setProperty('--zsub',w.sub);app.style.setProperty('--zsh',w.sh);
-  app.dataset.zw=w.k;if(!DEMO){document.documentElement.style.backgroundColor=w.bg;document.body.style.backgroundColor=w.bg;} /* 11-24: 아이폰(iOS 26~27)은 시계 띠 뒤 흐림 막 색을 맨 바깥(html·body) 바탕에서 가져와요. 베이지로 고정돼 있어 구름을 덮었어요 → 화면 바탕색과 같게 */{const m=document.querySelector('meta[name=theme-color]'),sp=document.getElementById('gtSplash');if(m&&!IS_IOS&&(!sp||sp.classList.contains('out'))&&m.content!==w.bg)m.content=w.bg;} /* 11-23: 폰 위쪽 띠(상태 표시줄) 색도 화면 바탕색과 같이 */app.classList.toggle('z-dark',w.k==='rain'&&!zWhite);
+  app.dataset.zw=w.k;if(!DEMO){document.documentElement.style.backgroundColor=w.bg;document.body.style.backgroundColor=w.bg;} /* 11-24: 아이폰(iOS 26~27)은 시계 띠 뒤 흐림 막 색을 맨 바깥(html·body) 바탕에서 가져와요. 베이지로 고정돼 있어 구름을 덮었어요 → 화면 바탕색과 같게 */{const m=document.querySelector('meta[name=theme-color]'),sp=document.getElementById('gtSplash');if(m&&(!sp||sp.classList.contains('out'))&&m.content!==w.bg)m.content=w.bg;} /* 11-23: 폰 위쪽 띠(상태 표시줄) 색도 화면 바탕색과 같이 */app.classList.toggle('z-dark',w.k==='rain'&&!zWhite);
   let sh=app.querySelector(':scope>.z-shape');if(!sh){sh=document.createElement('div');sh.className='z-shape';sh.setAttribute('aria-hidden','true');app.prepend(sh);}
   if(sh.dataset.k!==w.k){sh.dataset.k=w.k;sh.innerHTML=SHAPE[w.k]||'';sh.classList.remove('in');void sh.offsetWidth;sh.classList.add('in');}}
 
