@@ -8,7 +8,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#F7F6F2" id="themeColor"><!-- 11-24: 탭마다 바탕색과 같게 바꿔요(zApply) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- 11-24: 화면이 시계 줄 뒤까지 이어지게. 시계 글자는 늘 흰색이라 밝은 탭엔 위쪽에 옅은 막(body::before) -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><!-- 11-24 사용자: black-translucent 는 아이폰이 맨 아래 시계 줄 높이(59pt) 띠를 못 그리게 해서 default 로 되돌림. 시계 줄 띠 색은 theme-color = 탭 바탕색(zApply) -->
 <meta name="apple-mobile-web-app-title" content="곁에">
 <script>/* 2026-11-24: 아이폰 홈 화면 앱은 맨 아래 시계 줄 높이(59pt) 띠를 앱이 그릴 수 없어요(측정: 화면 852·창 793, 늘려도 793 에서 잘림).
    그 띠는 맨 바깥(html) 바탕색으로 칠해지니, 로딩 화면 동안은 노랑으로 두고 그 뒤엔 탭 바탕색과 같게 해요(zApply) */
@@ -2440,6 +2440,7 @@ body.live #app[data-zw=plain] .z-shape{display:block;opacity:0;translate:0 8px}
 /* 시계 글자는 늘 흰색 → 밝은 탭에서는 맨 위에 옅은 그림자 막 */
 body.live::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:linear-gradient(rgba(0,0,0,.18),transparent);z-index:2;pointer-events:none;transition:opacity .4s ease}
 body.live.dark-top::before{opacity:0}
+body.live::before{display:none} /* 11-24: default 로 되돌려 시계 글자가 다시 검정 → 흰 글자용 막은 쓰지 않아요 */
 /* 2026-11-24 A안: 탭 화면의 스크롤 영역을 화면 맨 위(시계 줄)부터 맨 아래(홈 막대)까지 늘려요.
    시계 줄·홈 막대 여백은 바깥 틀(#app) 대신 스크롤 영역 안쪽에 두고(처음 화면 배치는 그대로), 맨 위에서는 글이 서서히 흐려지며 사라져요(구름은 영역 밖이라 그대로) */
 /* 2026-11-24 1번: 홈 화면 앱에서는 앱 틀을 화면 네 모서리에 고정해요. 시계 줄 뒤까지 그리게 한 뒤 아이폰이 '높이 100%'를 시계 줄만큼 작게 계산해
