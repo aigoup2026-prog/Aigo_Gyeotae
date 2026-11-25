@@ -1,8 +1,8 @@
--- 곁에 마음 날씨 사진 (초안, 2026-11-25 — 아직 적용 안 함. photo-design.md, ADR-022 제안)
+-- 곁에 마음 날씨 사진 (2026-11-25, photo-design.md, ADR-022) — 적용 상태: 2026-11-25 데이터베이스만 먼저 (앱·send-push·voice-cleanup 은 아직)
 -- 주 간병인이 오늘 마음 날씨에 사진 한 장을 붙여 가족에게 보낸다. 테이블 추가 없음, minds 에 칸 하나.
 -- 파일은 Storage 비공개 버킷 photos, 경로 <room_id>/mind/<uuid>.jpg. 하루 한 장(바꾸면 덮어씀), 90일 뒤 자동 삭제.
 -- 적용 전 확인: ① Storage 버킷 추가(1차 제외 목록 예외 확장) ② 칸·저장소 권한 ③ 개인정보처리방침 문장 ④ 알림 문구
--- 적용 방법: supabase/migrations/20261125000038_mind_photo.sql 로 옮긴 뒤 dbtool apply. voice-cleanup Edge 도 같이 배포(photo-design.md §3)
+-- 사용자 2026-11-25 "데이터베이스만 구현" — 앱이 아직 사진을 올리지 않아 minds.photo 알림은 생기지 않아요
 
 -- 1) 칸
 alter table minds add column if not exists photo_path text;

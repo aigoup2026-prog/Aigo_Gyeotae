@@ -4,7 +4,7 @@
 > - **주 간병인**: 마음 날씨 '이대로 남기기' → 묻는 단계 없이 **바로 '오늘 한 마디' 창**. '말로 남기기' 옆에 **'사진 보내기'**(한 줄). 창 버튼은 **'이대로 남기기'**(한 마디·사진 없이 눌러도 됨).
 > - **그때 안 보냈으면 B**: 쉼 탭 한 마디 아래 **"오늘은 사진을 남기지 않으셨어요"** + '다시 고르기' 옆 카메라. 고르면 같은 자리(한 마디 바로 아래)에 "사진 1장 · 아직 안 보냈어요" + 큰 버튼 '사진 보내기'.
 > - **가족**: ② 엄마 마음 탭 맨 위 큰 카드 · ③ 오늘 탭 엄마 마음 칸이 사진 · ④ 알림 · ⑤ 크게 보기(전화 / 안부 보내기).
-> 상태: 문서·마이그레이션 초안(`supabase/drafts/0038_mind_photo.sql`)·시안까지. **index.html·db.js·서버는 아직 그대로.** 구현 요청이 오면 §0 확인 → §6 순서대로.
+> 상태(2026-11-25): **데이터베이스 적용 완료** — `supabase/migrations/20261125000038_mind_photo.sql`(minds.photo_path·minds_shared 가림·minds_push→minds.photo·photos 버킷·정책 3개, 사용자 "데이터베이스만 구현"으로 §0의 1·2 승인). **index.html·db.js·sw.js·send-push·voice-cleanup·privacy.html 은 아직.** 남은 확인: §0의 3(개인정보 문장)·4(알림 문구)·5(90일). 구현 요청이 오면 §6 의 3번부터.
 
 ## 0. 구현 전에 사용자 확인 (CLAUDE.md '먼저 물어볼 것')
 | # | 무엇 | 왜 확인 | 제안 |
@@ -79,7 +79,7 @@ async function removePhoto(path) { … storage.from('photos').remove([path]) …
 | `sw.js` push | icon·badge | `image: d.image` 추가(안드로이드 큰 사진), CACHE 번호 올림 |
 
 ## 3. 서버
-- 마이그레이션 0038(초안): `minds.photo_path`, `minds_shared` 에 photo_path(share 로 가림), `minds_push` 가 사진이 새로 붙으면 **`minds.photo`**, 버킷 `photos`, 정책 photos_insert(주 간병인·자기 방 `<room>/mind/`)·photos_select(같은 방 + 본인이거나 그 minds 행 share)·photos_delete(본인).
+- 마이그레이션 0038(**적용됨 2026-11-25**): `minds.photo_path`, `minds_shared` 에 photo_path(share 로 가림), `minds_push` 가 사진이 새로 붙으면 **`minds.photo`**, 버킷 `photos`, 정책 photos_insert(주 간병인·자기 방 `<room>/mind/`)·photos_select(같은 방 + 본인이거나 그 minds 행 share)·photos_delete(본인).
   - 중복 막기 열쇠가 `minds.insert:행id:day:받는사람`(하루 한 번)이라, 사진은 day 에 파일 이름을 붙여 보낸다 → 나중에 B 로 보내도, 바꿔도 다시 감. 한 마디와 사진을 한 번에 보내면 `minds.photo` 하나만 감(두 번 울리지 않음).
 - send-push (`supabase/functions/send-push/index.ts`):
   - 받는 사람 `case "minds.photo": return others;`(minds.insert 와 같음).
@@ -104,7 +104,7 @@ async function removePhoto(path) { … storage.from('photos').remove([path]) …
 
 ## 6. 구현 순서 (요청 오면 그대로)
 1. §0 다섯 가지 확인 → adr.md ADR-022 '제안'→'결정', stack.md·CLAUDE.md Storage 예외에 photos 추가, permissions.md 줄 확정.
-2. `supabase/drafts/0038_mind_photo.sql` → `supabase/migrations/20261125000038_mind_photo.sql` 로 옮기고 `dbtool apply`. 확인 SQL: 버킷·정책 3개·뷰 열·트리거.
+2. ~~마이그레이션 적용~~ — 2026-11-25 완료(버킷 photos 비공개 3MB·정책 photos_insert/select/delete·minds.photo_path·뷰 photo_path·security_invoker·anon 권한 없음·트리거에 minds.photo 확인).
 3. send-push → voice-cleanup 배포(하나씩).
 4. db.js(§2) → index.html(§2 표) → sw.js. `<script>` 블록 `new Function` 파싱 검사.
 5. 미리보기 서버(static 5173): localhost(주 간병인)+127.0.0.2(가족) 로 테스트 방 → ①~⑥·②~⑤ 확인, notification_log 에 minds.photo sent/no_subscription. 테스트 방·파일은 같은 턴에 삭제.
