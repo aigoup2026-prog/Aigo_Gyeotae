@@ -1,0 +1,31 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>사진 보내기 흐름</title><link rel="stylesheet" href="../../fonts/pretendard.css"><style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}.w{width:2200px;padding:30px 36px;box-sizing:border-box}
+h1{font-size:30px;margin:0 0 6px}.lead{margin:0 0 20px;color:#555;font-size:16px;line-height:1.5}
+.lane{display:flex;align-items:center;gap:10px;margin:8px 0 6px}.lane b{font-size:19px}.lane span{font-size:14px;color:#666}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;width:1240px}.row.b{grid-template-columns:repeat(3,1fr) 1fr;width:1240px}.w{width:1320px}
+.it{position:relative}.it h3{margin:0;font-size:17px;font-weight:900}.it h3 small{display:block;font-size:13.5px;font-weight:600;color:#666;margin-top:2px}
+.it img{width:100%;border-radius:22px;border:1px solid #D9D5CC;display:block;margin-top:8px}
+.it p{font-size:14px;line-height:1.5;margin:8px 0 0}
+.it:not(:last-child)::after{content:'→';position:absolute;right:-19px;top:46%;font-size:22px;font-weight:900;color:#999}
+.row.b .it:nth-child(3)::after{display:none}
+.box{border:1.5px dashed #C9C3B8;border-radius:22px;padding:16px;font-size:14.5px;line-height:1.6;color:#444;align-self:center}
+.box b{display:block;font-size:16px;color:#151515;margin-bottom:4px}
+.sep{height:1px;background:#DDD9D0;margin:22px 0 16px}
+</style></head><body><div class="w">
+<h1>주 간병인 — 마음 날씨와 한 마디에 사진 같이 보내기 (+ 나중엔 B)</h1>
+<p class="lead">‘이대로 남기기’를 누르면 바로 한 마디 쓰는 창이 떠요(묻는 단계 없음). ‘말로 남기기’ 옆에 <b>사진 보내기</b>가 있어요. 그때 안 보냈으면 쉼 탭 ‘다시 고르기’ 옆 카메라(B)로 나중에 보내요. 가족 화면은 ②③④⑤ 그대로예요.</p>
+<div class="lane"><b>1. 남길 때 같이</b><span>한 마디 창</span></div>
+<div class="row" style="grid-template-columns:repeat(3,1fr);width:930px">
+<div class="it"><h3>① 남기기 직후 바로 한 마디<small>‘말로 남기기’ 옆 <u>사진 보내기</u></small></h3><img src="out/p2b.png"><p>묻는 단계 없이 바로 쓰는 창이 떠요. 사진 버튼은 말로 남기기와 한 줄이라 빈 칸이 없어요.</p></div>
+<div class="it"><h3>② 사진 고른 뒤<small>버튼 자리에 작은 사진 + ×</small></h3><img src="out/p2.png"><p>같은 자리에서 바뀌어요. ‘이대로 남기기’ 한 번에 한 마디와 사진이 같이 가요. 한 마디·사진 없이 눌러도 돼요.</p></div>
+<div class="it"><h3>③ 보낸 뒤 확인<small>한 마디 아래 사진</small></h3><img src="out/p3.png"><p>가족에게 간 모습 그대로 확인해요. 가족에겐 알림이 가요.</p></div>
+</div>
+<div class="sep"></div>
+<div class="lane"><b>2. 그때 안 보냈으면 — B</b><span>쉼 탭에서 나중에</span></div>
+<div class="row b">
+<div class="it"><h3>④ 쉼 탭 (사진 없이 남긴 날)<small>‘오늘은 사진을 남기지 않으셨어요’ + 카메라</small></h3><img src="out/p4.png"><p>한 마디 아래에 안내 문구, ‘다시 고르기’ 옆에 카메라(B)가 보여요.</p></div>
+<div class="it"><h3>⑤ 사진 고른 뒤<small>한 마디 아래 사진 줄 · ‘사진 보내기’</small></h3><img src="out/p5.png"><p>보낸 뒤(⑥)와 같은 자리에 붙어요. 큰 버튼이 잠시 ‘사진 보내기’로, ×로 취소.</p></div>
+<div class="it"><h3>⑥ 보낸 뒤<small>‘오늘의 사진 · 가족에게 보냈어요’</small></h3><img src="out/p6.png"><p>누르면 크게 보기·바꾸기. 카메라 버튼은 사라져요.</p></div>
+<div class="box"><b>규칙</b>· 사진은 하루 한 장 (바꾸면 덮어써요)<br>· ‘가족에게 보이기’가 꺼져 있으면 가족에게 안 보이고 알림도 안 가요<br>· 나중에 B로 보내도 가족에게 같은 알림이 가요<br>· 가족 화면: ② 엄마 마음 큰 카드 · ③ 오늘 탭 칸 · ④ 알림 · ⑤ 크게 보기<br>· 구현 전 확인: 사진 보관함·데이터 칸 추가</div>
+</div>
+</div></body></html>

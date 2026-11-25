@@ -1,0 +1,23 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>마음 날씨 사진 시안</title>
+<link rel="stylesheet" href="../../fonts/pretendard.css">
+<style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}
+.w{width:2000px;padding:30px 36px;box-sizing:border-box}
+h1{font-size:30px;margin:0 0 6px}.lead{margin:0 0 22px;color:#555;font-size:16px;line-height:1.5}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:20px}
+.hd{font-size:21px;font-weight:900;min-height:56px}.hd small{display:block;font-size:14px;font-weight:600;color:#666;margin-top:3px}
+img{width:100%;border-radius:26px;border:1px solid #D9D5CC;display:block;margin-top:8px}
+.cap{font-size:14.5px;line-height:1.55;margin-top:10px}.good{color:#2F7D5B;font-weight:800}.bad{color:#C8452F;font-weight:800}
+.note{margin-top:22px;font-size:14px;color:#555;border-top:1px solid #DDD9D0;padding-top:12px;line-height:1.6}
+</style></head><body><div class="w">
+<h1>마음 날씨와 함께 사진 보내기 — 시안 4가지</h1>
+<p class="lead">쉼 탭 ‘구름’ 화면에 사진 한 장을 붙였을 때의 모습이에요(사진은 예시 그림). 날짜 아래 여백은 지난번 A안(20px)으로 줄여서 그렸어요.</p>
+<div class="g">
+<div><div class="hd">A · 목록에 한 줄<small>‘사진 함께 보내기’ 줄</small></div><img src="out/a.png"><div class="cap"><span class="good">지금 화면 모양을 거의 안 바꿔요.</span> 줄을 누르면 앨범이 열리고, 고르면 작은 사진과 ‘바꾸기’가 떠요. <span class="bad">사진이 작게 보여요.</span></div></div>
+<div><div class="hd">B · 남기기 옆 카메라 (추천)<small>버튼 옆 카메라 + 위에 붙은 사진</small></div><img src="out/b.png"><div class="cap"><span class="good">‘보낼 때 같이’라는 느낌이 가장 분명해요.</span> 붙인 사진은 슬라이더 위에 보이고 ×로 뺄 수 있어요. 카톡에 사진 붙이는 방식과 비슷해요.</div></div>
+<div><div class="hd">C · 폴라로이드 (넣기 전)<small>구름 도형 자리에 ‘사진 넣기’</small></div><img src="out/c0.png"><div class="cap">큰 글자 옆 빈자리에 점선 칸이 있어요. 누르면 사진을 골라요.</div></div>
+<div><div class="hd">C · 폴라로이드 (넣은 뒤)<small>‘오늘의 한 장’</small></div><img src="out/c.png"><div class="cap"><span class="good">포스터 느낌이 살고 사진이 크게 보여요.</span> <span class="bad">점선 칸이 늘 떠 있어서 화면이 조금 복잡해져요.</span></div></div>
+<div><div class="hd">D · 남기기 뒤 물어보기<small>‘이대로 남기기’를 누르면 시트</small></div><img src="out/d.png"><div class="cap"><span class="good">화면은 그대로 두고, 보낼 때만 물어봐요.</span> <span class="bad">매일 한 번씩 더 눌러야 해요.</span></div></div>
+</div>
+<div class="note">공통: 사진은 하루 한 장, 보내기 전에 폰에서 줄여서(긴 쪽 1280px) 올려요. ‘가족에게 보이기’가 꺼져 있으면 사진도 가족에게 안 보여요. 가족 화면 ‘엄마 마음’에서는 한 마디 아래에 사진이 크게 떠요.<br>구현하려면 사진 보관함(Storage 버킷)과 칸이 새로 필요해서, 고르신 뒤 데이터 추가를 한 번 더 확인받을게요. 지금은 목소리 녹음 보관함만 허용돼 있어요.</div>
+</div></body></html>
