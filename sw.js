@@ -1,7 +1,7 @@
 /* 곁에 서비스 워커
    1단계: 앱 셸 캐시 (인터넷이 약해도 화면이 뜨게)
    5단계: 푸시 수신·알림 클릭 (send-push가 보내는 payload 형식에 맞춰 채워요) */
-const CACHE = 'gyeotae-shell-v63';   // v63: 시계 줄 띠 색·화면 바탕 같은 속도(2026-11-24)
+const CACHE = 'gyeotae-shell-v64';   // v64: 마음 날씨 사진(2026-11-25)
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png', '/icons/favicon.ico', '/icons/icon-192-maskable.png', '/fonts/noto-sans-kr.css', '/js/vendor/supabase-2.49.1.min.js',
@@ -45,6 +45,7 @@ self.addEventListener('push', e => {
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: d.tag,
+    image: d.image,   // 마음 날씨 사진(안드로이드 알림 큰 사진, 2026-11-25)
     renotify: !!d.tag,
     data: { url: d.url || '/' }
   }));

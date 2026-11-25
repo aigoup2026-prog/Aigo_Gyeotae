@@ -137,11 +137,13 @@
 - [ ] 포스터 적용으로 '오늘'에서 안 보이게 된 4가지 되살리기 — 시안 완료(11-20, 사용자 '나중에'): ① 쉬는 날 당일 '오늘은 쉬는 날이에요' ② 가족 없을 때 '가족을 불러 주세요 ›' ③ 할 일 둘째 줄 누가·반복(A 회색 한 줄 / B 시간 칩+회색 글자, 선택 대기) ④ 흐린 날 2일↑ '쉬어 가기'. 시안 만든 스크립트: 스크래치패드 sian4/mk.js 방식(zCarerNote·zRow 둘째 줄 #app .z-rt.two)
 - [ ] 포스터의 '가족 소식' ⋮ 버튼(news-all)은 포스터 원본대로 둠 — 사용자 확인 필요하면 시안
 
-## 마음 날씨 사진 (2026-11-25 DB 적용 — 나머지는 구현 요청 대기, photo-design.md)
+## 마음 날씨 사진 (2026-11-25 구현·배포, photo-design.md)
 - [x] 시안: 보내는 쪽 A~I(`docs/mind-photo/compare.png`·`compare2.png`), 가족 ①~⑤(`compare3.png`), 최종 흐름(`compare4.png`)·가족 ②③④⑤(`compare5.png`)
 - [x] 마이그레이션 초안 `supabase/drafts/0038_mind_photo.sql`(미적용) · 명세 photo-design.md · ADR-022 제안 · permissions/test 줄(제안)
 - [x] 데이터베이스 0038 적용(버킷 photos·칸·정책 3개·뷰·트리거) — 사용자 "데이터베이스만 구현"
-- [ ] 남은 확인: 개인정보 문장·알림 문구·90일 → 구현 §6 의 3번(send-push·voice-cleanup)부터 db.js·index.html·sw.js·privacy.html
+- [x] send-push(minds.photo)·voice-cleanup(사진 90일) 배포, db.js·index.html·sw v64·privacy.html·admin KIND, 브라우저 두 계정 확인(한 번에 보내기·B 바꾸기·가족 카드/칸/크게 보기·보이기 끄면 서버 거부·가족 올리기 거부)
+- [ ] 실기기: 아이폰 앨범·카메라(HEIC)·안드로이드 갤러리, 안드로이드 알림 큰 사진, 카톡 안 브라우저 파일 고르기, 가족 폰 알림 눌러 엄마 마음 탭
+- [ ] Docs 동의서 원본(두 번째 탭)에 사진 문장 — privacy.html 과 맞추기
 - [ ] (사용자 '놔두기') 쉼 탭 날짜 아래 여백 시안 A/B/C(`docs/rest-gap/compare.png`) — 선택 대기
 
 ## 보류 (2026-11-17)

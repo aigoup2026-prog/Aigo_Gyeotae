@@ -214,7 +214,7 @@ window.DB = (() => {
     // 가족: 켜져 있으면 이번 주 마음 값(v)을 보여 주고, 한 마디는 그 기록을 공유했을 때만(뷰가 가림). 꺼져 있으면 값도 가린다
     { const carer = s.role === 'carer'; const rows = snap.minds || [];
       const last = rows.slice().sort((a, b) => (a.day < b.day ? 1 : -1))[0]; const shareNow = !!(last && last.share);
-      s.minds = rows.map(r => ({ id: r.id, d: r.day, v: (carer || shareNow) ? Number(r.v) : null, at: Date.parse(r.created_at), note: r.note || '', share: !!r.share, vpath: r.voice_path || null, vsec: r.voice_sec || 0 }));
+      s.minds = rows.map(r => ({ id: r.id, d: r.day, v: (carer || shareNow) ? Number(r.v) : null, at: Date.parse(r.created_at), note: r.note || '', share: !!r.share, vpath: r.voice_path || null, vsec: r.voice_sec || 0, photo: r.photo_path || null }));
       /* 2026-11-17: '보여 주기' 기본 켜짐을 이미 쓰던 폰에 한 번 적용(mindShareFlip, index boot). 최근 기록이 꺼져 있으면
          스위치를 켠 것과 같게 그 기록만 켠다(예전 기록의 한 마디는 그대로 가려 둠). 성공하면 다시는 안 건드림 */
       if (carer && last && s.mindShareFlip && !last.share) {
@@ -267,7 +267,7 @@ window.DB = (() => {
       sb().from('care_card').select('*').eq('room_id', room).maybeSingle(),
       sb().from('cheers').select('id, from_member, body, read_at, created_at, voice_path, voice_sec').eq('room_id', room).order('created_at', { ascending: false }).limit(30),
       sb().from('rest_requests').select('*').eq('room_id', room).gte('date', isoDay(0)).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at, voice_path, voice_sec').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
+      sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at, voice_path, voice_sec, photo_path').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
       sb().from('care_notes').select('id, member_id, body, day, created_at, updated_at, voice_path, voice_sec').eq('room_id', room).gte('day', isoDay(-60)).order('day').limit(200),   // 간병일지(0024·0025, 최근 60일)
       sb().from('task_reads').select('task_id, member_id').eq('room_id', room),   // 부탁 읽음(0037, 포스터 시안)
     ]);
@@ -438,7 +438,7 @@ window.DB = (() => {
   }
   async function saveMind(rec, share) {       // 주 간병인의 오늘 마음 날씨(0~1)·한 마디·보여 주기. 하루 한 행(room_id, day) upsert. 푸시는 트리거 minds_push 가 보낸다
     const s = S(); if (!sb() || !s.room || !rec || rec.v == null) return false;
-    const { error } = await sb().from('minds').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, v: rec.v, note: rec.note || null, share: !!share, voice_path: rec.vpath || null, voice_sec: rec.vpath ? (rec.vsec || null) : null }, { onConflict: 'room_id,day' });
+    const { error } = await sb().from('minds').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, v: rec.v, note: rec.note || null, share: !!share, voice_path: rec.vpath || null, voice_sec: rec.vpath ? (rec.vsec || null) : null, photo_path: rec.photo || null }, { onConflict: 'room_id,day' });   // 사진 0038: 늘 같이 보내요(빠뜨리면 비워짐)
     if (error) { warn('saveMind', error); return false; }
     return true;
   }
@@ -476,6 +476,34 @@ window.DB = (() => {
   async function removeVoice(path) {        // 다시 녹음해 바꿀 때 옛 파일(올린 본인만)
     if (!sb() || !path) return;
     try { await sb().storage.from('voices').remove([path]); } catch (_) {}
+  }
+  /* ───────── 마음 날씨 사진 (Storage photos, 0038·photo-design.md) ─────────
+     경로 <room>/mind/<uuid>.jpg. 앱이 올리기 전에 긴 쪽 1280px JPEG 로 줄여요(shrinkPhoto). 권한은 Storage 정책이 본다 */
+  async function uploadPhoto(blob) {
+    const s = S(); if (!sb() || !s.room || !blob) return null;
+    if (!(await uid())) return null;
+    const path = `${s.room}/mind/${crypto.randomUUID()}.jpg`;
+    try {
+      const { error } = await timed(sb().storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false }), 30000);
+      if (error) { warn('uploadPhoto', error); return null; }
+      return path;
+    } catch (e) { warn('uploadPhoto', e); return null; }
+  }
+  const photoUrls = {};   // 경로 → { url, until } (서명 주소 1시간, 50분까지 다시 씀)
+  function photoUrlNow(path) { const c = photoUrls[path]; return c && c.until > Date.now() ? c.url : null; }
+  async function photoUrl(path) {
+    if (!sb() || !path) return null;
+    const c = photoUrlNow(path); if (c) return c;
+    try {
+      const { data, error } = await timed(sb().storage.from('photos').createSignedUrl(path, 3600));
+      if (error || !data) { warn('photoUrl', error); return null; }
+      photoUrls[path] = { url: data.signedUrl, until: Date.now() + 50 * 60 * 1000 };
+      return data.signedUrl;
+    } catch (e) { warn('photoUrl', e); return null; }
+  }
+  async function removePhoto(path) {        // 사진을 바꿀 때 옛 파일(올린 본인만)
+    if (!sb() || !path) return;
+    try { await sb().storage.from('photos').remove([path]); } catch (_) {}
   }
   async function setMindShare(id, on) {     // 오늘 기록이 없을 때 '보여 주기' 스위치 → 가장 최근 내 기록의 share (본인 행만, minds_update)
     const s = S(); if (!sb() || !s.room || !id) return false;
@@ -706,7 +734,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

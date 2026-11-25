@@ -88,7 +88,7 @@ const seen=iso=>{if(!iso)return '접속 기록 없음';const d=kstDay(iso);retur
 /* 마음 날씨 말·색 (앱 쉼 화면과 같은 다섯 단계) */
 const WORD=['비가 와요','많이 흐려요','조금 흐려요','맑아요','활짝 맑아요'],SKY=['#2F4F86','#5D7183','#97B3A9','#78B9D0','#5AAACB'];
 const lvl=v=>Math.min(4,Math.floor(Number(v)*5));
-const KIND={'nonews.first':'무소식 1차','nonews.second':'무소식 2차','nonews.me1':'마음 날씨 권하기','nonews.me2':'마음 날씨 권하기(밤)','tasks.alarm':'약·할 일 알림','tasks.asked':'부탁','tasks.taken':'맡았어요','cheers.insert':'안부','minds.insert':'마음 날씨 한 마디','mind.tell':'마음 말하기','members.insert':'새 구성원','moods.insert':'오늘 기분','daily.expiry':'일일 도우미 기간','sos.insert':'도와주세요','sos.ack':'확인했어요','rest.step':'쉬는 날 단계','slots.done':'다녀왔어요'};
+const KIND={'nonews.first':'무소식 1차','nonews.second':'무소식 2차','nonews.me1':'마음 날씨 권하기','nonews.me2':'마음 날씨 권하기(밤)','tasks.alarm':'약·할 일 알림','tasks.asked':'부탁','tasks.taken':'맡았어요','cheers.insert':'안부','minds.insert':'마음 날씨 한 마디','minds.photo':'마음 날씨 사진','mind.tell':'마음 말하기','members.insert':'새 구성원','moods.insert':'오늘 기분','daily.expiry':'일일 도우미 기간','sos.insert':'도와주세요','sos.ack':'확인했어요','rest.step':'쉬는 날 단계','slots.done':'다녀왔어요'};
 const JOB={'task-alarm':['약·할 일 알림','5분마다'],'no-news-me1':['무소식 · 본인 30분 전','5분마다'],'no-news-first':['무소식 1차 (가족 한 명)','5분마다'],'no-news-me2':['무소식 · 본인 21:30','매일 21:30'],'no-news-second':['무소식 2차 22:00 (가족 모두)','매일 22:00'],'day-roll':['날짜 바뀜','매일 00:00'],'cleanup':['정리','매일 04:00'],'ops-log-cleanup':['운영 접근 기록 정리(90일)','매일 04:10'],'daily-expiry':['일일 도우미 기간 알림 (화면에서 안 씀)','5분마다'],'sos-no-response':['도와주세요 3분 무응답 (화면에서 안 씀)','1분마다']};
 
 function render(){

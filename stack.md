@@ -49,7 +49,7 @@
 보관: 팀 비밀번호 관리 앱. 단톡방·노션·GitHub 금지.
 
 ## 쓰지 않는 것 (1차)
-솔라피 SMS · 카카오 REST/JS 키 · Supabase Storage(예외: 목소리 녹음 비공개 버킷 `voices` 만, 2026-11-17 ADR-020) · Next.js/React · 외부 분석 도구
+솔라피 SMS · 카카오 REST/JS 키 · Supabase Storage(예외: 목소리 녹음 비공개 버킷 `voices`(2026-11-17 ADR-020)·마음 날씨 사진 `photos`(2026-11-25 ADR-022) 만) · Next.js/React · 외부 분석 도구
 
 ## 비용
 전부 무료 범위. 예외: Supabase Pro(선택, 월 $25), 도메인(연 1~3만 원).

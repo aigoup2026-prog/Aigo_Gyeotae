@@ -3917,7 +3917,7 @@ function render(){
   const nav=(S.screen||S.from==='child')?knav:`<nav aria-label="주요 메뉴">${NI(tabs.findIndex(t=>t[0]===S.tab))}${tabs.slice(0,2).map(navBtn).join('')}${FAB}${tabs.slice(2).map(navBtn).join('')}</nav>`;
   const sbar=`<div class="sbar"><span id="sbClock">${clockNow()}</span><span class="sb-ic">${ICON.signal}${ICON.wifi}${ICON.batt}</span></div>`;
   const shNew=!!S.sheet&&(S.sheet!==window._shLast||(S.sheet==='cal'&&S._calNew));window._shLast=S.sheet; /* 아래 창이 새로 열릴 때만 올라오는 움직임 (11-20) */
-  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal':''} ${shNew?'sin':''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.cardSave?vCardSave():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
+  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal':''} ${shNew?'sin':''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.cardSave?vCardSave():'')+(S.photoView&&window.vPhotoView?vPhotoView():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
       <span class="pop-ic">${ICON.clock}</span>
       <div id="popT" class="pop-t">오늘 아직 엄마 소식이 없어요</div>
       <div class="pop-b">오후 2시까지 소식이 없으면 영주, 지훈에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
@@ -4291,7 +4291,7 @@ document.addEventListener('click',e=>{
     case 'mind-save':{const v=S.mindDraft??.5,r=todayMind();if(r){r.v=v;r.at=Date.now();}else S.minds.push({d:isoDay(0),v,at:Date.now()});
       S.minds=S.minds.filter(x=>x.d>=isoDay(-90));S.mindEdit=false;S._keep=true;
       if(!DEMO)DB.saveMind(todayMind(),S.mindShare).then(ok=>{if(!ok)toast('마음 날씨를 저장하지 못했어요. 인터넷을 확인해 주세요');}); /* 서버 minds(R2). 가족 화면·무소식 기준이 이걸 본다 */
-      S.mindPop=(todayMind()||{}).note?'done':'ask';S._mindPopNew=true;S._toast=null;S.mindNoteDraft=null;
+      S.mindPop=(todayMind()||{}).note?'done':'note';S._mindPopNew=true; /* 11-25: 묻는 단계 없이 바로 한 마디 창(사진 보내기 같이, photo-design.md) */S._toast=null;S.mindNoteDraft=null;
       if(DEMO&&v<.4&&S.mindShare)setTimeout(()=>{receiveCheer('영주','엄마, 오늘 많이 힘드셨죠. 이번 주말엔 제가 아빠 곁에 있을게요. 꼭 쉬세요.');toast('영주가 안부를 보냈어요','family');render();},2600);
       break;}
     case 'mind-edit':{const r=todayMind();S.mindEdit=true;S.mindDraft=r&&r.v!=null?r.v:.5;S._keep=true;break;}
@@ -4316,7 +4316,12 @@ document.addEventListener('click',e=>{
       if(r){r.note=t;if(voice){r.vpath=voice.path;r.vsec=voice.sec;}}else if(t||voice)S.minds.push({d:isoDay(0),v:null,at:Date.now(),note:t,vpath:voice?voice.path:null,vsec:voice?voice.sec:0});
       if(!DEMO&&todayMind())DB.saveMind(todayMind(),S.mindShare).then(ok=>{if(!ok)toast('한 마디를 저장하지 못했어요. 인터넷을 확인해 주세요');else if(voice&&prev&&prev!==voice.path)DB.removeVoice(prev);}); /* share=true 면 트리거가 가족에게 푸시. 목소리 0034 */
       const said=t||voice||(todayMind()||{}).vpath;const wasPop=!!S.mindPop;S.mindPop=null;S.mindNote=false;S.mindNoteDraft=null;S._keep=true;if(wasPop)setTimeout(()=>{if(maybeRestPop())render();},1400);toast(said?(S.mindShare&&!noFam()?'한 마디를 남겼어요':'오늘 한 마디를 남겼어요'):wasPop?'오늘 마음 날씨를 남겼어요':'한 마디를 지웠어요');};
-      if(clip){upClip('mindNoteIn','mind',fin);return;}fin(null);break;}
+      const go=()=>{if(clip){upClip('mindNoteIn','mind',fin);return true;}fin(null);return false;};
+      if(S.mindPhotoDraft&&todayMind()){if(S._phBusy)return;S._phBusy=true;S._keep=true;render(); /* 11-25 마음 날씨 사진: 먼저 올리고 한 마디와 한 번에 저장 */
+        window.phAttach().then(res=>{S._phBusy=false;if(!res){toast('사진을 올리지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();return;}
+          const async=go();toast(S.mindShare&&!noFam()?(t?'한 마디와 사진을 보냈어요':'사진을 가족에게 보냈어요'):'사진을 남겼어요');if(!async)render();
+          if(!DEMO&&res.old&&res.old!==res.path)DB.removePhoto(res.old);});return;}
+      if(go())return;break;}
     case 'mind-tell':S._keep=true;if(noFam()){toast('가족을 초대하면 전할 수 있어요');break;}
       /* 실사용: 서버 함수 mind_tell → 가족 전원 푸시(하루 한 번). 받았다고 답한 뒤에만 '전했어요' */
       if(!DEMO){DB.mindTell().then(ok=>{toast(ok?`${famList()}에게 요즘 힘들다고 전했어요`:'전하지 못했어요. 인터넷을 확인해 주세요');render();});break;}
@@ -4562,6 +4567,7 @@ function backGuard(){try{if(!(history.state&&history.state.gyBack))history.pushS
 function backFire(a,v){const b=document.createElement('button');b.dataset.act=a;if(v!=null)b.dataset.v=v;b.hidden=true;document.body.appendChild(b);b.click();b.remove();}
 function backStep(){ /* 닫을 것이 있으면 닫고 true, 없으면(맨 처음 화면) false */
   if(S.install||S.inapp||S.screen==='cardview'||S.screen==='splash'||S.screen==='gathered')return false;
+  if(S.photoView){backFire('ph-close');return true;}
   if(S.mindPop){backFire('mind-pop-close');return true;}
   if(S.savePop){backFire('save-close');return true;}
   if(S.cardSave){backFire('card-save-close');return true;}
@@ -4959,6 +4965,175 @@ function zHearts(m){
   document.addEventListener('click',e=>{if(window._dragScrolled&&Date.now()-window._dragScrolled<300){e.stopPropagation();e.preventDefault();window._dragScrolled=0;}},true);
 })();
 
+</script>
+<!-- ═══ 2026-11-25 마음 날씨 사진 (photo-design.md, ADR-022, 0038) ═══
+     주 간병인: 남기기 직후 '오늘 한 마디' 창에서 '말로 남기기' 옆 '사진 보내기', 그때 안 보냈으면 쉼 탭 B(카메라).
+     가족: 엄마 마음 탭 맨 위 큰 카드 · 오늘 탭 엄마 마음 칸 사진 · 크게 보기. 서버 읽기·쓰기는 db.js(uploadPhoto·photoUrl·removePhoto) -->
+<style>
+.mpop .p-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mpop .p-line .ob-voice{margin:0!important}
+.p-pb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;background:#F1EEE7;font-size:15px;font-weight:700;color:#2C3639;border:0}.p-pb svg{width:19px;height:19px}
+.p-pb.on{padding:0 6px 0 4px;background:#E9E4D9}.p-pb.on img{width:32px;height:32px;border-radius:16px;object-fit:cover;background:#ddd}
+.p-pb .p-xs{width:26px;height:26px;border-radius:50%;background:#D8D2C6;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#333}
+.mpop .p-big{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;margin:4px 0 2px;background:#eee}
+.p-none{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--zink);opacity:.62}
+.p-sent{display:flex;align-items:center;gap:12px;margin-top:12px;width:100%;text-align:left;color:var(--zink)}
+.p-sent .p-th{width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none;background:rgba(255,255,255,.4)}
+.p-sent .p-tx{flex:1;min-width:0;font-size:14.5px;font-weight:700;line-height:1.4}.p-sent .p-tx small{display:block;font-size:12.5px;font-weight:500;opacity:.72}
+.p-sent .p-x,.p-sent .p-chg{flex:none;border:0;color:var(--zink)}
+.p-sent .p-x{width:30px;height:30px;border-radius:50%;background:rgba(21,21,21,.12);font-size:15px;font-weight:700}
+.p-sent .p-chg{height:32px;padding:0 12px;border-radius:10px;border:1.5px solid var(--zink);background:transparent;font-size:13px;font-weight:700}
+#app .z-cta.p-two{grid-template-columns:56px 1fr}
+.p-cam{height:56px;border-radius:16px;border:1.8px solid var(--zink);display:flex;align-items:center;justify-content:center;color:var(--zink);position:relative;background:transparent}
+.p-cam svg{width:24px;height:24px}.p-cam em{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--zink);color:var(--zbg);font:700 12px/22px var(--fn,Pretendard),sans-serif;font-style:normal;text-align:center}
+.k-card{display:block;width:100%;margin:0 0 12px;border-radius:24px;overflow:hidden;background:#fff;position:relative;text-align:left;border:0;padding:0}
+.k-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee}
+.k-card .bd{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:rgba(255,255,255,.92);font-weight:800;font-size:14px;color:#151515}
+.k-card .cp{display:block;padding:12px 16px 14px;font-weight:600;font-size:15px;line-height:1.5;color:#2C3639}.k-card .cp small{display:block;color:#888;font-size:12.5px;margin-top:2px;font-weight:500}
+#app .z-tile.mood.mood-ph{background-color:#8a8a8a;background-size:cover;background-position:center;color:#fff}
+#app .z-tile.mood.mood-ph::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.58));pointer-events:none}
+#app .z-tile.mood.mood-ph>*{position:relative;color:#fff!important}
+#app .z-tile.mood.mood-ph .p-n{margin-top:auto;font-size:12.5px;font-weight:700}
+.pv{position:fixed;inset:0;z-index:2147482000;background:#111;display:flex;flex-direction:column;color:#fff}
+.pv .tp{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 20px 12px;font-size:15px;font-weight:700}
+.pv .tp button{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;border:0;flex:none}
+.pv .im{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.pv .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.pv .cap{padding:16px 22px 6px}.pv .cap h4{margin:0;font-size:21px}.pv .cap p{margin:6px 0 0;font-size:16px;line-height:1.5;color:#ddd}
+.pv .ac{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;padding:12px 20px calc(env(safe-area-inset-bottom) + 18px)}
+.pv .ac>*{height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border:0;text-decoration:none}
+.pv .ac .y{background:#F2B43C;color:#151515}.pv .ac.one{grid-template-columns:1fr}
+</style>
+<script>
+(function(){
+const PH_CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/></svg>';
+/* 사진 주소: 시연은 폰 안 미리보기, 실사용은 서명 주소(캐시에 있으면 바로, 없으면 그린 뒤 채움 fillPhotos) */
+const phSrc=p=>!p?'':p.startsWith('demo:')?p.slice(5):(window.DB&&DB.photoUrlNow&&DB.photoUrlNow(p))||'';
+const phImg=(p,cls,extra)=>`<img class="${cls}" ${phSrc(p)?`src="${phSrc(p)}"`:''} data-photo="${esc(p)}" alt="오늘의 사진" ${extra||''}>`;
+const phDraftImg=cls=>`<img class="${cls}" src="${S.mindPhotoDraft.url}" alt="고른 사진">`;
+const hm=t=>{const d=new Date(t||Date.now()),h=d.getHours();return `${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`;};
+const md=t=>{const d=new Date(t||Date.now());return `${d.getMonth()+1}월 ${d.getDate()}일`;};
+window.phSrc=phSrc;
+
+/* 사진 고르기 → 긴 쪽 1280px JPEG (위치 정보는 다시 그리면서 빠져요) */
+async function shrinkPhoto(file){
+  const MAX=1280;let src,w,h,url;
+  try{src=await createImageBitmap(file,{imageOrientation:'from-image'});w=src.width;h=src.height;}
+  catch(_){url=URL.createObjectURL(file);src=new Image();await new Promise((ok,no)=>{src.onload=ok;src.onerror=no;src.src=url;});w=src.naturalWidth;h=src.naturalHeight;}
+  if(!w||!h)throw new Error('size');
+  const k=Math.min(1,MAX/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);if(url)URL.revokeObjectURL(url);if(src.close)src.close();
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!blob)throw new Error('blob');return blob;}
+function pickPhoto(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.cssText='position:fixed;left:-9999px;opacity:0';document.body.appendChild(inp);
+  inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+    try{const blob=await shrinkPhoto(f);if(blob.size>3*1024*1024)throw new Error('big');
+      if(S.mindPhotoDraft)URL.revokeObjectURL(S.mindPhotoDraft.url);S.mindPhotoDraft={blob,url:URL.createObjectURL(blob)};}
+    catch(_){toast('사진을 열지 못했어요. 다른 사진을 골라 주세요');}
+    S._keep=true;render();},{once:true});
+  inp.click();}
+function dropDraft(){if(S.mindPhotoDraft){URL.revokeObjectURL(S.mindPhotoDraft.url);S.mindPhotoDraft=null;}}
+/* 사진 올리고 오늘 마음 날씨에 붙이기. 시연은 서버 없이 미리보기만. 성공하면 경로, 실패 null */
+async function attachPhoto(){
+  const d=S.mindPhotoDraft,r=todayMind();if(!d||!r)return null;
+  if(DEMO){r.photo='demo:'+d.url;S.mindPhotoDraft=null;return r.photo;}
+  const path=await DB.uploadPhoto(d.blob);if(!path)return null;
+  const old=r.photo;r.photo=path;r.photoAt=Date.now();
+  try{DB.photoUrl(path);}catch(_){}
+  S.mindPhotoDraft=null;setTimeout(()=>URL.revokeObjectURL(d.url),60000);
+  return {path,old};}
+window.phAttach=attachPhoto;
+
+/* ── 한 마디 창: '말로 남기기' 옆 '사진 보내기', 버튼 '이대로 남기기', 보낸 뒤 확인 창에 사진 ── */
+const _pop0=vMindPop;
+vMindPop=function(){
+  const h=_pop0(),st=S.mindPop,r=todayMind();if(st!=='note'&&st!=='done')return h;
+  const tp=document.createElement('template');tp.innerHTML=h;const pop=tp.content.querySelector('.mpop');if(!pop)return h;
+  if(st==='note'){
+    const v=pop.querySelector('.ob-voice,.vrec5,.vclip'),d=S.mindPhotoDraft;
+    const el=d?`<span class="p-pb on">${phDraftImg('')}<span>사진 1장</span><button class="p-xs" data-act="ph-x" aria-label="고른 사진 빼기">×</button></span>`
+      :r&&r.photo?`<button class="p-pb on" data-act="ph-pick">${phImg(r.photo,'')}<span>사진 바꾸기</span></button>`
+      :`<button class="p-pb" data-act="ph-pick">${PH_CAM}사진 보내기</button>`;
+    const line=document.createElement('div');line.className='p-line';line.innerHTML=el;
+    if(v&&v.classList.contains('ob-voice')){v.before(line);line.prepend(v);}else if(v)v.after(line);else pop.querySelector('.macts')?.before(line);
+    const sv=pop.querySelector('[data-act="mind-note-save"]');if(sv){sv.textContent=S._phBusy?'사진 올리는 중…':'이대로 남기기';if(S._phBusy)sv.disabled=true;}
+  }else if(r&&r.photo){
+    const b=pop.querySelector('.mp-b'),q=b&&b.querySelector('.kquote');
+    const img=document.createElement('template');img.innerHTML=phImg(r.photo,'p-big','data-act="ph-view" role="button" tabindex="0"');
+    if(q){q.after(img.content);const sm=q.querySelector('small');if(sm)sm.textContent='오늘 남긴 한 마디 · 사진 1장';}else b&&b.prepend(img.content);
+  }
+  return tp.innerHTML;};
+
+/* ── 쉼 탭(남긴 뒤): 사진 없으면 안내 + 카메라(B), 고르면 '아직 안 보냈어요' + '사진 보내기', 보낸 뒤 '가족에게 보냈어요' ── */
+const _mind0=window.vMind;
+window.vMind=function(){
+  const h=_mind0.apply(this,arguments),r=todayMind(),ed=!r||r.v==null||S.mindEdit;if(ed||S.screen==='child')return h;
+  const tp=document.createElement('template');tp.innerHTML=h;const m=tp.content.querySelector('.z-mind');if(!m)return h;
+  const at=m.querySelector('.z-say')||m.querySelector('.z-voice')||m.querySelector('.z-note')||m.querySelector('.z-data');if(!at)return h;
+  const off=!(S.mindShare&&!noFam()),offTx=off?' (가족에게는 안 보여요)':'',d=S.mindPhotoDraft,box=document.createElement('template');
+  if(d)box.innerHTML=`<div class="p-sent">${phDraftImg('p-th')}<span class="p-tx">${r.photo?'새 사진':'사진 1장'} · 아직 안 보냈어요<small>‘사진 보내기’를 누르면 ${off?'저장돼요':'가족에게 가요'}</small></span><button class="p-x" data-act="ph-x" aria-label="고른 사진 빼기">×</button></div>`;
+  else if(r.photo)box.innerHTML=`<div class="p-sent"><button data-act="ph-view" style="border:0;padding:0;background:none;display:flex" aria-label="사진 크게 보기">${phImg(r.photo,'p-th')}</button><span class="p-tx">오늘의 사진 · ${off?'남겼어요':'가족에게 보냈어요'}${offTx}<small>눌러서 크게 보기</small></span><button class="p-chg" data-act="ph-pick">바꾸기</button></div>`;
+  else box.innerHTML=`<p class="p-none">오늘은 사진을 남기지 않으셨어요</p>`;
+  at.after(box.content);
+  const cta=m.querySelector('.z-cta');
+  if(cta&&(d||!r.photo)){cta.classList.remove('one');cta.classList.add('p-two');
+    cta.insertAdjacentHTML('afterbegin',`<button class="p-cam" data-act="ph-pick" aria-label="사진 고르기">${PH_CAM}${d?'<em>1</em>':''}</button>`);
+    const go=cta.querySelector('.z-go');if(go&&d){go.dataset.act='ph-send';go.textContent=S._phBusy?'사진 올리는 중…':'사진 보내기';if(S._phBusy)go.disabled=true;}}
+  return tp.innerHTML;};
+
+/* ── 가족: 엄마 마음 탭 맨 위 큰 카드 ── */
+const _kmind0=vKidMind;
+vKidMind=function(){
+  const h=_kmind0(),r=todayMind();if(!r||!r.photo)return h;
+  const tp=document.createElement('template');tp.innerHTML=h;const bars=tp.content.querySelector('.bars3');if(!bars)return h;
+  const card=document.createElement('template');
+  card.innerHTML=`<button class="k-card" data-act="ph-view" aria-label="엄마가 보낸 사진 크게 보기">${phImg(r.photo,'')}<span class="bd">${r.v!=null?'☁ 오늘 · '+skyShort(r.v):'오늘의 사진'}</span><span class="cp">${r.note?`“${esc(r.note)}”`:'엄마가 오늘 사진을 보냈어요'}<small>엄마가 ${hm(r.at)}에 남긴 사진</small></span></button>`;
+  bars.before(card.content);return tp.innerHTML;};
+/* ── 가족: 오늘 탭 엄마 마음 칸이 사진 ── */
+const _khome0=window.vKidHome;
+window.vKidHome=function(){
+  const h=_khome0.apply(this,arguments),r=todayMind();if(!r||!r.photo)return h;
+  const tp=document.createElement('template');tp.innerHTML=h;const t=tp.content.querySelector('.z-tile.mood');if(!t)return h;
+  t.classList.add('mood-ph');t.dataset.photoBg=r.photo;const u=phSrc(r.photo);if(u)t.style.backgroundImage=`url("${u}")`;
+  t.insertAdjacentHTML('beforeend','<span class="p-n">사진 1장</span>');return tp.innerHTML;};
+
+/* ── 크게 보기 (render 가 S.photoView 일 때 그려요) ── */
+window.vPhotoView=function(){
+  const r=todayMind();if(!r||!r.photo){S.photoView=null;return '';}
+  const kid=S.screen==='child',tel=digits(S.mePhone);
+  const call=!kid?'':DEMO?`<button data-act="sos-call" data-v="carer-call">전화</button>`:tel?`<a href="tel:${tel}">전화</a>`:'';
+  const acts=kid?`<div class="ac ${call?'':'one'}">${call}<button class="y" data-act="ph-cheer">안부 보내기</button></div>`:`<div class="ac one"><button class="y" data-act="ph-pick">사진 바꾸기</button></div>`;
+  return `<div class="pv" role="dialog" aria-modal="true" aria-label="사진 크게 보기"><div class="tp"><span>${kid?'엄마 · ':''}${md(r.at)} ${hm(r.at)}</span><button data-act="ph-close" aria-label="닫기">×</button></div>
+    <div class="im">${phImg(r.photo,'')}</div>
+    <div class="cap">${r.v!=null?`<h4>☁ ${skyShort(r.v)} · ${skyWord(r.v)}</h4>`:''}${r.note?`<p>“${esc(r.note)}”</p>`:''}</div>${acts}</div>`;};
+
+/* 그린 뒤 서명 주소 채우기 */
+function fillPhotos(){
+  if(DEMO||!window.DB||!DB.photoUrl)return;
+  document.querySelectorAll('#app img[data-photo]:not([src])').forEach(im=>{const p=im.dataset.photo;DB.photoUrl(p).then(u=>{if(u&&im.isConnected)im.src=u;});});
+  document.querySelectorAll('#app [data-photo-bg]').forEach(el=>{if(el.style.backgroundImage)return;DB.photoUrl(el.dataset.photoBg).then(u=>{if(u&&el.isConnected)el.style.backgroundImage=`url("${u}")`;});});}
+const _rd=window.render;window.render=function(){const x=_rd.apply(this,arguments);try{fillPhotos();}catch(_){}return x;};
+
+/* 누름 처리 (앞에서 먼저 잡아요) */
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a==='tab'||a==='ktab'||a==='fab'){if(S.photoView)S.photoView=null;return;}
+  if(!a.startsWith('ph-'))return;
+  e.stopPropagation();e.preventDefault();
+  if(a==='ph-pick'){if(S.photoView)S.photoView=null;pickPhoto();return;}
+  if(a==='ph-x'){dropDraft();S._keep=true;render();return;}
+  if(a==='ph-view'){S.photoView=true;render();return;}
+  if(a==='ph-close'){S.photoView=null;S._keep=true;render();return;}
+  if(a==='ph-cheer'){S.photoView=null;S.ktab='mind';S.compose='text';S.cheerDraft='';render();return;}
+  if(a==='ph-send'){if(S._phBusy)return;S._phBusy=true;S._keep=true;render();
+    attachPhoto().then(res=>{S._phBusy=false;S._keep=true;
+      if(!res){toast('사진을 보내지 못했어요. 인터넷을 확인해 주세요');render();return;}
+      if(DEMO){toast(S.mindShare?'사진을 가족에게 보냈어요':'사진을 남겼어요');render();return;}
+      DB.saveMind(todayMind(),S.mindShare).then(ok=>{
+        if(!ok){toast('사진을 저장하지 못했어요. 인터넷을 확인해 주세요');const r=todayMind();if(r){r.photo=res.old||null;}DB.removePhoto(res.path);}
+        else{toast(S.mindShare&&!noFam()?'사진을 가족에게 보냈어요':'사진을 남겼어요');if(res.old&&res.old!==res.path)DB.removePhoto(res.old);}
+        S._keep=true;render();});});
+    return;}
+},true);
+})();
 </script>
 </body>
 </html>

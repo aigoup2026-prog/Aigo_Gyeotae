@@ -40,7 +40,7 @@
 | 가족에게 요즘 마음 말하기 | 보내기 | O/X | 함수 mind_tell(primary 만) | 하루 한 번, 가족 전원 푸시 (0025) |
 | 안부 | 보내기 | X/O | RLS cheers_insert | 가족 탭 "보낸 안부"(가족) / "받은 안부"(주 간병인) |
 | 목소리 녹음(간병일지·안부·마음 날씨 한 마디, 2026-11-17) | 올리기·듣기·지우기 | 올리기는 각 기록의 쓰기 권한 그대로(간병일지 O/O, 안부 X/O, 마음 날씨 O/X) · 듣기 O/O · 지우기 본인 | Storage 비공개 버킷 voices, 경로 `<room>/<kind>/<uuid>`: insert·select 는 my_room_ids(), 마음 날씨(kind=mind)는 그 minds 행이 share 이거나 본인일 때만 select, delete 는 올린 본인. 90일 뒤 자동 삭제(voice-cleanup) | 1분 이내. ADR-020 |
-| 마음 날씨 사진(2026-11-25 DB 적용, 앱 화면은 아직) | 올리기·보기·지우기 | 올리기 O/X · 보기 O/'가족에게 보이기' 켠 날만 · 지우기 본인 | Storage 비공개 버킷 photos, 경로 `<room>/mind/<uuid>.jpg`: insert 는 주 간병인·자기 방, select 는 같은 방 + 본인이거나 그 minds 행 share, delete 는 본인. minds_shared 뷰도 share 로 가림. 90일 뒤 자동 삭제 | 하루 한 장. photo-design.md, ADR-022 |
+| 마음 날씨 사진(2026-11-25) | 올리기·보기·지우기 | 올리기 O/X · 보기 O/'가족에게 보이기' 켠 날만 · 지우기 본인 | Storage 비공개 버킷 photos, 경로 `<room>/mind/<uuid>.jpg`: insert 는 주 간병인·자기 방, select 는 같은 방 + 본인이거나 그 minds 행 share, delete 는 본인. minds_shared 뷰도 share 로 가림. 90일 뒤 자동 삭제 | 하루 한 장. photo-design.md, ADR-022 |
 | 쉼 신청 단계 | 올리기·맡기 | O/O | 함수 rest_set_step | 가족은 "대신 신청하기" |
 | 캘린더 구독 주소 | 발급·끄기 | O/O | Edge calendar-feed | |
 | 알림 켜기/끄기 | 자기 구독 | O/O | RLS push_subscriptions | |

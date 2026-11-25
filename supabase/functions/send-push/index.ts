@@ -1,7 +1,7 @@
 // send-push — 가족방 구성원에게 웹 푸시 보내기 (design.md §4)
 // 호출자: DB 트리거(pg_net)만. x-push-secret 헤더가 Vault의 push_hook_secret 과 같아야 한다.
 //        (verify_jwt 를 끄고 배포하므로 이 검사가 유일한 문이다)
-// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | daily.expiry(cron, record.step d1|h1) | minds.insert(한 마디 공유) | cheers.insert | rest.step(record.step·actor, 단계마다 1회) | nonews.first / nonews.second(cron, record.day 로 하루 1회)
+// 입력: { event, room_id, record, old? }   event: sos.insert | sos.ack | moods.insert | tasks.asked | tasks.taken | members.insert | slots.done | tasks.alarm(cron, record.day 로 하루 1회) | daily.expiry(cron, record.step d1|h1) | minds.insert(한 마디 공유) | minds.photo(마음 날씨 사진, 0038 — record.day 는 "날짜:파일이름"이라 사진마다 한 번) | cheers.insert | rest.step(record.step·actor, 단계마다 1회) | nonews.first / nonews.second(cron, record.day 로 하루 1회)
 // 동작: 받는 사람 고르기 → 문구 만들기 → push_subscriptions 마다 전송 → notification_log(dedupe_key) → 죽은 구독 dead_at
 // 상태: 2026-11-03 작성. 실제 수신은 실기기에서만 확인 가능
 import webpush from "npm:web-push@3.6.7";
@@ -47,6 +47,8 @@ function recipients(event: string, members: Member[], record: Record<string, unk
     case "nonews.me2":
       return primary;
     case "minds.insert":    // 마음 날씨 한 마디를 가족과 나눔(share=true) → 주 간병인 빼고 전원 (R2, 2026-11-14)
+      return others;
+    case "minds.photo":     // 마음 날씨 사진(2026-11-25, 0038·photo-design.md) → minds.insert 와 같은 사람(주 간병인 빼고 전원)
       return others;
     case "mind.tell":       // v3 '가족에게 요즘 마음 말하기'(주 간병인, 하루 한 번) → 가족 전원 (2026-11-14)
       return others;
@@ -124,6 +126,11 @@ function message(event: string, members: Member[], record: Record<string, unknow
       const vs = Number(record.voice_sec || 0);   // 목소리 한 마디(0034, ADR-020)
       return { title: `${carer} 오늘 마음 날씨 · ${word}`, body: short ? `“${short}”` : vs ? `목소리로 한 마디를 남기셨어요 (${Math.floor(vs / 60)}:${String(vs % 60).padStart(2, "0")})` : "오늘 마음 날씨를 남기셨어요.", url: "/", tag: `mind:${record.day}` };
     }
+    case "minds.photo": {   // 마음 날씨 사진: 제목에 '사진 1장', 본문은 한 마디(없으면 안내). 큰 사진은 아래 본체에서 서명 주소로 붙임
+      const v = Number(record.v ?? 0.5); const word = ["비가 와요", "많이 흐려요", "조금 흐려요", "맑아요", "활짝 맑아요"][Math.min(4, Math.floor(v * 5))];
+      const t = String(record.note ?? ""); const short = t.length > 60 ? t.slice(0, 60) + "…" : t;
+      return { title: `${carer} 오늘 마음 날씨 · ${word} · 사진 1장`, body: short ? `“${short}”` : "사진을 보내셨어요. 눌러서 보세요.", url: "/", tag: `mind:${String(record.day ?? "").slice(0, 10)}` };
+    }
     case "mind.tell":
       return { title: `${carer} 소식`, body: "요즘 마음이 힘들다고 하셨어요. 안부 전화나 한 마디를 남겨 주세요.", url: "/", tag: `mindtell:${record.day}` };
     case "daily.expiry": {  // 일일 도우미 기간: 하루 전(전날 18:00)·1시간 전. 본인과 관리자가 같은 문구를 받는다
@@ -155,6 +162,13 @@ Deno.serve(async (req) => {
   const msg = message(event, members, record, room ?? { patient_rel: null, patient_name: null });
   if (!to.length || !msg) return json({ sent: 0, reason: "no recipients" });
   // 문구 확인용: 보내지 않고 받는 사람·문구만 돌려준다 (테스트·문서용)
+  // 마음 날씨 사진: 안드로이드 알림에 큰 사진(아이폰은 무시). 서명 주소 7일, 실패해도 글 알림은 보낸다
+  if (event === "minds.photo" && typeof record.photo_path === "string" && record.photo_path) {
+    try {
+      const { data: su } = await db.storage.from("photos").createSignedUrl(record.photo_path, 7 * 86400);
+      if (su?.signedUrl) (msg as Record<string, unknown>).image = su.signedUrl;
+    } catch (_) { /* 글 알림만 */ }
+  }
   if (body.preview) return json({ to: to.map((m) => m.name), msg });
 
   const { data: subs } = await db.from("push_subscriptions").select("id, member_id, endpoint, p256dh, auth")

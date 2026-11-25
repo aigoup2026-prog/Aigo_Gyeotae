@@ -4,7 +4,7 @@
 > - **주 간병인**: 마음 날씨 '이대로 남기기' → 묻는 단계 없이 **바로 '오늘 한 마디' 창**. '말로 남기기' 옆에 **'사진 보내기'**(한 줄). 창 버튼은 **'이대로 남기기'**(한 마디·사진 없이 눌러도 됨).
 > - **그때 안 보냈으면 B**: 쉼 탭 한 마디 아래 **"오늘은 사진을 남기지 않으셨어요"** + '다시 고르기' 옆 카메라. 고르면 같은 자리(한 마디 바로 아래)에 "사진 1장 · 아직 안 보냈어요" + 큰 버튼 '사진 보내기'.
 > - **가족**: ② 엄마 마음 탭 맨 위 큰 카드 · ③ 오늘 탭 엄마 마음 칸이 사진 · ④ 알림 · ⑤ 크게 보기(전화 / 안부 보내기).
-> 상태(2026-11-25): **데이터베이스 적용 완료** — `supabase/migrations/20261125000038_mind_photo.sql`(minds.photo_path·minds_shared 가림·minds_push→minds.photo·photos 버킷·정책 3개, 사용자 "데이터베이스만 구현"으로 §0의 1·2 승인). **index.html·db.js·sw.js·send-push·voice-cleanup·privacy.html 은 아직.** 남은 확인: §0의 3(개인정보 문장)·4(알림 문구)·5(90일). 구현 요청이 오면 §6 의 3번부터.
+> 상태(2026-11-25): **구현·배포 완료** — DB 0038, send-push(minds.photo·안드로이드 큰 사진)·voice-cleanup(사진 90일) 배포, db.js(uploadPhoto·photoUrl·photoUrlNow·removePhoto, saveMind·불러오기 photo_path), index.html 맨 끝 "마음 날씨 사진" 블록(한 마디 창·쉼 탭 B·가족 큰 카드·오늘 칸·크게 보기) + mind-save→note·mind-note-save 사진 같이·render 겹 화면·backStep, sw v64(image), privacy.html 3곳, admin KIND. 사용자 "이어서 할 것까지 진행"으로 §0 3·4·5 승인. 남은 것: 실기기(§6-7).
 
 ## 0. 구현 전에 사용자 확인 (CLAUDE.md '먼저 물어볼 것')
 | # | 무엇 | 왜 확인 | 제안 |
