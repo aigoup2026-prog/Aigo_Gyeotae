@@ -1527,6 +1527,9 @@ nav{background:rgba(255,255,255,.22)!important;-webkit-backdrop-filter:blur(16px
 .set-gear svg{width:23px;height:23px}
 /* 실사용 폰: 아래 여백은 안전 여백 + 12px (팀 지시문 권장), 알림 띠는 탭 바 위로 */
 body.live nav{margin-bottom:calc(env(safe-area-inset-bottom) + 4px)!important} /* 11-28: 8px 더 아래로(팀 시연판 반영 요청) */
+/* 11-28 맨 아래 잘림(측정: 스크롤 영역이 탭 바 위에서 102만 내려가 탭 바 90+아래 여백 38 을 못 덮고 26 위에서 끝남) → 탭 바는 틀 맨 아래에 떠 있게, 스크롤 영역은 틀 끝까지 */
+body.live #app>nav{position:absolute;left:0;right:0;bottom:0;z-index:5}
+body.live #app>.scroll:has(+nav),body.live #app.t-flat>.scroll:has(+nav){margin-bottom:0!important;padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
 .toast{bottom:114px!important}
 body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 /* 목소리 녹음·재생 (2026-11-17, ADR-020). 재생기 = 팀 '재생 위치 표시' 시안 1, 녹음 중 = 시안 5 */
@@ -3907,7 +3910,7 @@ function render(){
   else body=({home:vHome,rest:vRest,card:vCard,family:vFamily})[S.tab]();
   if(S.install&&!S.inapp)body=''; /* 설치 안내가 떠 있는 동안은 뒤 화면을 그리지 않아요 (겹쳐 보이는 것 방지) */
   const tabs=[['home','오늘',ICON.home],['rest','쉼',ICON.moon],['card','돌봄카드',ICON.card],['family','가족',ICON.fam||ICON.gear]];
-  const ktabs=[['home','오늘',ICON.home],['mind','엄마 마음',ICON.moon],['card','돌봄카드',ICON.card],['family','가족',ICON.fam||ICON.gear]];
+  const ktabs=[['home','오늘',ICON.home],['mind',(S.pRel==='부모님'||S.pRel==='그 밖의 가족')?'마음':'엄마 마음',ICON.moon], /* 11-28: 이름이 붙으면 두 줄로 꺾여 탭 바가 높아져서 '마음' 한 줄 */['card','돌봄카드',ICON.card],['family','가족',ICON.fam||ICON.gear]];
   const NIk=k=>{const i=k<0?-1:k<2?k:k+1;if(i<0)return '';const key='k'+i,i0=window._navIk!=null&&window._navIk!==i?window._navIk:i;window._navIk=i;return `<i class="nav-ind ${i0!==i?'go':''}" style="--i:${i};--i0:${i0}" aria-hidden="true"></i>`;};
   const kBtn=([k,l,i])=>`<button class="${(S.ktab||'home')===k?'on':''} ${(S.ktab||'home')===k&&S._tabChanged?'bump':''}" data-act="ktab" data-v="${k}" ${(S.ktab||'home')===k?'aria-current="page"':''}>${i}${l}</button>`;
   const KFAB=`<button class="fab" data-act="fab" aria-label="엄마 할 일 넣어 드리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`;
@@ -5288,23 +5291,5 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 #app .z-mind .z-word{margin-bottom:0;transform:translateY(6px)}#app .z-mind .z-data{margin-top:14px}#app .z-mind .z-ctl{margin-top:0!important;padding-top:14px}
 #app .z-panel .white.editing{outline:0!important}   /* 옛 화면의 '고치는 중' 표시선(--accent 2px)이 돌봄 카드 상자에 남던 것 */
 </style>
-<script>
-/* ── 임시 측정 표시 (2026-11-28, 아이폰 홈 화면 앱 맨 아래 잘림·탭 바 위치 원인 확인용 — 확인 끝나면 지워요) ──
-   큰 제목(오늘 할 일·엄마의 이번 주·돌봄 카드·쉼 탭 큰 글씨)을 2초 안에 5번 누르면 (날짜는 달력이 열려 빼요) 아이폰이 앱에 준 높이 숫자가 떠요. 창을 누르면 닫혀요 */
-(function(){let n=0,t0=0;
-  document.addEventListener('click',async e=>{if(!e.target.closest('.hq,.z-h,.hi,.z-hi,.z-pre,.z-word'))return;const now=Date.now();if(now-t0>2000)n=0;t0=now;if(++n<5)return;n=0;
-    await new Promise(r=>setTimeout(r,400));   /* 누른 뒤 다시 그려진 화면 기준으로 재요 */
-    const pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden';document.body.appendChild(pr);
-    const pc=getComputedStyle(pr),R=document.documentElement,rc=el=>{if(!el)return '-';const r=el.getBoundingClientRect();return Math.round(r.top)+'~'+Math.round(r.bottom)+' (높이 '+Math.round(r.height)+')';};
-    const vv=window.visualViewport,nav=document.querySelector('#app>nav'),sc=document.querySelector('#app>.scroll');let ver='-';try{ver=(await caches.keys()).filter(k=>k.startsWith('gyeotae-shell')).join(',')||'-';}catch(_){}
-    const rows=[['버전',ver],['홈 화면 앱',String(navigator.standalone)+' / '+(matchMedia('(display-mode: standalone)').matches?'standalone':'-')],['시계 줄 설정',(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')||{}).content||'-'],
-      ['화면 screen',screen.width+'×'+screen.height],['창 inner',innerWidth+'×'+innerHeight],['보이는 영역 vv',vv?Math.round(vv.width)+'×'+Math.round(vv.height)+' (위 '+Math.round(vv.offsetTop)+')':'-'],['html 높이',R.clientHeight+''],
-      ['안전 여백 위/아래',pc.paddingTop+' / '+pc.paddingBottom],['앱 틀 #app',rc(document.getElementById('app'))],['phone',rc(document.querySelector('.phone'))],['스크롤 영역',rc(sc)],['탭 바',rc(nav)],['탭 바 앞 칸',nav&&nav.previousElementSibling?nav.previousElementSibling.className.split(' ').slice(0,3).join('.'):'-'],['#app 마지막 칸',(document.getElementById('app').lastElementChild||{}).className||'-'],['화면',(S.screen||'carer')+' / '+(S.screen==='child'?S.ktab:S.tab)],
-      ['탭 바 아래 여백',nav?getComputedStyle(nav).marginBottom:'-'],['스크롤 아래 margin',sc?getComputedStyle(sc).marginBottom:'-'],['기기 배율',String(devicePixelRatio)],['UA',navigator.userAgent.split(') ')[0].split('(').pop().slice(0,60)]];
-    pr.remove();
-    const box=document.createElement('div');box.id='zDiag';box.style.cssText='position:fixed;left:12px;right:12px;top:90px;z-index:2147483600;background:#151515;color:#fff;border-radius:16px;padding:14px 16px;font:600 13.5px/1.5 -apple-system,Pretendard,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
-    box.innerHTML='<b style="font-size:16px">측정 표시 — 이 화면을 캡처해 주세요</b><table style="width:100%;margin-top:8px;border-collapse:collapse">'+rows.map(([k,v])=>'<tr><td style="color:#aaa;padding:2px 8px 2px 0;white-space:nowrap">'+k+'</td><td style="text-align:right">'+v+'</td></tr>').join('')+'</table><div style="margin-top:8px;color:#aaa;font-size:12.5px">누르면 닫혀요</div>';
-    box.onclick=()=>box.remove();document.getElementById('zDiag')?.remove();document.body.appendChild(box);},true);})();
-</script>
 </body>
 </html>
