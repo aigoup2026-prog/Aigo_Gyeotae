@@ -3584,6 +3584,14 @@ function vSavePop(){const st=S.savePop;
 
 /* ───────── 간병일지: 책이 펼쳐지듯 열려요 ───────── */
 const whoAmI=()=>S.screen==='child'?(S.viewer||'가족'):(S.me||'나');
+/* 11-29 간병일지 칸 '간병일지' 옆 문구: 작성자·날짜에 따라 (시안 docs/diary-badge/compare2.png) */
+function diaryBadge(){const me=whoAmI(),t=isoDay(0),ds=(S.diary||[]),today=ds.filter(x=>x.d===t);
+  const CK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  if(today.some(x=>x.by===me))return '<em class="db-g">'+CK+' 오늘</em>';
+  if(today.length){const w=today.slice().sort((a,b)=>b.at-a.at)[0].by;return '<em class="db-g">'+esc(w)+' 님 작성</em>';}
+  if(!ds.length)return '<em class="db-m">아직 기록이 없어요</em>';
+  const last=ds.map(x=>x.d).sort().pop(),[y,m,d]=last.split('-').map(Number),n=Math.round((Date.UTC(...t.split('-').map((v,i)=>i===1?v-1:+v))-Date.UTC(y,m-1,d))/864e5);
+  return '<em class="db-m">'+(n<7?'마지막 기록 '+n+'일 전':'마지막 '+m+'월 '+d+'일')+'</em>';}
 const diaryToday=()=>(S.diary||[]).find(x=>x.d===isoDay(0)&&x.by===whoAmI());
 const dayLabel=iso=>{const [y,m,d]=iso.split('-').map(Number),dt=new Date(y,m-1,d);return `${m}월 ${d}일 (${KD[dt.getDay()]})`;};
 function vDiary(){
@@ -4810,7 +4818,7 @@ window.vCard=function(){
     <div class="z-cgrid">${['meds','routine','calm','contacts'].map(tile).join('')}</div>
     ${open&&panel?`<div class="z-panel">${panel.innerHTML}</div>`:''}
     ${(()=>{const ds=(S.diary||[]).slice().sort((a,b)=>b.at-a.at),ld=dt||ds[0];
-      return `<button class="z-diary" data-act="diary-open"><span class="k">간병일지 <em>${dt?'오늘 남김':'오늘 아직'}</em></span><span class="hand ${ld?'':'dim'}">${ld?(ld.text?esc(ld.text):'목소리로 남겼어요'):'오늘 있었던 일을 한 줄 적어 주세요'}</span>${ld&&(ld.text||'').length>28?'<span class="more">더보기</span>':''}<span class="z-pen">${dt?'보기':'쓰기'}</span></button>`;})()}
+      return `<button class="z-diary" data-act="diary-open"><span class="k">간병일지 ${diaryBadge()}</span><span class="hand ${ld?'':'dim'}">${ld?(ld.text?esc(ld.text):'목소리로 남겼어요'):'오늘 있었던 일을 한 줄 적어 주세요'}</span>${ld&&(ld.text||'').length>28?'<span class="more">더보기</span>':''}<span class="z-pen">${dt?'보기':'쓰기'}</span></button>`;})()}
     ${nv?`<button class="z-ticket" data-act="cal-open-day" data-v="${nv.date}"><i class="z-tkpeng" aria-hidden="true"></i><span class="z-tdt"><b class="z-num">${nvd.d}</b><small>${nvd.m}월 ${nvd.w}요일</small></span><span class="t"><small>다가오는 일정</small><b>${esc(nv.l.replace(/^영수 님 |^순자 님 /,''))}</b>${nvd.tm?`<span>${esc(nvd.tm)}</span>`:''}</span></button>`:''}
     ${share?share.outerHTML:''}
   </div>`;}; /* 2026-11-20: 링크 만들기(vCardShare) 뺌 — 사진 저장만 */
@@ -5425,6 +5433,11 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 .add-box>.sugs .sug,.add-box .tm-row .sug{width:100%;justify-content:center;text-align:center;padding-left:6px;padding-right:6px;white-space:nowrap}
 .add-box>.sugs .sug.day{padding-left:0;padding-right:0}
 .add-box .tm-row{display:grid!important;grid-template-columns:1fr;gap:8px}.add-box .tm-row .tm-pick{flex:none;width:100%}
+</style>
+<style>
+/* 11-29 간병일지 칸 문구 색 (초록 = 오늘 기록 있음, 회색 = 없음) */
+#app .z-diary .k em.db-g{color:#2F7D5B!important;font-weight:700!important}
+#app .z-diary .k em.db-m{color:rgba(21,21,21,.55)!important}
 </style>
 </body>
 </html>

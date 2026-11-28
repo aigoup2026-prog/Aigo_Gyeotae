@@ -150,8 +150,8 @@
 - [ ] Docs 동의서 '제3자 제공' 칸의 [팀 확인 필요: 제3자 제공/처리 위탁 표현] — 법률 검토 때
 - [ ] 실기기: 프로필 사진 고르기·날짜 칸, 다른 방 읽기 거부 확인
 
-## 간병일지 칸 문구 규칙 (2026-11-29 준비 완료 — 사용자가 "적용"이라고 하면)
-- [ ] node docs/diary-badge/apply.js (드라이런 확인함) → 미리보기 → 커밋·푸시. 시안 docs/diary-badge/compare2.png: 내가 오늘 씀 ✓ 오늘 · 가족만 OOO 님 작성 · 아무도 안 쓰면 마지막 기록 N일 전(7일 이상 마지막 M월 D일) · 없으면 아직 기록이 없어요
+## 간병일지 칸 문구 규칙 (2026-11-29 적용)
+- [x] node docs/diary-badge/apply.js (드라이런 확인함) → 미리보기 → 커밋·푸시. 시안 docs/diary-badge/compare2.png: 내가 오늘 씀 ✓ 오늘 · 가족만 OOO 님 작성 · 아무도 안 쓰면 마지막 기록 N일 전(7일 이상 마지막 M월 D일) · 없으면 아직 기록이 없어요
 
 ## 마음 날씨 사진 (2026-11-25 구현·배포, photo-design.md)
 - [x] 시안: 보내는 쪽 A~I(`docs/mind-photo/compare.png`·`compare2.png`), 가족 ①~⑤(`compare3.png`), 최종 흐름(`compare4.png`)·가족 ②③④⑤(`compare5.png`)
