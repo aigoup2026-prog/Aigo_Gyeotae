@@ -5290,16 +5290,17 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 </style>
 <script>
 /* ── 임시 측정 표시 (2026-11-28, 아이폰 홈 화면 앱 맨 아래 잘림·탭 바 위치 원인 확인용 — 확인 끝나면 지워요) ──
-   날짜(오늘·쉼·돌봄카드) 또는 가족 화면 큰 제목을 2초 안에 5번 누르면 아이폰이 앱에 준 높이 숫자가 떠요. 창을 누르면 닫혀요 */
+   큰 제목(오늘 할 일·엄마의 이번 주·돌봄 카드·쉼 탭 큰 글씨)을 2초 안에 5번 누르면 (날짜는 달력이 열려 빼요) 아이폰이 앱에 준 높이 숫자가 떠요. 창을 누르면 닫혀요 */
 (function(){let n=0,t0=0;
-  document.addEventListener('click',async e=>{if(!e.target.closest('.z-date,.hq,.z-h'))return;const now=Date.now();if(now-t0>2000)n=0;t0=now;if(++n<5)return;n=0;
+  document.addEventListener('click',async e=>{if(!e.target.closest('.hq,.z-h,.hi,.z-hi,.z-pre,.z-word'))return;const now=Date.now();if(now-t0>2000)n=0;t0=now;if(++n<5)return;n=0;
+    await new Promise(r=>setTimeout(r,400));   /* 누른 뒤 다시 그려진 화면 기준으로 재요 */
     const pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden';document.body.appendChild(pr);
     const pc=getComputedStyle(pr),R=document.documentElement,rc=el=>{if(!el)return '-';const r=el.getBoundingClientRect();return Math.round(r.top)+'~'+Math.round(r.bottom)+' (높이 '+Math.round(r.height)+')';};
     const vv=window.visualViewport,nav=document.querySelector('#app>nav'),sc=document.querySelector('#app>.scroll');let ver='-';try{ver=(await caches.keys()).filter(k=>k.startsWith('gyeotae-shell')).join(',')||'-';}catch(_){}
     const rows=[['버전',ver],['홈 화면 앱',String(navigator.standalone)+' / '+(matchMedia('(display-mode: standalone)').matches?'standalone':'-')],['시계 줄 설정',(document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')||{}).content||'-'],
       ['화면 screen',screen.width+'×'+screen.height],['창 inner',innerWidth+'×'+innerHeight],['보이는 영역 vv',vv?Math.round(vv.width)+'×'+Math.round(vv.height)+' (위 '+Math.round(vv.offsetTop)+')':'-'],['html 높이',R.clientHeight+''],
-      ['안전 여백 위/아래',pc.paddingTop+' / '+pc.paddingBottom],['앱 틀 #app',rc(document.getElementById('app'))],['phone',rc(document.querySelector('.phone'))],['스크롤 영역',rc(sc)],['탭 바',rc(nav)],
-      ['탭 바 아래 여백',nav?getComputedStyle(nav).marginBottom:'-'],['스크롤 아래 margin',sc?getComputedStyle(sc).marginBottom:'-'],['기기 배율',String(devicePixelRatio)],['iOS',(navigator.userAgent.match(/OS (d+[_d]*)/)||['','-'])[1].replace(/_/g,'.')]];
+      ['안전 여백 위/아래',pc.paddingTop+' / '+pc.paddingBottom],['앱 틀 #app',rc(document.getElementById('app'))],['phone',rc(document.querySelector('.phone'))],['스크롤 영역',rc(sc)],['탭 바',rc(nav)],['탭 바 앞 칸',nav&&nav.previousElementSibling?nav.previousElementSibling.className.split(' ').slice(0,3).join('.'):'-'],['#app 마지막 칸',(document.getElementById('app').lastElementChild||{}).className||'-'],['화면',(S.screen||'carer')+' / '+(S.screen==='child'?S.ktab:S.tab)],
+      ['탭 바 아래 여백',nav?getComputedStyle(nav).marginBottom:'-'],['스크롤 아래 margin',sc?getComputedStyle(sc).marginBottom:'-'],['기기 배율',String(devicePixelRatio)],['UA',navigator.userAgent.split(') ')[0].split('(').pop().slice(0,60)]];
     pr.remove();
     const box=document.createElement('div');box.id='zDiag';box.style.cssText='position:fixed;left:12px;right:12px;top:90px;z-index:2147483600;background:#151515;color:#fff;border-radius:16px;padding:14px 16px;font:600 13.5px/1.5 -apple-system,Pretendard,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
     box.innerHTML='<b style="font-size:16px">측정 표시 — 이 화면을 캡처해 주세요</b><table style="width:100%;margin-top:8px;border-collapse:collapse">'+rows.map(([k,v])=>'<tr><td style="color:#aaa;padding:2px 8px 2px 0;white-space:nowrap">'+k+'</td><td style="text-align:right">'+v+'</td></tr>').join('')+'</table><div style="margin-top:8px;color:#aaa;font-size:12.5px">누르면 닫혀요</div>';
