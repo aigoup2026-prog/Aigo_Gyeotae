@@ -4571,6 +4571,7 @@ function backGuard(){try{if(!(history.state&&history.state.gyBack))history.pushS
 function backFire(a,v){const b=document.createElement('button');b.dataset.act=a;if(v!=null)b.dataset.v=v;b.hidden=true;document.body.appendChild(b);b.click();b.remove();}
 function backStep(){ /* 닫을 것이 있으면 닫고 true, 없으면(맨 처음 화면) false */
   if(S.install||S.inapp||S.screen==='cardview'||S.screen==='splash'||S.screen==='gathered')return false;
+  if(S.ptProf){window.ptProfClose&&ptProfClose();render();return true;}
   if(S.scan){window.scClose&&scClose();render();return true;}
   if(S.photoView){backFire('ph-close');return true;}
   if(S.mindPop){backFire('mind-pop-close');return true;}
@@ -5291,5 +5292,116 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 #app .z-mind .z-word{margin-bottom:0;transform:translateY(6px)}#app .z-mind .z-data{margin-top:14px}#app .z-mind .z-ctl{margin-top:0!important;padding-top:14px}
 #app .z-panel .white.editing{outline:0!important}   /* 옛 화면의 '고치는 중' 표시선(--accent 2px)이 돌봄 카드 상자에 남던 것 */
 </style>
+<!-- ═══ 2026-11-28 돌보시는 분 프로필 (팀 시연판 gyeote_demo.html 화면 그대로, 0039·ADR-023) ═══
+     돌봄 카드 제목 옆 '프로필' → 사진·기본 정보·건강·그 밖에. 건강 칸(진단·알레르기·혈액형)은 처음 저장 때 따로 동의.
+     서버 읽기·쓰기는 db.js(saveProfile·uploadProfilePhoto), 사진 주소는 마음 날씨 사진 블록의 phSrc·fillPhotos 를 같이 써요 -->
+<style>
+/* ── 돌봄 카드: 프로필 버튼 + 프로필 화면 ── */
+.z-pf{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;margin:-4px 0 0 10px;height:26px;padding:0 9px 0 3px;border-radius:999px;border:0;background:rgba(21,21,21,.08);font:600 12px var(--fb);color:var(--zink);letter-spacing:0;cursor:pointer}
+.pf-av{display:inline-grid;place-items:center;border-radius:50%;background:#F2B43C;color:#151515;font-family:var(--fd);overflow:hidden;flex:none}
+.pf-av img{width:100%;height:100%;object-fit:cover}
+.pf-av.sm{width:20px;height:20px;font-size:11px}
+.pf-av.lg{width:96px;height:96px;font-size:42px}
+.z-pfs{padding-bottom:140px!important}
+.z-pfs .z-top{display:flex;justify-content:space-between;align-items:center}
+.pf-edit{border:0;background:rgba(21,21,21,.08);border-radius:999px;height:36px;padding:0 16px;font:600 15px var(--fb);color:var(--zink);cursor:pointer}
+.pf-hero{display:flex;flex-direction:column;align-items:center;margin:6px 0 8px;text-align:center}
+.pf-ph{position:relative;cursor:pointer}
+.pf-cam{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:#151515;color:#fff;display:grid;place-items:center;border:3px solid var(--zbg,#E3E6E0)}
+.pf-cam svg{width:16px;height:16px}
+.pf-hero h1{font-family:var(--fd);font-weight:400;font-size:28px;margin-top:14px;color:var(--zink)}
+.pf-hero p{font-size:15px;color:var(--zsub);margin-top:4px}
+.pf-lab{font-size:13px;font-weight:700;color:var(--zsub);margin:20px 6px 8px}
+.pf-grp{background:#fff;border-radius:20px;padding:2px 16px}
+.pf-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:8px 0;font-size:16px;color:#151515}
+.pf-row+.pf-row{border-top:1px solid rgba(21,21,21,.07)}
+.pf-row .l{color:rgba(21,21,21,.55);flex:none}
+.pf-row .v{font-weight:600;text-align:right}
+.pf-empty{color:rgba(21,21,21,.35);font-weight:500}
+.pf-in{flex:1;min-width:0;max-width:62%;text-align:right;border:0;border-radius:10px;background:#F2F2EE;padding:9px 10px;font:600 15px var(--fb);color:#151515}
+select.pf-in{text-align-last:right}
+.pf-btns{display:flex;gap:8px;margin-top:18px}
+.pf-btns .z-btn{flex:1}
+
+.pf-consent{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:16px;background:#FFF6E4;color:#6B4A12;font-size:14px;line-height:1.5;cursor:pointer}
+.pf-consent input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#151515}
+.pf-meta{font-size:13px;color:var(--zsub,rgba(21,21,21,.55));margin:14px 6px 0;line-height:1.5}
+.pf-av img{background:#ddd}
+</style>
+<script>
+(function(){
+const HEALTH=['dx','allergy','blood'];
+const DEMO_PT={birth:'1948-03-12',sex:'남',blood:'A형 Rh+',hw:'168cm · 61kg',grade:'',dx:'알츠하이머 치매, 고혈압',allergy:'없어요',hosp:'○○병원 신경과, 동네 내과',ins:'국민건강보험',note:'',photo:'',consent:true};
+function ptInfo(){if(!S.ptInfo)S.ptInfo=DEMO?Object.assign({},DEMO_PT):{birth:'',sex:'',blood:'',hw:'',grade:'',dx:'',allergy:'',hosp:'',ins:'',note:'',photo:'',consent:false};return S.ptInfo;}
+window.ptInfo=ptInfo;
+const src=p=>window.phSrc?phSrc(p):(p&&p.startsWith('demo:')?p.slice(5):'');
+function pfAv(sz){const P=ptInfo();if(P.photo){const u=src(P.photo);return `<span class="pf-av ${sz}"><img ${u?`src="${u}"`:''} data-photo="${esc(P.photo)}" alt=""></span>`;}return `<span class="pf-av ${sz}">${esc(String(S.pt||'?')[0])}</span>`;}
+function pfAge(b){if(!b)return '';const [y,m,d]=b.split('-').map(Number),t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))a--;return a;}
+const PF_ROWS=[['기본 정보',[['birth','생년월일','date'],['sex','성별',['','남','여']],['blood','혈액형',['','A형 Rh+','B형 Rh+','O형 Rh+','AB형 Rh+','A형 Rh-','B형 Rh-','O형 Rh-','AB형 Rh-','잘 몰라요']],['hw','키 · 몸무게','text']]],
+  ['건강',[['grade','장기요양등급','text'],['dx','진단 · 지병','text'],['allergy','알레르기','text'],['hosp','다니는 병원','text']]],
+  ['그 밖에',[['ins','건강보험','text'],['note','기억해 둘 점','text']]]];
+function vPtProf(){const P=ptInfo(),ed=!!S.ptProfEdit,D=S.ptDraft||P,g=k=>k==='grade'?(D.grade||S.grade||''):D[k];
+  const val=k=>{const v=k==='grade'?(P.grade||S.grade||''):P[k];if(k==='birth'&&v){const [y,m,d]=v.split('-').map(Number);return `${y}년 ${m}월 ${d}일`;}return v?esc(v):'<span class="pf-empty">비어 있어요</span>';};
+  const inp=(k,t)=>{const v=g(k)||'';return Array.isArray(t)?`<select class="pf-in" data-pf="${k}">${t.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o||'고르기'}</option>`).join('')}</select>`
+    :`<input class="pf-in" data-pf="${k}" type="${t}" value="${esc(v)}" ${t==='text'?'placeholder="적어 주세요"':''} ${t==='date'?`max="${isoDay(0)}"`:''}>`;};
+  const age=pfAge(P.birth);
+  const consent=ed&&!P.consent?`<label class="pf-consent"><input type="checkbox" id="pfConsent" ${S.ptConsent?'checked':''}><span><b>건강 정보 동의</b><br>진단·지병, 알레르기, 혈액형은 민감한 건강 정보예요. 우리 가족방 사람만 보고, 돌봄 카드 공유 링크에는 넣지 않아요. 적지 않아도 프로필은 쓸 수 있어요.</span></label>`:'';
+  return `<div class="scroll z z-pfs">
+    <header class="z-top"><button class="z-circ ic pf-back" data-act="pt-prof-close" aria-label="돌봄 카드로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${ed?'':'<button class="pf-edit" data-act="pt-prof-edit">수정</button>'}</header>
+    <div class="pf-hero"><label class="pf-ph" aria-label="프로필 사진 바꾸기">${pfAv('lg')}<span class="pf-cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><input type="file" id="ptPhotoIn" accept="image/*" hidden></label>
+      <h1>${esc(S.pt)} 님</h1><p>${S._ptPhotoBusy?'사진을 올리고 있어요…':[P.birth?P.birth.slice(0,4)+'년생':'',age!==''?'만 '+age+'세':'',P.sex||''].filter(Boolean).join(' · ')}</p></div>
+    ${PF_ROWS.map(([h,rows])=>`<div class="pf-lab">${h}</div><div class="pf-grp">${rows.map(([k,l,t])=>`<div class="pf-row"><span class="l">${l}</span>${ed?inp(k,t):`<span class="v">${val(k)}</span>`}</div>`).join('')}</div>`).join('')}
+    ${consent}
+    ${ed?`<div class="pf-btns"><button class="z-btn line" data-act="pt-prof-cancel">취소</button><button class="z-btn" data-act="pt-prof-save" ${S._ptBusy?'disabled':''}>${S._ptBusy?'저장하고 있어요…':'저장'}</button></div>`
+      :`<p class="pf-meta">우리 가족방 사람만 볼 수 있어요.${P.by?` 마지막으로 ${esc(P.by)} 님이 고쳤어요.`:''}</p>`}
+  </div>`;}
+window.vPtProf=vPtProf;
+/* 돌봄 카드: 프로필 화면이 열려 있으면 그것만, 아니면 제목 옆에 '프로필' 버튼 */
+const _c=window.vCard;window.vCard=function(){if(S.ptProf)return vPtProf();const h=_c.apply(this,arguments);
+  const tp=document.createElement('template');tp.innerHTML=h;const z=tp.content.querySelector('.z-h');
+  if(z){const h2=z.querySelector('.z-h2');const btn=`<button class="z-pf" data-act="pt-prof" aria-label="${esc(S.pt)} 님 프로필 보기">${pfAv('sm')}<span>프로필</span></button>`;if(h2)h2.insertAdjacentHTML('beforebegin',btn);else z.insertAdjacentHTML('beforeend',btn);}
+  return tp.innerHTML;};
+/* 고치는 중 입력은 그때그때 담아 둬요(실시간으로 화면이 다시 그려져도 안 지워지게) */
+const keep=e=>{const el=e.target;if(el.dataset&&el.dataset.pf&&S.ptDraft)S.ptDraft[el.dataset.pf]=el.value;if(el.id==='pfConsent')S.ptConsent=el.checked;};
+document.addEventListener('input',keep,true);document.addEventListener('change',keep,true);
+/* 사진 바꾸기 (긴 쪽 1024px JPEG, 위치 정보 빠짐) */
+async function shrink(file){const MAX=1024;let s,w,h,url;try{s=await createImageBitmap(file,{imageOrientation:'from-image'});w=s.width;h=s.height;}catch(_){url=URL.createObjectURL(file);s=new Image();await new Promise((ok,no)=>{s.onload=ok;s.onerror=no;s.src=url;});w=s.naturalWidth;h=s.naturalHeight;}
+  const k=Math.min(1,MAX/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(s,0,0,c.width,c.height);if(url)URL.revokeObjectURL(url);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!b)throw 0;return b;}
+document.addEventListener('change',async e=>{if(e.target.id!=='ptPhotoIn')return;const f=e.target.files&&e.target.files[0];if(!f)return;
+  let blob;try{blob=await shrink(f);}catch(_){toast('사진을 열지 못했어요. 다른 사진을 골라 주세요');return;}
+  const P=ptInfo(),old=P.photo;
+  if(DEMO){P.photo='demo:'+URL.createObjectURL(blob);S._keep=true;render();toast('프로필 사진을 바꿨어요');return;}
+  S._ptPhotoBusy=true;S._keep=true;render();
+  const path=await DB.uploadProfilePhoto(blob);
+  if(!path){S._ptPhotoBusy=false;toast('사진을 올리지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();return;}
+  const ok=await DB.saveProfile(Object.assign({},P,{photo:path}),false);S._ptPhotoBusy=false;
+  if(!ok){DB.removePhoto(path);toast('사진을 저장하지 못했어요. 인터넷을 확인해 주세요');}
+  else{P.photo=path;try{DB.photoUrl(path);}catch(_){}if(old&&old!==path)DB.removePhoto(old);toast('프로필 사진을 바꿨어요');}
+  S._keep=true;render();},true);
+/* 누름 */
+function close(){S.ptProf=false;S.ptProfEdit=false;S.ptDraft=null;S.ptConsent=false;}
+window.ptProfClose=close;
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a==='tab'||a==='ktab'||a==='fab'){if(S.ptProf)close();return;}
+  if(!a.startsWith('pt-prof'))return;e.stopPropagation();e.preventDefault();
+  if(a==='pt-prof'){S.ptProf=true;S.ptProfEdit=false;S._top=true;}
+  else if(a==='pt-prof-close'){close();}
+  else if(a==='pt-prof-edit'){S.ptProfEdit=true;S.ptDraft=Object.assign({},ptInfo());S.ptConsent=false;S._keep=true;}
+  else if(a==='pt-prof-cancel'){S.ptProfEdit=false;S.ptDraft=null;S.ptConsent=false;S._keep=true;}
+  else if(a==='pt-prof-save'){if(S._ptBusy)return;const P=ptInfo(),D=Object.assign({},S.ptDraft||P);
+    document.querySelectorAll('[data-pf]').forEach(x=>{D[x.dataset.pf]=x.value.trim();});
+    const hasHealth=HEALTH.some(k=>String(D[k]||'').trim()!=='');
+    const needConsent=hasHealth&&!P.consent;
+    if(needConsent&&!S.ptConsent){toast('건강 정보를 적으려면 아래 동의에 체크해 주세요');S._keep=true;render();setTimeout(()=>document.getElementById('pfConsent')?.scrollIntoView({block:'center',behavior:'smooth'}),50);return;}
+    if(DEMO){Object.assign(P,D,{consent:P.consent||needConsent});S.ptProfEdit=false;S.ptDraft=null;S.ptConsent=false;S._keep=true;toast('프로필을 저장했어요');render();return;}
+    S._ptBusy=true;S._keep=true;render();
+    DB.saveProfile(D,needConsent).then(ok=>{S._ptBusy=false;
+      if(!ok){toast('프로필을 저장하지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();return;}
+      Object.assign(P,D,{consent:P.consent||needConsent});S.ptProfEdit=false;S.ptDraft=null;S.ptConsent=false;toast('프로필을 저장했어요');S._keep=true;render();});
+    return;}
+  render();},true);
+})();
+</script>
 </body>
 </html>

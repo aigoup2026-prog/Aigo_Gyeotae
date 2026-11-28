@@ -227,6 +227,8 @@ window.DB = (() => {
     s.big = !!snap.room.big;
     // 돌봄 카드: 서버 행이 있으면 그걸로. 고치는 중(cardEdit)에는 덮어쓰지 않는다 (입력 중인 내용이 날아가지 않게)
     if (snap.card && !s.cardEdit) s.card = cardIn(snap.card, nameOf(snap.card.updated_by));
+    // 돌보시는 분 프로필(0039). 고치는 중이면 덮지 않아요
+    if (!s.ptProfEdit) { const p = snap.profile || {}; s.ptInfo = { birth: p.birth || '', sex: p.sex || '', blood: p.blood || '', hw: p.hw || '', grade: p.grade || '', dx: p.dx || '', allergy: p.allergy || '', hosp: p.hosp || '', ins: p.ins || '', note: p.note || '', photo: p.photo_path || '', consent: !!p.consent_at, by: nameOf(p.updated_by) || '', at: p.updated_at ? Date.parse(p.updated_at) : 0 }; }
     // 오늘 기분 + 보낸 소식 (moods ∪ sos)
     const news = [];
     snap.moods.forEach(m => news.push({ k: KIND_IN[m.kind] || 'ok', at: Date.parse(m.sent_at), text: `“${MSG[KIND_IN[m.kind] || 'ok'].label}”를 보냈어요` }));
@@ -254,7 +256,7 @@ window.DB = (() => {
     const since = new Date(Date.now() - 7 * 864e5).toISOString();
     const sinceSlots = new Date(Date.now() - 8 * 864e5).toISOString(); // 당번 날짜는 만든 날 + 최대 6일
     const sinceCal = isoDay(-62);                                       // 달력(2-2): 끝난 일정도 두 달 전까지는 보여 준다
-    const [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn, tr] = await Promise.all([
+    const [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn, tr, pp] = await Promise.all([
       sb().from('rooms').select('*').eq('id', room).maybeSingle(),
       sb().rpc('room_members'),   // 역할에 따라 전화번호를 가린 구성원 목록 (0018)
       sb().from('tasks').select('*').eq('room_id', room).eq('ended', false).order('created_at'),
@@ -270,11 +272,12 @@ window.DB = (() => {
       sb().from('minds_shared').select('id, member_id, day, v, note, share, created_at, voice_path, voice_sec, photo_path').eq('room_id', room).gte('day', isoDay(-6)).order('day'),   // 마음 날씨(R2)
       sb().from('care_notes').select('id, member_id, body, day, created_at, updated_at, voice_path, voice_sec').eq('room_id', room).gte('day', isoDay(-60)).order('day').limit(200),   // 간병일지(0024·0025, 최근 60일)
       sb().from('task_reads').select('task_id, member_id').eq('room_id', room),   // 부탁 읽음(0037, 포스터 시안)
+      sb().from('patient_profiles').select('*').eq('room_id', room).maybeSingle(),   // 돌보시는 분 프로필(0039)
     ]);
-    const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn, tr].find(x => x.error);
+    const err = [r, m, t, d, mo, so, sl, te, cc, ch, rr, mi, cn, tr, pp].find(x => x.error);
     if (err) { warn('snapshot', err.error); return false; }
     if (!r.data) return false;
-    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data, rest: rr.data, minds: mi.data, notes: cn.data, reads: tr.data });
+    apply({ uid: u, room: r.data, members: m.data, tasks: t.data.concat(te.data || []), done: d.data, moods: mo.data, sos: so.data, slots: sl.data, card: cc.data, cheers: ch.data, rest: rr.data, minds: mi.data, notes: cn.data, reads: tr.data, profile: pp.data });
     return true;
   }
 
@@ -293,7 +296,7 @@ window.DB = (() => {
     /* Realtime은 RLS를 세션 토큰으로 검사한다. supabase-js가 자동으로 넣어 주지 않는 경우가 있어 직접 넣는다 */
     try { const { data: { session } } = await sb().auth.getSession(); if (session) await sb().realtime.setAuth(session.access_token); } catch (e) { warn('realtime auth', e); }
     /* 테이블마다 채널 하나. 한 채널에 postgres_changes 바인딩을 여러 개 묶으면 이벤트가 전혀 오지 않는다(2026-11-03 확인) */
-    channel = ['tasks', 'task_reads', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers', 'rest_requests', 'minds', 'care_notes'].map(table =>
+    channel = ['tasks', 'task_reads', 'task_done', 'moods', 'sos', 'members', 'rooms', 'slots', 'care_card', 'cheers', 'rest_requests', 'minds', 'care_notes', 'patient_profiles'].map(table =>
       sb().channel('room:' + s.room + ':' + table)
         .on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'rooms' ? 'id' : 'room_id') + '=eq.' + s.room }, () => reload())
         .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') warn('realtime ' + table, status); }));
@@ -504,6 +507,31 @@ window.DB = (() => {
   async function removePhoto(path) {        // 사진을 바꿀 때 옛 파일(올린 본인만)
     if (!sb() || !path) return;
     try { await sb().storage.from('photos').remove([path]); } catch (_) {}
+  }
+  /* ───────── 돌보시는 분 프로필 (patient_profiles·photos/<room>/profile, 0039) ───────── */
+  async function saveProfile(P, consent) {   // P: 화면 값, consent: 건강 칸 동의를 지금 했으면 true. 서버 응답 뒤에만 성공
+    const s = S(); if (!sb() || !s.room) return false;
+    const v = k => { const x = String(P[k] || '').trim(); return x || null; };
+    const row = { room_id: s.room, birth: v('birth'), sex: v('sex'), blood: v('blood'), hw: v('hw'), grade: v('grade'), dx: v('dx'), allergy: v('allergy'), hosp: v('hosp'), ins: v('ins'), note: v('note'),
+      photo_path: P.photo || null, updated_at: new Date().toISOString(), updated_by: s.memberId || null };
+    if (consent) { row.consent_at = new Date().toISOString(); row.consent_by = s.memberId || null; }
+    /* upsert 는 '넣기' 쪽에서 건강 칸 동의 검사(0039)를 먼저 해서, 이미 동의한 프로필도 막혀요 → 있으면 고치고 없으면 넣기 */
+    const up = await sb().from('patient_profiles').update(row).eq('room_id', s.room).select('room_id');
+    if (up.error) { warn('saveProfile', up.error); return false; }
+    if (up.data && up.data.length) return true;
+    const { error } = await sb().from('patient_profiles').insert(row);
+    if (error) { warn('saveProfile', error); return false; }
+    return true;
+  }
+  async function uploadProfilePhoto(blob) {
+    const s = S(); if (!sb() || !s.room || !blob) return null;
+    if (!(await uid())) return null;
+    const path = `${s.room}/profile/${crypto.randomUUID()}.jpg`;
+    try {
+      const { error } = await timed(sb().storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false }), 30000);
+      if (error) { warn('uploadProfilePhoto', error); return null; }
+      return path;
+    } catch (e) { warn('uploadProfilePhoto', e); return null; }
   }
   async function setMindShare(id, on) {     // 오늘 기록이 없을 때 '보여 주기' 스위치 → 가장 최근 내 기록의 share (본인 행만, minds_update)
     const s = S(); if (!sb() || !s.room || !id) return false;
@@ -734,7 +762,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveProfile, uploadProfilePhoto, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();
