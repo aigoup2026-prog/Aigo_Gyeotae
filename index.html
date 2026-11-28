@@ -2604,6 +2604,9 @@ const TIMES=['아침','점심','저녁'];
 const TIME_AT={'아침':'08:00','점심':'12:00','저녁':'18:00'};
 /* 시간 정하기(2026-11-14): 칩 '시간 정하기'를 누르면 시각 입력이 열리고, 고른 시각이 할 일의 시간·알림이 된다 */
 const TIME_PICK='시간 정하기';
+/* 11-29: 세부 시간 칸이 비어 있으면 시간을 넣는 칸인지 몰라요 → 지금 시각(10분 단위로 올림)을 흐리게 보여 줘요 */
+const nowClock=()=>{const d=new Date(Date.now()+9*60000);d.setMinutes(Math.floor(d.getMinutes()/10)*10);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const TM_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 const timeLabel=t=>{if(!t)return '';const [h,m]=String(t).split(':').map(Number);return `${h<12?'오전':'오후'} ${h%12||12}시${m?' '+m+'분':''}`;};
 const draftAlarmAt=()=>S.draftClock?S.draftClock:S.draftTime===TIME_PICK?(S.draftAt||''):(TIME_AT[S.draftTime]||'');   /* 11-28: 세부 시각이 있으면 그 시각 */   /* 알림이 울릴 시각 HH:MM */
 const draftTimeDesc=()=>{if(S.draftClock){const [h,m]=S.draftClock.split(':').map(Number);return `${S.draftTime?S.draftTime+' ':''}${h%12||12}시${m?' '+m+'분':''}`;}return S.draftTime===TIME_PICK?timeLabel(S.draftAt):(S.draftTime||'');};   /* 11-28: '아침 8시 30분' */       /* 할 일에 적히는 시간 글 */
@@ -2757,9 +2760,10 @@ function phoneInput(el){const m=el.id.match(/^(ob|jn)-ph([12])$/);if(!m)return f
   const full=(a||b)?`010-${a}-${b}`:'';if(m[1]==='ob')S.mePhone=full;else S.jn.phone=full;
   if(m[2]==='1'&&v.length===4)document.getElementById(m[1]+'-ph2').focus();
   return true;}
+document.addEventListener('focusout',e=>{if(e.target.id!=='draftClockIn'||S.draftClock||!e.target.value)return;S.draftClock=e.target.value;const h=+e.target.value.slice(0,2);if(!S.draftTime)S.draftTime=h<11?'아침':h<16?'점심':'저녁';e.target.closest('.tm-pick')?.classList.add('on');document.querySelectorAll('.tm-row [data-act="draft-time"]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.draftTime));},true);
 document.addEventListener('change',e=>{if(e.target.id==='draftDateIn'){S.draftDate=e.target.value;return;}
   if(e.target.id==='draftTimeIn'){S.draftAt=e.target.value;S._keep=true;render();return;}
-  if(e.target.id==='draftClockIn'){const v=e.target.value;S.draftClock=v;if(v&&!S.draftTime){const h=+v.slice(0,2);S.draftTime=h<11?'아침':h<16?'점심':'저녁';}S._keep=true;render();return;}   /* 11-28 세부 시간(팀 시연판) */
+  if(e.target.id==='draftClockIn'){S._clkTouched=true;const v=e.target.value;S.draftClock=v;if(v&&!S.draftTime){const h=+v.slice(0,2);S.draftTime=h<11?'아침':h<16?'점심':'저녁';}S._keep=true;render();return;}   /* 11-28 세부 시간(팀 시연판) */
   if(e.target.id==='orgInput'){if(!DEMO&&S.restReq&&S.restReq.id)DB.restOrg(S.restReq.id,e.target.value);return;} /* 기관 메모는 입력을 마칠 때 서버에 */if(e.target.id!=='restDateIn'||!e.target.value)return;
   const [y,m,d]=e.target.value.split('-').map(Number);const x=new Date(y,m-1,d);x.setHours(0,0,0,0);
   S.rest.custom={w:KD[x.getDay()],d:`${m}/${d}`,ts:x.getTime(),iso:e.target.value};S.rest.date=4;S.rest.showDateIn=false;S.rest.asked=false;S._keep=true;persist();render();});
@@ -3241,7 +3245,7 @@ function taskAddBox(label){return `${S.adding?`<div class="white add-box">
         <div style="font-size:17px;font-weight:700">어떤 일을 넣을까요?</div>
         <div class="sugs">${SUGGEST.map(x=>`<button class="sug ${S.draft===x?'on':''}" data-act="draft" data-v="${x}">${x}</button>`).join('')}</div>
         <input class="add-input" id="draftInput" placeholder="직접 쓰기 (예: 약국 들르기)" value="${S.draft}" aria-label="할 일 직접 쓰기">
-        <div class="tm-row"><div class="sugs">${TIMES.map(x=>`<button class="sug ${S.draftTime===x?'on':''}" data-act="draft-time" data-v="${x}">${x}</button>`).join('')}</div><label class="tm-pick ${S.draftClock?'on':''}"><input type="time" id="draftClockIn" value="${S.draftClock||(S.draftTime?TIME_AT[S.draftTime]||'':'')}" aria-label="세부 시간 정하기"></label></div>
+        <div class="tm-row"><div class="sugs">${TIMES.map(x=>`<button class="sug ${S.draftTime===x?'on':''}" data-act="draft-time" data-v="${x}">${x}</button>`).join('')}</div><label class="tm-pick ${S.draftClock?'on':''}">${TM_IC}<input type="time" id="draftClockIn" value="${S.draftClock||(S.draftTime?TIME_AT[S.draftTime]||'':nowClock())}" aria-label="세부 시간 정하기"></label></div>
         ${S.draftTime?`<div class="sugs"><button class="sug ${S.draftAlarm?'on':''}" data-act="draft-alarm">${ICON.bell} ${draftAlarmAt()}에 알려 주기</button></div>`:''}
         <div style="font-size:15px;color:var(--sub)">얼마나 자주 할까요?</div>
         <div class="sugs">${REPEATS.map(([k,l])=>`<button class="sug ${S.draftRep===k?'on':''}" data-act="draft-rep" data-v="${k}">${l}</button>`).join('')}</div>
@@ -5406,5 +5410,12 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   render();},true);
 })();
 </script>
+<style>
+/* 11-29 사용자 캡처: 큰 글자에서 세부 시간 칸이 화면 밖으로 삐져나감 → 줄바꿈·칸 안에서 크기 맞춤, 비어 있을 땐 흐리게 */
+.tm-row{flex-wrap:wrap}
+.tm-row .tm-pick{flex:1 0 172px;min-width:0;max-width:100%;margin-left:0;box-sizing:border-box}
+.tm-row .tm-pick input{flex:1;min-width:0;width:auto}
+.tm-row .tm-pick:not(.on) input{color:rgba(21,21,21,.42)}
+</style>
 </body>
 </html>
