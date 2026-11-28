@@ -1526,7 +1526,7 @@ nav{background:rgba(255,255,255,.22)!important;-webkit-backdrop-filter:blur(16px
 .set-gear:active{transform:scale(.92) rotate(30deg)}
 .set-gear svg{width:23px;height:23px}
 /* 실사용 폰: 아래 여백은 안전 여백 + 12px (팀 지시문 권장), 알림 띠는 탭 바 위로 */
-body.live nav{margin-bottom:calc(env(safe-area-inset-bottom) + 4px)!important} /* 11-28: 8px 더 아래로(팀 시연판 반영 요청) */
+body.live nav{margin-bottom:calc(env(safe-area-inset-bottom) + 2px)!important} /* 11-28: 8px 더 아래로(팀 시연판 반영 요청), 11-29 2px 더 */
 /* 11-28 맨 아래 잘림(측정: 스크롤 영역이 탭 바 위에서 102만 내려가 탭 바 90+아래 여백 38 을 못 덮고 26 위에서 끝남) → 탭 바는 틀 맨 아래에 떠 있게, 스크롤 영역은 틀 끝까지 */
 body.live #app>nav{position:absolute;left:0;right:0;bottom:0;z-index:5}
 body.live #app>.scroll:has(+nav),body.live #app.t-flat>.scroll:has(+nav){margin-bottom:0!important;padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
@@ -5327,6 +5327,9 @@ select.pf-in{text-align-last:right}
 .pf-consent input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#151515}
 .pf-meta{font-size:13px;color:var(--zsub,rgba(21,21,21,.55));margin:14px 6px 0;line-height:1.5}
 .pf-av img{background:#ddd}
+/* 11-29 사용자: 프로필 버튼이 작아 잘 안 보여요 → 크게 (높이 26→36, 글자 12→15, 동그라미 20→28) */
+#app .z-pf{height:36px;padding:0 13px 0 4px;gap:7px;margin:-6px 0 0 10px;font-size:15px;font-weight:700;background:rgba(21,21,21,.10)}
+#app .z-pf .pf-av.sm{width:28px;height:28px;font-size:14px}
 </style>
 <script>
 (function(){
