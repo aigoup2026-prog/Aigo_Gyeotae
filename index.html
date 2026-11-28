@@ -5417,5 +5417,14 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 .tm-row .tm-pick input{flex:1;min-width:0;width:auto}
 .tm-row .tm-pick:not(.on) input{color:rgba(21,21,21,.42)}
 </style>
+<style>
+/* 11-29 사용자 'B 안': 할 일 넣기 칩을 같은 폭 칸으로 한 줄 꽉 (시안 docs/chip-center/compare.png).
+   칸이 92px 보다 좁아지면 다음 줄로(‘날짜 정하기’가 두 줄로 꺾이지 않게), 요일 칩은 7칸 */
+.add-box>.sugs,.add-box .tm-row>.sugs{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.add-box>.sugs:has(.day){grid-template-columns:repeat(7,minmax(0,1fr))}
+.add-box>.sugs .sug,.add-box .tm-row .sug{width:100%;justify-content:center;text-align:center;padding-left:6px;padding-right:6px;white-space:nowrap}
+.add-box>.sugs .sug.day{padding-left:0;padding-right:0}
+.add-box .tm-row{display:grid!important;grid-template-columns:1fr;gap:8px}.add-box .tm-row .tm-pick{flex:none;width:100%}
+</style>
 </body>
 </html>
