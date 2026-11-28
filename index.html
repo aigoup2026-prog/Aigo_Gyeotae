@@ -1526,7 +1526,7 @@ nav{background:rgba(255,255,255,.22)!important;-webkit-backdrop-filter:blur(16px
 .set-gear:active{transform:scale(.92) rotate(30deg)}
 .set-gear svg{width:23px;height:23px}
 /* 실사용 폰: 아래 여백은 안전 여백 + 12px (팀 지시문 권장), 알림 띠는 탭 바 위로 */
-body.live nav{margin-bottom:calc(env(safe-area-inset-bottom) + 12px)!important}
+body.live nav{margin-bottom:calc(env(safe-area-inset-bottom) + 4px)!important} /* 11-28: 8px 더 아래로(팀 시연판 반영 요청) */
 .toast{bottom:114px!important}
 body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 /* 목소리 녹음·재생 (2026-11-17, ADR-020). 재생기 = 팀 '재생 위치 표시' 시안 1, 녹음 중 = 시안 5 */
@@ -2593,7 +2593,7 @@ const MSG={
   tired:{t:'가족에게 알렸어요',b:'오늘은 쉬는 시간이 필요해 보여요. 영수 님을 하루 맡기고 쉬실 수 있어요.',rest:true,label:'조금 힘들어요',bg:'#F6E1BF',fg:'#5A3708'},
   help:{t:'가족에게 알렸어요',b:'자녀 세 명에게 바로 알림을 보냈어요. 위급하면 119에 먼저 전화하세요.',rest:false,label:'도와주세요',bg:'#8E2F1F',fg:'#fff'}
 };
-const SUGGEST=['약 먹기','병원 가기','장보기','산책 30분'];
+const SUGGEST=['약 먹기','병원 가기','산책 30분'];   /* 11-28 팀 시연판: 장보기 칩 뺌 */
 const REPEATS=[['once','오늘만'],['date','날짜 정하기'],['daily','매일'],['weekly','매주']];
 const WEEK=['월','화','수','목','금','토','일'];
 const REP_ICON='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
@@ -2602,8 +2602,8 @@ const TIME_AT={'아침':'08:00','점심':'12:00','저녁':'18:00'};
 /* 시간 정하기(2026-11-14): 칩 '시간 정하기'를 누르면 시각 입력이 열리고, 고른 시각이 할 일의 시간·알림이 된다 */
 const TIME_PICK='시간 정하기';
 const timeLabel=t=>{if(!t)return '';const [h,m]=String(t).split(':').map(Number);return `${h<12?'오전':'오후'} ${h%12||12}시${m?' '+m+'분':''}`;};
-const draftAlarmAt=()=>S.draftTime===TIME_PICK?(S.draftAt||''):(TIME_AT[S.draftTime]||'');   /* 알림이 울릴 시각 HH:MM */
-const draftTimeDesc=()=>S.draftTime===TIME_PICK?timeLabel(S.draftAt):(S.draftTime||'');       /* 할 일에 적히는 시간 글 */
+const draftAlarmAt=()=>S.draftClock?S.draftClock:S.draftTime===TIME_PICK?(S.draftAt||''):(TIME_AT[S.draftTime]||'');   /* 11-28: 세부 시각이 있으면 그 시각 */   /* 알림이 울릴 시각 HH:MM */
+const draftTimeDesc=()=>{if(S.draftClock){const [h,m]=S.draftClock.split(':').map(Number);return `${S.draftTime?S.draftTime+' ':''}${h%12||12}시${m?' '+m+'분':''}`;}return S.draftTime===TIME_PICK?timeLabel(S.draftAt):(S.draftTime||'');};   /* 11-28: '아침 8시 30분' */       /* 할 일에 적히는 시간 글 */
 const KINDS=[{t:'시설에서 하룻밤 맡기기',d:'단기보호 · 영수 님이 기관에서 지내시는 동안 푹 쉬세요. 하루에 1일씩 써요.'},{t:'집으로 요양보호사 부르기',d:'종일 방문요양 · 한 번에 12시간, 집에서 대신 돌봐드려요. 2번에 1일씩 써요.'}];
 let DATES=[dayAfter(1),dayAfter(2),dayAfter(3),dayAfter(4)];
 /* 고른 쉬는 날: 앞의 4일 중 하나, 또는 달력에서 고른 '다른 날' */
@@ -2756,6 +2756,7 @@ function phoneInput(el){const m=el.id.match(/^(ob|jn)-ph([12])$/);if(!m)return f
   return true;}
 document.addEventListener('change',e=>{if(e.target.id==='draftDateIn'){S.draftDate=e.target.value;return;}
   if(e.target.id==='draftTimeIn'){S.draftAt=e.target.value;S._keep=true;render();return;}
+  if(e.target.id==='draftClockIn'){const v=e.target.value;S.draftClock=v;if(v&&!S.draftTime){const h=+v.slice(0,2);S.draftTime=h<11?'아침':h<16?'점심':'저녁';}S._keep=true;render();return;}   /* 11-28 세부 시간(팀 시연판) */
   if(e.target.id==='orgInput'){if(!DEMO&&S.restReq&&S.restReq.id)DB.restOrg(S.restReq.id,e.target.value);return;} /* 기관 메모는 입력을 마칠 때 서버에 */if(e.target.id!=='restDateIn'||!e.target.value)return;
   const [y,m,d]=e.target.value.split('-').map(Number);const x=new Date(y,m-1,d);x.setHours(0,0,0,0);
   S.rest.custom={w:KD[x.getDay()],d:`${m}/${d}`,ts:x.getTime(),iso:e.target.value};S.rest.date=4;S.rest.showDateIn=false;S.rest.asked=false;S._keep=true;persist();render();});
@@ -3237,8 +3238,8 @@ function taskAddBox(label){return `${S.adding?`<div class="white add-box">
         <div style="font-size:17px;font-weight:700">어떤 일을 넣을까요?</div>
         <div class="sugs">${SUGGEST.map(x=>`<button class="sug ${S.draft===x?'on':''}" data-act="draft" data-v="${x}">${x}</button>`).join('')}</div>
         <input class="add-input" id="draftInput" placeholder="직접 쓰기 (예: 약국 들르기)" value="${S.draft}" aria-label="할 일 직접 쓰기">
-        <div class="sugs">${TIMES.map(x=>`<button class="sug ${S.draftTime===x?'on':''}" data-act="draft-time" data-v="${x}">${x}</button>`).join('')}</div>
-        ${S.draftTime?`<div class="sugs"><button class="sug ${S.draftAlarm?'on':''}" data-act="draft-alarm">${ICON.bell} ${TIME_AT[S.draftTime]}에 알려 주기</button></div>`:''}
+        <div class="tm-row"><div class="sugs">${TIMES.map(x=>`<button class="sug ${S.draftTime===x?'on':''}" data-act="draft-time" data-v="${x}">${x}</button>`).join('')}</div><label class="tm-pick ${S.draftClock?'on':''}"><input type="time" id="draftClockIn" value="${S.draftClock||(S.draftTime?TIME_AT[S.draftTime]||'':'')}" aria-label="세부 시간 정하기"></label></div>
+        ${S.draftTime?`<div class="sugs"><button class="sug ${S.draftAlarm?'on':''}" data-act="draft-alarm">${ICON.bell} ${draftAlarmAt()}에 알려 주기</button></div>`:''}
         <div style="font-size:15px;color:var(--sub)">얼마나 자주 할까요?</div>
         <div class="sugs">${REPEATS.map(([k,l])=>`<button class="sug ${S.draftRep===k?'on':''}" data-act="draft-rep" data-v="${k}">${l}</button>`).join('')}</div>
         ${S.draftRep==='date'?`<input class="date-in" id="draftDateIn" type="date" min="${isoDay(0)}" value="${S.draftDate||''}" aria-label="날짜 고르기">`:''}
@@ -4026,8 +4027,8 @@ document.addEventListener('click',e=>{
       if(!DEMO&&id)DB.sosEnd(id).then(ok=>{if(!ok)toast('“괜찮아졌어요”를 보내지 못했어요. 인터넷을 확인해 주세요');});break;}
     case 'task':S.done[v]=!S.done[v];S._justDone=v;S._keep=true;if(!DEMO&&S.tasks[v]?.id)DB.setDone(S.tasks[v].id,!!S.done[v]);if(S.done[v]){S._stay=+v;S._stayAt=Date.now();clearTimeout(window._stayT);window._stayT=setTimeout(()=>{S._stay=null;S._leaving=+v;render();S._leaving=null;},1100);}break;
     case 'fab':{if(S.screen==='child'){S.ktab='home';}else{S.screen=null;S.tab='home';}S.diaryOpen=false;S.savePop=null;S.mindPop=null;
-      S.draftWho='pt';S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._scrollAdd=true;break;}
-    case 'add-open':S.draftWho='pt';S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;break;
+      S.draftWho='pt';S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftClock='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._scrollAdd=true;break;}
+    case 'add-open':S.draftWho='pt';S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftClock='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;break;
     case 'alarm-done':{const i=S.alarmTask;S.alarmTask=null;if(i!=null){S.done[i]=true;S._justDone=i;if(!DEMO&&S.tasks[i]?.id)DB.setDone(S.tasks[i].id,true);}S._keep=true;toast('잘하셨어요');break;}
     case 'alarm-later':{const t=S.tasks[S.alarmTask];if(t){t._snooze=Date.now()+600000;if(S.alarmSeen)delete S.alarmSeen[S.alarmTask];}S.alarmTask=null;S._keep=true;toast('10분 뒤에 다시 알려 드릴게요');break;}
     case 'demo-alarm':{S.sheet=null;S.screen=null;S.tab='home';const i=S.tasks.findIndex(t=>t.alarm&&!t.gone);S.alarmTask=i<0?0:i;break;}
@@ -4039,7 +4040,7 @@ document.addEventListener('click',e=>{
     case 'draft':S.draft=v;if(v==='약 먹기')S.draftRep='daily';S._keep=true;break;
     case 'draft-rep':S.draftRep=v;if(v==='weekly'&&!S.draftDays.length)S.draftDays=[TD];S._keep=true;break;
     case 'draft-day':S.draftDays=S.draftDays.includes(v)?S.draftDays.filter(x=>x!==v):[...S.draftDays,v].sort((a,b)=>WEEK.indexOf(a)-WEEK.indexOf(b));S._keep=true;break;
-    case 'draft-time':S.draftTime=S.draftTime===v?'':v;if(S.draftTime!==TIME_PICK)S.draftAt='';S._keep=true;
+    case 'draft-time':S.draftTime=S.draftTime===v?'':v;S.draftClock='';if(S.draftTime!==TIME_PICK)S.draftAt='';S._keep=true;
       if(S.draftTime===TIME_PICK)setTimeout(()=>{const el=document.getElementById('draftTimeIn');if(!el)return;try{if(el.showPicker)el.showPicker();else el.focus();}catch(_){el.focus();}},80);break;
     case 'add-save':{const t=(S.draft||'').trim();if(!t){toast('할 일을 골라 주세요');S._keep=true;break;}
       if(S.draftRep==='weekly'&&!S.draftDays.length){toast('요일을 골라 주세요');S._keep=true;break;}
@@ -4282,7 +4283,7 @@ document.addEventListener('click',e=>{
     case 'cal-open':S.sheet='cal';S.calOff=0;S.calSel=isoDay(0);S._calNew=true;S._keep=true;break;
     case 'cal-mon':{S.calOff=(S.calOff||0)+(+v);const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+S.calOff);S.calSel=S.calOff===0?isoDay(0):isoOf(b);S._keep=true;break;}
     case 'cal-day':S.calSel=v;S._keep=true;break;
-    case 'cal-add':S.sheet=null;S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='date';S.draftDays=[];S.draftAlarm=false;S.draftDate=v;if(S.screen==='child')S.kidTasks=true;S._keep=true;S._scrollAdd=true;break;
+    case 'cal-add':S.sheet=null;S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftClock='';S.draftRep='date';S.draftDays=[];S.draftAlarm=false;S.draftDate=v;if(S.screen==='child')S.kidTasks=true;S._keep=true;S._scrollAdd=true;break;
     case 'demo-cheer':S.sheet=null;S.tab='home';S.screen=null;receiveCheer('영주','엄마, 오늘 날씨 좋아요. 아빠 센터 가 계신 동안 잠깐 산책 다녀오세요!');toast('영주가 안부를 보냈어요','family');break;
     case 'reset-ask':S.resetAsk=true;S._keep=true;break;
     case 'reset-no':S.resetAsk=false;S._keep=true;break;
@@ -4335,7 +4336,7 @@ document.addEventListener('click',e=>{
     case 'cal-open-day':{const [y,m]=v.split('-').map(Number),n=new Date();S.calOff=(y-n.getFullYear())*12+(m-1-n.getMonth());S.calSel=v;S.sheet='cal';S._calNew=true;S._keep=true;break;}
     case 'cheers-all':S.cheersAll=!S.cheersAll;S._keep=true;break;
     /* 자녀가 엄마 대신 챙겨 드리기 */
-    case 'kid-add':S.ktab='home';S.kidTasks=true;S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;S._scrollAdd=true;break;
+    case 'kid-add':S.ktab='home';S.kidTasks=true;S.adding=true;S.draft='';S.draftTime='';S.draftAt='';S.draftClock='';S.draftRep='once';S.draftDate='';S.draftDays=[];S.draftAlarm=false;S._keep=true;S._scrollAdd=true;break;
     case 'kid-order':S.sheet='order';S._keep=true;break;
     case 'order-pick':S.sosFirst=v;S.sheet=null;S._keep=true;toast(`‘도와주세요’ 때 ${josa(v)} 먼저 전화를 받아요`);break;
     case 'kid-momset':S.sheet='momset';S._keep=true;break;
@@ -4767,7 +4768,6 @@ window.vMind=function(){
     ${zTop(dateWord(),`<button class="z-circ ic" data-act="week-open" aria-label="이번 주 마음 보기">${Z_IC.week}</button>`)}
     <p class="z-pre">${ed?'오늘 내 마음 날씨는':'오늘 남긴 마음 날씨'}</p>
     <h1 class="z-word" id="mWord">${skyShort(v)}</h1>
-    <p class="z-post" id="mWord2">${skyWord(v)}</p>
     <div class="z-data">
       <div class="z-dr">${Z_IC.clock}<span>남긴 시각</span><b>${esc(tm)}</b></div>
       <button class="z-dr" data-act="week-open">${Z_IC.cloud}<span>이번 주 흐린 날</span><b>${low}일</b></button>
@@ -5275,5 +5275,18 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   render();},true);
 })();
 </script>
+<style>
+/* ═══ 2026-11-28 팀 시연판 반영: 세부 시간 칸 · 쉼 탭 큰 글씨 균형 · 돌봄 카드 고칠 때 검은 줄 없애기 ═══ */
+/* ── 할 일: 아침·점심·저녁 옆 세부 시간 ── */
+.tm-row{display:flex;align-items:center;gap:8px}
+.tm-row .sugs{flex:none;flex-wrap:nowrap}
+.tm-pick{margin-left:auto;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 12px;border:1.5px solid rgba(21,21,21,.14);border-radius:14px;background:#fff;color:#151515;cursor:pointer;flex:none}
+.tm-pick svg{width:18px;height:18px;opacity:.55}
+.tm-pick.on{border-color:#151515}.tm-pick.on svg{opacity:1}
+.tm-pick input{border:0;background:transparent;font:inherit;font-size:16px;font-weight:600;color:inherit;width:118px;padding:0;outline:none}
+.tm-pick input:not([value]),.tm-pick input[value=""]{color:rgba(21,21,21,.45)}
+#app .z-mind .z-word{margin-bottom:0;transform:translateY(6px)}#app .z-mind .z-data{margin-top:14px}#app .z-mind .z-ctl{margin-top:0!important;padding-top:14px}
+#app .z-panel .white.editing{outline:0!important}   /* 옛 화면의 '고치는 중' 표시선(--accent 2px)이 돌봄 카드 상자에 남던 것 */
+</style>
 </body>
 </html>
