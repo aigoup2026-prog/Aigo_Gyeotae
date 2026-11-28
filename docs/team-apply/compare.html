@@ -1,0 +1,38 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>팀 시연판 반영 시안</title><link rel="stylesheet" href="../../fonts/pretendard.css"><style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}.w{width:2100px;padding:30px 36px;box-sizing:border-box}
+h1{font-size:30px;margin:0 0 6px}.lead{margin:0 0 20px;color:#555;font-size:16px;line-height:1.5}
+.sec{background:#fff;border-radius:22px;padding:18px 20px 20px;margin-bottom:18px}
+.sec h2{margin:0 0 4px;font-size:22px}.sec h2 em{font-style:normal;font-size:14px;color:#fff;background:#151515;border-radius:8px;padding:2px 8px;margin-right:8px;vertical-align:3px}
+.sec p.s{margin:0 0 12px;color:#555;font-size:14.5px;line-height:1.5}
+.row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.it{width:250px}.it b{display:block;font-size:14px;margin-bottom:6px}.it img{width:100%;border-radius:18px;border:1px solid #DDD9D0;display:block}
+.crop{width:250px;height:150px;overflow:hidden;border-radius:18px;border:1px solid #DDD9D0;position:relative}.crop img{position:absolute;bottom:0;left:0;width:100%}
+.warn{font-size:14px;line-height:1.6;color:#7A3B12;background:#FFF4E5;border-radius:14px;padding:10px 14px;margin-top:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+</style></head><body><div class="w">
+<h1>팀 시연판 반영 — 지금 / 바뀐 뒤</h1>
+<p class="lead">우리 앱(실제 화면) 위에 팀 파일의 코드와 바뀐 부분을 덧씌워 찍었어요. ‘지금’과 ‘바뀐 뒤’ 표시가 왼쪽 위에 있어요.</p>
+
+<div class="sec"><h2><em>1</em>돌봄 카드 — 돌보시는 분 프로필</h2><p class="s">‘영수 님’ 이름 옆 작은 <b>프로필</b> 버튼 → 사진·생년월일·성별·혈액형·키·몸무게, 장기요양등급·진단·알레르기·다니는 병원, 건강보험·기억해 둘 점. 오른쪽 위 ‘수정’으로 고쳐요.</p>
+<div class="row"><div class="it"><b>지금</b><img src="out/card-b.png"></div><div class="it"><b>바뀐 뒤 · 프로필 버튼</b><img src="out/card-a.png"></div><div class="it"><b>프로필 보기</b><img src="out/prof-a.png"></div><div class="it"><b>프로필 수정</b><img src="out/profed-a.png"></div></div>
+<div class="warn">실제로 저장하려면 <b>새 데이터 칸(프로필 10가지)과 사진 보관</b>이 필요해요 — 진단·혈액형·알레르기는 민감한 건강 정보라 <b>개인정보처리방침·동의 문구</b>도 고쳐야 해요. 구현 전에 확인받을게요.</div></div>
+
+<div class="sec"><h2><em>2</em>AI 처방전·소견서 읽기</h2><p class="s">약 칸을 열면 맨 위 <b>‘처방전·소견서 찍어서 넣기’</b> → 카메라로 찍기 → ‘AI가 읽고 있어요’(글자 읽기·약 이름 찾기·먹는 때 정리) → <b>사람이 확인하고 넣기</b>(약 3가지·약 타 오기 일정·약 메모).</p>
+<div class="row"><div class="it"><b>지금 · 약 칸</b><img src="out/meds-b.png"></div><div class="it"><b>바뀐 뒤 · 찍어서 넣기 버튼</b><img src="out/meds-a.png"></div><div class="it"><b>찍기</b><img src="out/cam-a.png"></div><div class="it"><b>AI가 읽는 중</b><img src="out/read-a.png"></div><div class="it"><b>확인하고 넣기</b><img src="out/done-a.png"></div></div>
+<div class="warn">팀 파일은 <b>읽은 결과가 미리 정해 둔 예시</b>예요(실제로 읽지 않음). 진짜로 읽으려면 <b>외부 AI 서비스</b>(사진 → 글자 읽기)를 서버 함수로 연결해야 하고, 처방전은 <b>의료 정보라 다른 회사(AI)로 보내는 것</b>이 되어 동의 문구·개인정보처리방침에 ‘제3자 제공/처리 위탁’을 넣어야 해요. 사용 요금도 생겨요. 두 갈래: ① 시연용 예시 그대로(실사용엔 숨김) ② 실제 AI 연결.</div></div>
+
+<div class="two">
+<div class="sec"><h2><em>3·4</em>할 일 넣기 — 세부 시간 · 장보기 칩 빼기</h2><p class="s">아침·점심·저녁 옆에 <b>시각 칸</b>(예: 08:30) — 고르면 할 일에 ‘아침 8시 30분’, 알림도 그 시각. 추천 칩에서 <b>장보기</b>를 뺐어요.</p>
+<div class="row"><div class="it"><b>지금</b><img src="out/add-b.png"></div><div class="it"><b>바뀐 뒤</b><img src="out/add-a.png"></div></div></div>
+<div class="sec"><h2><em>5</em>마음 날씨 — 날씨 설명 빼기</h2><p class="s">큰 글씨 ‘구름’ 아래 작은 설명(‘조금 흐려요’)을 빼고, 큰 글씨를 조금 내려 균형을 맞췄어요(팀 파일 값 그대로).</p>
+<div class="row"><div class="it"><b>지금</b><img src="out/mind-b.png"></div><div class="it"><b>바뀐 뒤</b><img src="out/mind-a.png"></div></div></div>
+</div>
+
+<div class="two">
+<div class="sec"><h2><em>추가 1</em>하단 탭 바 조금 더 아래로</h2><p class="s">홈 막대와의 간격을 <b>8px</b> 줄였어요(지금 12px → 4px). 아이폰·안드로이드 모두 안전 여백은 지켜요.</p>
+<div class="row"><div><b style="font-size:14px">지금</b><div class="crop"><img src="out/mind-b.png"></div></div><div><b style="font-size:14px">바뀐 뒤</b><div class="crop"><img src="out/mind-a.png"></div></div></div></div>
+<div class="sec"><h2><em>추가 2</em>돌봄 카드 고칠 때 검은 줄 없애기</h2><p class="s">원인: 고치는 중인 상자에 예전 화면의 ‘고치는 중 표시선’(진한 회청색 2px)이 남아 있었어요. 돌봄 카드 상자에서만 빼요. (위 연락처 칸의 진한 테두리는 ‘열린 칸’ 표시라 그대로)</p>
+<div class="row"><div class="it"><b>지금</b><img src="out/edit-b.png"></div><div class="it"><b>바뀐 뒤</b><img src="out/edit-a.png"></div></div></div>
+</div>
+<div class="warn" style="margin-top:0">팀 파일에는 이번 목록 말고도 바뀐 것이 있어요(글꼴 IBM Plex Sans KR·Black Han Sans로 바꾸기, 글자 대비·누르는 크기 다듬기, 사진 붙이기 다른 모양, 발표용 연결 코드). 말씀하신 7가지만 반영하고 나머지는 그대로 둘게요.</div>
+</div></body></html>
