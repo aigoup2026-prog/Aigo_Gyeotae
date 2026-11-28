@@ -4,6 +4,7 @@
 > 사실의 근거는 adr.md(결정), log.md(날짜별 기록), redesign.md(개편 R1)에 있고, 여기는 그것을 한 장으로 압축한 것이다. 바뀌면 이 문서도 같이 고친다.
 
 ## 0. 지금 어디까지 와 있나 (2026-11-14 갱신)
+- **간병일지 칸 문구 규칙 준비됨(2026-11-29, 적용 대기)**: 사용자가 "적용"이라고 하면 node docs/diary-badge/apply.js 하나로 끝(드라이런 OK). 시안 docs/diary-badge/compare2.png.
 - **팀 시연판 반영 시작(2026-11-28)**: 기준 파일 docs/team/gyeote_demo.html(우리 앱 v3 포스터판에 팀이 덧붙인 판 — 글꼴·대비 등 목록 밖 변경도 있으니 사용자가 고른 것만 옮긴다). 적용: 처방전·소견서 찍어서 넣기(index.html 맨 끝 블록, '구현 예정'·넣기 막음, 실제 AI 없음), 세부 시간(S.draftClock)·장보기 칩 뺌·쉼 날씨 설명 뺌·탭 바 +4px·돌봄 카드 고치기 검은 줄(11-28). 돌보시는 분 프로필(11-28, 0039 patient_profiles·ADR-023: 건강 칸 따로 동의·서버 check, 저장은 update→없으면 insert, 사진 photos/<room>/profile/). 팀 시연판 목록은 다 옮김.
 - **마음 날씨 사진 적용됨(2026-11-25, ADR-022, photo-design.md)**: 남기기 → 바로 한 마디 창(말로 남기기 옆 사진 보내기, 버튼 이대로 남기기), 쉼 탭 B(안내 문구·카메라·사진 보내기), 가족 엄마 마음 큰 카드·오늘 칸·크게 보기(S.photoView). 코드는 index.html 맨 끝 "마음 날씨 사진" 블록(vMindPop·vMind·vKidMind·vKidHome 감싸기, ph-* 누름은 앞단 click capture). 서버 0038·send-push minds.photo·voice-cleanup. 사진 경로 표시는 서명 주소라 `data-photo` 로 그리고 fillPhotos 가 채움.
 - **포스터 시안 적용됨(2026-11-20, ADR-021)**: 화면 기준이 팀 `docs/team/곁에 프로토타입 v3_포스터시안.html`. index.html 맨 끝 `<!-- 2026-11-20 팀 포스터 시안 … -->` 아래 스크립트가 vHome·vKidHome(zToday)·vMind·vCard·vDiary·vFamily 를 덮어쓰고 render 를 감싸 날씨 색(zApply)을 칠한다 — **원래 함수는 남아 있지만 화면에 쓰이는 건 덮어쓴 쪽**이니 화면 고칠 때 거기부터 본다. 글꼴 `fonts/poster.css`(구글 원본 조각 그대로). 부탁 읽음 = task_reads(0037, 가족이 오늘 화면을 열면 zMarkRead), 부탁 취소 = DB.unaskTask. 켤 때 노란 로딩 화면 gtSplash(11-19)는 body 맨 위.

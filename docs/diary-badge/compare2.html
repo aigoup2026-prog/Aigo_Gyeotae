@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>간병일지 문구 규칙 시안</title><link rel="stylesheet" href="../../fonts/pretendard.css"><style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}.w{width:1500px;padding:28px 34px;box-sizing:border-box}
+h1{font-size:28px;margin:0 0 6px}.lead{margin:0 0 18px;color:#555;font-size:15px;line-height:1.55}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.it b{display:block;font-size:17px;margin-bottom:2px}.it small{display:block;font-size:13.5px;color:#666;margin-bottom:8px}
+.crop{height:200px;overflow:hidden;border-radius:18px;border:1px solid #D9D5CC;position:relative;background:#fff}
+.crop img{position:absolute;left:0;width:100%;top:0;transform:translateY(-54.5%)}
+.rule{margin-top:20px;background:#fff;border-radius:16px;padding:14px 18px;font-size:14.5px;line-height:1.7}
+</style></head><body><div class="w">
+<h1>간병일지 칸 — 작성자·날짜에 따라 바뀌는 문구</h1>
+<p class="lead">A안 모양(초록 글자)에 말씀하신 규칙을 넣었어요. ‘간병일지’ 글자 옆만 바뀌고, 아래 본문·오른쪽 버튼은 지금 그대로예요.</p>
+<div class="g">
+<div class="it"><b>① 내가 오늘 씀</b><small>→ ✓ 오늘 · 버튼 ‘보기’</small><div class="crop"><img src="out/r-me.png"></div></div>
+<div class="it"><b>② 가족(지훈)만 오늘 씀</b><small>→ 지훈 님 작성 (체크 없음) · 버튼 ‘쓰기’(내 일지는 아직)</small><div class="crop"><img src="out/r-fam.png"></div></div>
+<div class="it"><b>③ 나와 가족 둘 다 씀</b><small>→ 본인 우선 ✓ 오늘</small><div class="crop"><img src="out/r-both.png"></div></div>
+<div class="it"><b>④ 오늘 아무도 안 씀 · 마지막 3일 전</b><small>→ 마지막 기록 3일 전</small><div class="crop"><img src="out/r-d3.png"></div></div>
+<div class="it"><b>⑤ 오늘 아무도 안 씀 · 마지막 10일 전</b><small>→ 7일 이상이라 날짜로: 마지막 11월 18일</small><div class="crop"><img src="out/r-d10.png"></div></div>
+<div class="it"><b>⑥ 기록이 하나도 없음</b><small>→ 아직 기록이 없어요</small><div class="crop"><img src="out/r-none.png"></div></div>
+</div>
+<div class="rule"><b>규칙</b> · 오늘 내 일지가 있으면 <b>✓ 오늘</b> · 오늘 가족 일지만 있으면 <b>가장 최근에 쓴 가족 이름 + 님 작성</b> · 오늘 아무도 없으면 <b>마지막 기록 N일 전</b>(어제는 1일 전), <b>7일 이상</b>이면 <b>마지막 M월 D일</b> · 기록이 하나도 없으면 <b>아직 기록이 없어요</b>(⑥은 말씀에 없던 경우라 제안이에요)</div>
+</div></body></html>
