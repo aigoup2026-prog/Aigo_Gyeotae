@@ -28,6 +28,7 @@
 - 비밀값(service_role·VAPID 개인키·DB 비밀번호·access token·PUSH_HOOK_SECRET)은 `.env`/Edge secrets/Vault에만. **VAPID 키는 교체하지 않는다**(구독이 전부 깨진다). 파일럿 전 교체 대상은 DB 비밀번호·access token·service_role뿐.
 - `?demo`는 프로토타입 그대로. live 전용 요소는 전부 `DEMO ? … : …`로 가린다. 2026-11-10 "가족 연락처·역할 관리" 글자 하나가 demo에도 들어간 것이 유일한 예외(사용자 보류).
 - rooms 삭제 코드 금지(예외: 운영자 페이지 ops_room_delete 하나, ADR-018 — 이름 입력+확인 2번+서버 문구 검사+기록), SMS 금지, 다른 방 데이터가 보이는 쿼리·정책 금지, permissions.md에 없는 권한 규칙 금지(표 먼저 → design → test → 코드).
+- **함수 권한(2026-11-30, 0040)**: Supabase 는 public 새 함수에 anon·authenticated 실행 권한을 자동으로 준다('revoke from public' 만으로는 안 막힘). 예약 작업·알림용 함수를 새로 만들면 `revoke execute … from public, anon, authenticated` 를 꼭 같이. **알림 연결 트리거 함수(trg_*_push·minds_push)는 반드시 security definer** — 사용자 권한으로 돌면 notify_push 가 막혀 그 표 저장이 실패한다(고쳐 쓸 때 create or replace 에 security definer 를 빼먹지 말 것).
 - 데이터 모델·RLS·동의 문구·알림 수신자·외부 라이브러리·유료 전환은 **먼저 묻는다**. 단, 기존 칸을 쓰는 쓰기(예: members.last_seen_at)나 CDN 파일을 같은 버전으로 동봉하는 것은 묻지 않고 했고 문제없었다 — 결과를 분명히 보고하면 된다.
 
 ## 3. 핵심 설계 결정과 이유 (ADR 압축)
@@ -64,6 +65,7 @@
 | 뷰가 다른 가족방 행까지 돌려줌 | `create view` 기본은 소유자(postgres) 권한이라 RLS 우회 | 뷰는 반드시 `security_invoker=true` + anon 권한 회수 (0023 7번) |
 | 새 핸들러가 안 먹음 | 같은 `case '이름'`이 이미 있어 뒤 것이 죽은 코드 (card-save) | 새 data-act 는 grep 으로 겹침 확인 뒤 붙인다 |
 | 아이폰 홈 화면 앱 맨 아래가 탭 바 근처에서 잘림(11-28) | 스크롤 영역이 탭 바 위에서 고정 102px 만 내려가 탭 바(이름 두 줄이면 90)+아래 여백(안전 34+4)을 못 덮음 | 실사용은 탭 바를 #app 맨 아래 absolute 로 띄우고 스크롤 영역을 틀 끝까지(padding 150+안전 여백), 가족 탭 이름은 한 줄('마음'). 원인 확인은 숨은 측정 표시(캡처)로 |
+| 공개 앱 키로 예약 작업·알림 함수를 누구나 호출 가능(11-30 점검) | 기본 권한(anon·authenticated EXECUTE) 남음 — push_no_news(2) 로 모든 가족에 가짜 밤 무소식, notify_push 로 가짜 도와주세요 | 0040: 연결 함수 7개 security definer → 8개 함수 권한 회수, 두 계정 시험 |
 | 초대 발급 실패 invites_role_check | role 체크 제약에 새 값이 없음 | 값 추가는 제약도 같이 (0023 6번) |
 
 ## 5. 서버 구조 요점 (헤매지 않기)

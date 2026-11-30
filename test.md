@@ -206,3 +206,9 @@
 - [ ] 90일 정리: voice-cleanup 이 photo_path 파일·칸 비움 (날짜 당겨 시험)
 - [ ] 안드로이드 알림 큰 사진 / 아이폰은 글자만 / 카톡 안 브라우저 안내
 - [ ] ?demo: 서버에 안 올리고 미리보기만, 화면은 같음
+
+## 15. 서버 함수 권한 (2026-11-30, 0040 — [x]=시험 가족방 확인)
+- [x] 앱 계정(로그인)·앱 키(비로그인)로 notify_push·push_no_news·roll_day·cleanup_old·push_hook_url 직접 호출 → 42501 거부
+- [x] 7개 표 저장 그대로 + 알림 기록: moods.insert·sos.insert·sos.ack·tasks.asked·tasks.taken·members.insert·slots.done·cheers.insert·rest.step
+- [x] 권한 회수 뒤 예약 작업(task-alarm·no-news-first·no-news-me1·daily-expiry) succeeded
+- [ ] 알림 연결 함수를 새로 고치면: security definer 유지 확인(prosecdef=t), 새 예약 작업 함수는 anon·authenticated 실행 권한 없음 확인
