@@ -154,3 +154,4 @@ supabase/.temp
 # 디자인 레퍼런스 시안: 생성 HTML(로컬 경로 포함)은 빼고 PNG·스크립트만
 docs/design-ref/out/*.html
 docs/card-notes/out/*.html
+docs/rx-a/out/*.html
