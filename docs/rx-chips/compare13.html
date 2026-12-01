@@ -1,0 +1,20 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>칩 1번+3번 흐름</title><link rel="stylesheet" href="../../fonts/pretendard.css"><style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}.w{width:1720px;padding:26px 30px;box-sizing:border-box}
+h1{font-size:26px;margin:0 0 6px}.lead{margin:0 0 16px;color:#555;font-size:15px;line-height:1.6}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}.it b{display:block;font-size:18px;margin-bottom:4px}.it b em{font-style:normal;font-size:13px;color:#fff;background:#151515;border-radius:999px;padding:2px 9px;margin-right:6px;vertical-align:2px}
+.it p{font-size:14px;color:#444;line-height:1.55;margin:0 0 10px;min-height:88px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two img{width:100%;border-radius:16px;border:1px solid #D9D5CC;display:block}
+.two span{display:block;font-size:12px;color:#777;text-align:center;margin-top:3px}
+.arrow{font-size:13.5px;color:#2F5FC4;font-weight:700;margin-top:8px}
+.rule{margin-top:18px;background:#fff;border-radius:16px;padding:14px 18px;font-size:14.5px;line-height:1.75}
+</style></head><body><div class="w">
+<h1>칩 1번 + 3번 — 실제로 쓰이는 흐름</h1>
+<p class="lead">왼쪽 두 칸 = <b>약을 일부 찾았을 때(1번)</b>, 오른쪽 두 칸 = <b>약 줄을 거의 못 나눴을 때(3번)</b>. 칸마다 시트 위쪽 / 아래로 내린 모습. 낱말·약은 지어낸 시험용.</p>
+<div class="g">
+<div class="it"><b><em>1번</em>평소 — 2가지 찾음</b><p>목록 아래 ‘빠진 약이 있나요?’. 이미 목록에 있는 약(노바스크·에빅사)의 칩은 흐리게. 사전에 있는 낱말은 ‘사전’ 표시.</p><div class="two"><div><img src="out/f-a-0.png"><span>위</span></div><div><img src="out/f-a-400.png"><span>아래로</span></div></div><div class="arrow">→ ‘리피토정 10mg’ 칩을 누르면</div></div>
+<div class="it"><b><em>1번</em>칩 누른 뒤</b><p>목록에 ‘리피토정 10mg’이 노랗게 들어가고(‘칩에서 넣었어요’), 칩은 검게. 옆에서 못 찾은 숫자는 빨간 칸 → 채우면 넣기 버튼 켜짐.</p><div class="two"><div><img src="out/f-b-0.png"><span>위</span></div><div><img src="out/f-b-400.png"><span>아래로</span></div></div></div>
+<div class="it"><b><em>3번</em>거의 못 읽음</b><p>제목이 ‘약을 골라 주세요’로 바뀌고, 칩이 맨 위. 아래 ‘넣을 약 0가지’는 비어 있고 넣기 버튼 꺼짐. ‘다시 찍기’도 바로 아래.</p><div class="two"><div><img src="out/f-c-0.png"><span>위</span></div><div><img src="out/f-c-400.png"><span>아래로</span></div></div><div class="arrow">→ 칩 두 개를 누르면</div></div>
+<div class="it"><b><em>3번</em>칩으로 목록 만들기</b><p>누른 칩이 아래 목록에 차례로 쌓여요(카드에 있던 약이면 ‘있던 약’). 빨간 칸을 다 채우면 ‘확인했어요, N가지 넣기’.</p><div class="two"><div><img src="out/f-d-0.png"><span>위</span></div><div><img src="out/f-d-400.png"><span>아래로</span></div></div></div>
+</div>
+<div class="rule"><b>언제 3번 화면이 되나</b> — 약 줄을 하나도 못 찾았거나, 찾은 줄보다 칩(약 같은 낱말)이 훨씬 많을 때(예: 줄 1개·칩 4개). 그 밖에는 1번.<br>
+<b>칩 규칙</b> — 약 같은 낱말만(사전에 있거나 정·캡슐·mg로 끝남), 환자 이름·주민번호·병원 칸 낱말은 빼요 · 이미 목록에 있는 약은 흐리게 · 칩을 눌러 넣은 줄도 노란 상자·빨간 칸 규칙 그대로 · 칩·읽은 글은 이 폰에만, 닫으면 지워져요</div>
+</div></body></html>

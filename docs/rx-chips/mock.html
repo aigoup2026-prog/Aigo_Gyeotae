@@ -47,5 +47,24 @@ if (v === '3') body = `<div class="rx-grab"></div><div class="rx-top"><div><smal
   <div class="ck-box"><div class="ck-h"><span>읽은 낱말<small>누르면 아래 목록에 들어가요</small></span></div>${chips(true)}<div style="margin-top:8px"><button class="ck-more">직접 쓰기</button></div></div>
   <div class="rx-lab">넣을 약 1가지</div><div class="rx-grp">${row('리피토정 10mg', '하루 1번 · 28일 · 숫자는 원본과 맞춰 주세요', '새 약', 'rx-flash')}${nums('1', '1', '28', 0)}</div>
   <button class="rx-ok" style="background:rgba(21,21,21,.08);color:#151515">다시 찍기</button>` + foot(0);
+/* 1+3 흐름 시안 (v=a~d) */
+const chips2 = (used) => `<div class="ck-chips">${[['리피토정 10mg', 1], ['아리셉트정 5mg', 1], ['노바스크청', 0], ['에빅사정', 0], ['오메프라졸캡슐', 0]].map(([n, d]) => {
+  const u = used.includes(n), dim = used.includes('~' + n);
+  return `<button class="ck ${d ? 'dict' : ''} ${u ? 'used' : ''}" style="${dim ? 'opacity:.4' : ''}">${u ? ck.replace('<svg', '<svg width="16" height="16"') : '<b>＋</b>'}${n}${d ? ' <i>사전</i>' : ''}</button>`; }).join('')}</div>`;
+const box1 = (used) => `<div class="ck-box"><div class="ck-h"><span>빠진 약이 있나요?<small>읽은 글에서 약 같은 낱말이에요. 누르면 위 목록에 들어가요</small></span></div>${chips2(used)}<div style="margin-top:8px"><button class="ck-more">직접 쓰기</button></div></div>`;
+const R1 = row('혈압약 암로디핀', '노바스크정 5mg · 하루 1번 · 아침식후 · 28일', '있던 약'), R2 = row('에빅사정 10mg', '하루 2번 · 식후30분 · 28일', '새 약');
+if (v === 'a') body = head('<span class="done">' + ck + ' 확인할 칸을 모두 봤어요</span>') + `<div class="rx-lab">약 2가지</div><div class="rx-grp">${R1}${R2}</div>${box1(['~노바스크청', '~에빅사정'])}` + foot(0).replace('4가지', '3가지');
+if (v === 'b') body = head('<span><i style="background:#C24A2C"></i>숫자 확인 1</span>') + `<div class="rx-lab">약 3가지</div><div class="rx-grp">${R1}${R2}<div class="rx-flash" style="padding:0 6px">${row('리피토정 10mg', '하루 ?번 · 28일 · 칩에서 넣었어요', '새 약')}${nums('1', '', '28', 1)}</div></div>${box1(['리피토정 10mg', '~노바스크청', '~에빅사정'])}` + foot(1);
+if (v === 'c') body = `<div class="rx-grab"></div><div class="rx-top"><div><small>처방전에서 읽었어요 · 11월 28일</small><h2>약을 골라 주세요</h2></div><button class="rx-circ">${x}</button></div>
+  <p class="rx-note" style="font-size:var(--rx-body);color:#151515;margin-top:6px">약 줄을 정확히 나누지 못했어요.<br>읽은 글에서 약 같은 낱말을 골라 주세요.</p>
+  <div class="ck-box"><div class="ck-h"><span>읽은 낱말<small>누르면 아래 목록에 들어가요</small></span></div>${chips2([])}<div style="margin-top:8px"><button class="ck-more">직접 쓰기</button></div></div>
+  <div class="rx-lab">넣을 약 0가지</div><div class="rx-grp" style="padding:14px;font-size:var(--rx-sub);color:rgba(21,21,21,.55)">위 낱말을 누르면 여기에 들어가요</div>
+  <button class="rx-ok" disabled>약을 골라 주세요</button><button class="rx-ok" style="background:rgba(21,21,21,.08);color:#151515;margin-top:8px">다시 찍기</button><p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
+if (v === 'd') body = `<div class="rx-grab"></div><div class="rx-top"><div><small>처방전에서 읽었어요 · 11월 28일</small><h2>약을 골라 주세요</h2></div><button class="rx-circ">${x}</button></div>
+  <div class="ck-box"><div class="ck-h"><span>읽은 낱말<small>누르면 아래 목록에 들어가요</small></span></div>${chips2(['리피토정 10mg', '아리셉트정 5mg'])}</div>
+  <p class="rx-legend"><span><i style="background:#C24A2C"></i>숫자 확인 1</span></p>
+  <div class="rx-lab">넣을 약 2가지</div><div class="rx-grp">${row('리피토정 10mg', '하루 1번 · 28일', '새 약')}${nums('1', '1', '28', 0)}<div class="rx-flash" style="padding:0 6px">${row('치매약 아리셉트', '아리셉트정 5mg · 하루 ?번 · 28일', '있던 약')}${nums('1', '', '28', 1)}</div></div>
+  <button class="rx-ok" disabled>1가지를 확인하면 넣을 수 있어요</button><p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
+const scr = new URLSearchParams(location.search).get('s'); if (scr) setTimeout(() => { const s = document.querySelector('.rx-sheet'); if (s) s.scrollTop = +scr; }, 50);
 L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
 </script></body></html>
