@@ -1,0 +1,30 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>처방전·소견서 A안 B안 비교</title><link rel="stylesheet" href="../../fonts/pretendard.css"><style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}.w{width:1720px;padding:28px 34px;box-sizing:border-box}
+h1{font-size:28px;margin:0 0 6px}.lead{margin:0 0 18px;color:#555;font-size:15.5px;line-height:1.6}
+.row{display:grid;grid-template-columns:150px repeat(4,1fr);gap:18px;align-items:start;margin-bottom:18px}
+.lab{font-size:22px;font-weight:800;padding-top:30px}.lab small{display:block;font-size:13.5px;font-weight:600;color:#666;margin-top:6px;line-height:1.5}
+.it b{display:block;font-size:16px;margin-bottom:6px}.it img{width:100%;border-radius:20px;border:1px solid #D9D5CC;display:block}
+.it p{font-size:13.5px;color:#444;line-height:1.5;margin:6px 2px 0;min-height:60px}
+.red{color:#A23B20;font-weight:700}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-size:14.5px;margin-top:6px}
+th,td{padding:10px 14px;border-bottom:1px solid #EEE;text-align:left;vertical-align:top;line-height:1.5}th{background:#151515;color:#fff;font-weight:700}td:first-child{font-weight:700;width:190px}
+</style></head><body><div class="w">
+<h1>A안 · B안 — 같은 처방전·소견서를 넣었을 때</h1>
+<p class="lead">예시 내용은 같아요: 처방전(아리셉트 = 카드에 있던 약, 에빅사 = 새 약, 28일치) + 소견서(진단 G30.9·I10, 4주 후 신경과 재진). 노란 칠 = 방금 들어간 곳, <span class="red">빨간 점선</span> = B안에서 생기는 ‘두 곳’ 문제.</p>
+<div class="row"><div class="lab">A안<small>있는 칸에 저장<br>(추천)</small></div>
+ <div class="it"><b>약</b><img src="out/a-meds.png"><p>한 목록. 있던 약은 그대로, 새 약만 한 줄. 타일 숫자도 맞음(3가지)</p></div>
+ <div class="it"><b>일정</b><img src="out/a-ticket.png"><p>할 일로 들어가 티켓·달력에 저절로</p></div>
+ <div class="it"><b>진단</b><img src="out/a-prof.png"><p>프로필 진단 칸 한 곳에 이어서</p></div>
+ <div class="it"><b>간병일지</b><img src="out/a-diary.png"><p>소견서 정리 한 단락 (A·B 같음)</p></div></div>
+<div class="row"><div class="lab">B안<small>새 표 3개<br>(약·진단·진료 일정)</small></div>
+ <div class="it"><b>약</b><img src="out/b-meds.png"><p>1회·하루·일수가 칸으로 깔끔. 대신 <span class="red">목록이 둘로 나뉘고 같은 약이 두 번</span> 보여요. 타일 숫자(2가지)·카드 사진·PDF도 새 표를 읽게 고쳐야 해요</p></div>
+ <div class="it"><b>진단</b><img src="out/b-dx.png"><p>돌봄 카드에 ‘진단’ 상자가 새로 생겨요(코드·날짜·출처). 새 화면이라 1차 화면 규칙상 따로 결정 필요</p></div>
+ <div class="it"><b>프로필</b><img src="out/b-prof.png"><p><span class="red">프로필 진단 칸은 그대로</span>라 진단이 두 곳에. 하나로 합칠지 정해야 해요</p></div>
+ <div class="it"><b>간병일지</b><img src="out/a-diary.png"><p>A안과 같음</p></div></div>
+<table><tr><th>비교</th><th>A안 (있는 칸)</th><th>B안 (새 표)</th></tr>
+<tr><td>새로 만드는 표</td><td>2개 (동의 기록·읽기 통계)</td><td>5개 (+약·진단·진료 일정)</td></tr>
+<tr><td>고쳐야 하는 화면</td><td>거의 없음 (약 줄 ‘새 약’ 꼬리표, 일지 줄 바꿈)</td><td>돌봄 카드 약·타일 숫자·카드 사진·PDF·공유 링크·티켓·달력·프로필 + 새 진단 상자</td></tr>
+<tr><td>가족이 손으로 약을 고칠 때</td><td>지금처럼 한 목록에서</td><td>어느 목록을 고칠지·같은 약 합치기 규칙 필요</td></tr>
+<tr><td>파일럿 중 위험</td><td>작음</td><td>큼 (일 2~3배, 시험할 곳 많음)</td></tr>
+<tr><td>나중에 정리·통계</td><td>숨은 정보로 남아 있어 나중에 B안으로 옮길 수 있음</td><td>처음부터 깔끔</td></tr></table>
+</div></body></html>
