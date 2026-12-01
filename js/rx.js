@@ -490,12 +490,24 @@
   /* 사진 메모리: 닫을 때·다시 찍을 때 반드시 해제 */
   function dropPhoto() { if (L.photo) { try { URL.revokeObjectURL(L.photo); } catch (e) { } } L.photo = null; L.pw = L.ph = 0; }
   /* 처음 모서리: 카메라로 찍은 건 틀 안쪽(8%), 앨범 사진은 거의 끝까지(2%) — 앨범엔 이미 잘라 둔 사진이 많아요 */
-  function usePhoto(url, w, h, inset) { const s = inset == null ? 0.08 : inset; dropPhoto(); L.photo = url; L.pw = w; L.ph = h; L.pts = [[s, s], [1 - s, s], [1 - s, 1 - s], [s, 1 - s]]; camStop(); L.step = 'crop'; draw(); }
+  function usePhoto(url, w, h, inset, pts) { const s = inset == null ? 0.08 : inset; dropPhoto(); L.photo = url; L.pw = w; L.ph = h; L.pts = pts || [[s, s], [1 - s, s], [1 - s, 1 - s], [s, 1 - s]]; camStop(); L.step = 'crop'; draw(); }
   function shoot() {
     const v = document.getElementById('rxVid');
     if (!v || !v.videoWidth) { const f = document.getElementById('rxFile'); if (f) f.click(); return; }   /* 카메라가 없으면 사진 고르기 */
-    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-    c.toBlob(b => { if (!b) return; const w = c.width, h = c.height; c.width = c.height = 0; usePhoto(URL.createObjectURL(b), w, h); }, 'image/jpeg', 0.92);
+    /* B안(12-01 폰 시험): 찍는 화면은 영상 가운데를 잘라 꽉 채워 보여 줘요(object-fit: cover).
+       그래서 화면 속 노란 틀이 원래 영상의 어디인지 계산해 → 틀 둘레(10%)만 남기고 잘라 → 노란 점을 틀 자리에서 시작해요. */
+    const vw = v.videoWidth, vh = v.videoHeight, vr = v.getBoundingClientRect(), fr = (ov.querySelector('.sc-frame') || v).getBoundingClientRect();
+    const sc = Math.max(vr.width / vw, vr.height / vh), ox = (vr.width - vw * sc) / 2, oy = (vr.height - vh * sc) / 2;
+    const fx0 = (fr.left - vr.left - ox) / sc, fy0 = (fr.top - vr.top - oy) / sc, fx1 = (fr.right - vr.left - ox) / sc, fy1 = (fr.bottom - vr.top - oy) / sc;
+    const mx = (fx1 - fx0) * 0.1, my = (fy1 - fy0) * 0.1;
+    const cx0 = Math.max(0, Math.floor(fx0 - mx)), cy0 = Math.max(0, Math.floor(fy0 - my)), cx1 = Math.min(vw, Math.ceil(fx1 + mx)), cy1 = Math.min(vh, Math.ceil(fy1 + my));
+    const cw = cx1 - cx0, ch = cy1 - cy0;
+    const ok = cw > 40 && ch > 40, c = document.createElement('canvas');
+    if (ok) { c.width = cw; c.height = ch; c.getContext('2d').drawImage(v, cx0, cy0, cw, ch, 0, 0, cw, ch); }
+    else { c.width = vw; c.height = vh; c.getContext('2d').drawImage(v, 0, 0); }   /* 계산이 이상하면 전체를 써요 */
+    const cl = (n) => Math.min(1, Math.max(0, n));
+    const pts = ok ? (() => { const a = cl((fx0 - cx0) / cw), b = cl((fy0 - cy0) / ch), r = cl((fx1 - cx0) / cw), d = cl((fy1 - cy0) / ch); return [[a, b], [r, b], [r, d], [a, d]]; })() : null;
+    c.toBlob(bl => { if (!bl) return; const w = c.width, h = c.height; c.width = c.height = 0; usePhoto(URL.createObjectURL(bl), w, h, null, pts); }, 'image/jpeg', 0.92);
   }
   function pickFile(file) {
     if (!file) return; const url = URL.createObjectURL(file), im = new Image();
