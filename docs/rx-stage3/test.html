@@ -1,0 +1,101 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>처방전 읽기 합성 시험</title>
+<style>body{font-family:sans-serif;margin:16px;background:#f4f3ef}img,canvas{max-width:300px;border:1px solid #ccc;margin:4px;vertical-align:top}pre{white-space:pre-wrap;background:#fff;padding:10px;font-size:12px}</style>
+</head><body>
+<h3>처방전·소견서 읽기 — 합성 이미지 시험 (실제 처방전 사진 아님)</h3>
+<div id="imgs"></div><pre id="out">준비 중…</pre>
+<script src="/js/rx-parse.js"></script><script src="/js/rx-warp.js"></script><script src="/js/vendor/tesseract/tesseract.min.js"></script>
+<script>
+/* 3단계 시험: 캔버스로 그린 가짜 처방전·소견서를 사진처럼 기울이고 흐리게 만든 뒤, 앱과 같은 순서(펴기→읽기→해석→맞추기)로 처리해 정답과 비교.
+   글자·숫자는 모두 지어낸 시험용. 결과는 화면(#out)과 window.RESULT 에만. */
+const RX_ROWS = [ // [인쇄 이름, 1회, 하루, 일수, 용법, 정답 이름(사전), 카드에 있던 약?]
+  ['노바스크정5밀리그램(암로디핀베실산염)', '1', '1', '28', '아침식후', '노바스크정 5mg', '혈압약 암로디핀'],
+  ['아리셉트정5밀리그램(도네페질염산염)', '1', '1', '28', '취침전', '아리셉트정 5mg', '치매약 아리셉트'],
+  ['에빅사정10밀리그램(메만틴염산염)', '1', '2', '28', '식후30분', '에빅사정 10mg', false],
+  ['리피토정10밀리그램(아토르바스타틴)', '1', '1', '28', '저녁식후', '리피토정 10mg', false],
+];
+const FAM = ['혈압약 암로디핀', '치매약 아리셉트'];
+function drawRx(g, W, H) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.textBaseline = 'top';
+  g.font = 'bold 54px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.fillText('처   방   전', W / 2, 40); g.textAlign = 'left';
+  g.font = '26px "Malgun Gothic",sans-serif';
+  g.fillText('교부년월일 및 번호  2026년 11월 28일 제 00123 호', 60, 140);
+  g.fillText('환자 성명  김시험      주민등록번호  480101-1******', 60, 190);
+  g.fillText('의료기관 명칭  시험의원        전화번호  000-0000-0000', 60, 240);
+  g.strokeStyle = '#222'; g.lineWidth = 2; g.strokeRect(50, 300, W - 100, 90 + RX_ROWS.length * 70);
+  g.font = 'bold 24px "Malgun Gothic",sans-serif'; g.fillText('처방 의약품의 명칭', 70, 320); g.fillText('1회 투약량', W - 520, 320); g.fillText('1일 투여횟수', W - 380, 320); g.fillText('총 투약일수', W - 220, 320);
+  g.beginPath(); g.moveTo(50, 370); g.lineTo(W - 50, 370); g.stroke();
+  g.font = '27px "Malgun Gothic",sans-serif';
+  RX_ROWS.forEach((r, i) => { const y = 395 + i * 70; g.fillText('6439007' + (10 + i) + '  ' + r[0], 70, y); g.fillText(r[1], W - 470, y); g.fillText(r[2], W - 320, y); g.fillText(r[3], W - 170, y); g.fillText(r[4], W - 110 - 0, y + 32); });
+  g.font = '24px "Malgun Gothic",sans-serif'; g.fillText('주사제 처방내역  없음', 60, 420 + RX_ROWS.length * 70 + 40); g.fillText('사용기간  교부일로부터 3일간', 60, 470 + RX_ROWS.length * 70 + 40);
+}
+function drawOp(g, W, H) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.textBaseline = 'top';
+  g.font = 'bold 54px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.fillText('소   견   서', W / 2, 40); g.textAlign = 'left';
+  g.font = '28px "Malgun Gothic",sans-serif';
+  const L = ['환자 성명  김시험   주민등록번호 480101-1******', '진료과  신경과', '상병명  상세불명의 알츠하이머병  G30.9', '         본태성(원발성) 고혈압  I10',
+    '소견  인지 기능 저하가 완만하게 진행됨. 야간 수면 장애 호소.', '         현재 약물 유지 예정.', '향후 치료  4주 후 재진 예정', '발행일  2026년 11월 28일', '의료기관  시험병원  의사  이시험'];
+  L.forEach((t, i) => g.fillText(t, 70, 160 + i * 64));
+}
+/* 사진처럼: 책상 위에 기울여 놓고(원근) 그림자·흐림·잡음 */
+function photo(draw, opt) {
+  const W = 1240, H = 1754, doc = document.createElement('canvas'); doc.width = W; doc.height = H; draw(doc.getContext('2d'), W, H);
+  const PW = 1500, PH = 2000, c = document.createElement('canvas'); c.width = PW; c.height = PH; const g = c.getContext('2d');
+  g.fillStyle = '#4a4038'; g.fillRect(0, 0, PW, PH);
+  const P = opt.pts.map(p => [p[0] * PW, p[1] * PH]);
+  /* 원근: 펴진 → 사진 좌표로 가는 변환을 써서 픽셀을 옮겨요(시험 이미지 만들기용) */
+  const h = RxWarp.homography([[0, 0], [W - 1, 0], [W - 1, H - 1], [0, H - 1]], P);
+  const inv = RxWarp.homography(P, [[0, 0], [W - 1, 0], [W - 1, H - 1], [0, H - 1]]);
+  const sd = doc.getContext('2d').getImageData(0, 0, W, H).data, id = g.getImageData(0, 0, PW, PH), d = id.data;
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const den = inv[6] * x + inv[7] * y + 1, u = (inv[0] * x + inv[1] * y + inv[2]) / den, v = (inv[3] * x + inv[4] * y + inv[5]) / den;
+    if (u < 0 || v < 0 || u >= W - 1 || v >= H - 1) continue;
+    const i = ((v | 0) * W + (u | 0)) * 4, o = (y * PW + x) * 4, sh = opt.shade ? 1 - opt.shade * (x / PW) : 1, nz = opt.noise ? (Math.random() - 0.5) * opt.noise : 0;
+    d[o] = sd[i] * sh * 0.97 + nz; d[o + 1] = sd[i + 1] * sh * 0.95 + nz; d[o + 2] = sd[i + 2] * sh * 0.9 + nz;
+  }
+  g.putImageData(id, 0, 0);
+  if (opt.blur) { const c2 = document.createElement('canvas'); c2.width = PW; c2.height = PH; const g2 = c2.getContext('2d'); g2.filter = `blur(${opt.blur}px)`; g2.drawImage(c, 0, 0); return c2; }
+  return c;
+}
+const CASES = [
+  { id: 'rx-반듯', kind: 'rx', draw: drawRx, opt: { pts: [[.08, .06], [.92, .06], [.92, .94], [.08, .94]] } },
+  { id: 'rx-기울어짐', kind: 'rx', draw: drawRx, opt: { pts: [[.12, .1], [.86, .05], [.94, .9], [.06, .95]], shade: .35, noise: 18 } },
+  { id: 'rx-흐림', kind: 'rx', draw: drawRx, opt: { pts: [[.1, .08], [.9, .07], [.93, .93], [.07, .92]], shade: .2, noise: 25, blur: 1.6 } },
+  { id: 'op-기울어짐', kind: 'op', draw: drawOp, opt: { pts: [[.1, .08], [.9, .05], [.93, .92], [.07, .94]], shade: .3, noise: 18 } },
+];
+(async () => {
+  const out = document.getElementById('out'), res = []; const log = s => { out.textContent += '\n' + s; };
+  out.textContent = '사전·도구 불러오는 중…';
+  const idx = await fetch('/data/index.json').then(r => r.json());
+  const dict = (await fetch('/data/' + idx.drugs).then(r => r.json())).items, kcd = (await fetch('/data/' + idx.kcd).then(r => r.json())).codes;
+  let t = Date.now();
+  const worker = await Tesseract.createWorker('kor', 1, { workerPath: '/js/vendor/tesseract/worker.min.js', corePath: '/js/vendor/tesseract/core', langPath: '/js/vendor/tesseract/lang', gzip: false, cacheMethod: 'none' });
+  const PSM = { rx: '6', op: '4' };
+  log('도구 준비 ' + (Date.now() - t) + 'ms');
+  for (const C of CASES) for (const bin of [C.kind === 'op']) {
+    const ph = photo(C.draw, C.opt); if (!bin) { const im = new Image(); im.src = ph.toDataURL('image/jpeg', .6); document.getElementById('imgs').appendChild(im); }
+    const t0 = Date.now(), w = RxWarp.warp(ph, C.opt.pts, { maxSide: 1800, binarize: bin, k: .08, win: 51 }), t1 = Date.now();
+    await worker.setParameters({ tessedit_pageseg_mode: PSM[C.kind], preserve_interword_spaces: '1' }); const r = await worker.recognize(w.canvas, {}, { text: true, blocks: true }), t2 = Date.now();
+    const lines = []; (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => lines.push({ text: l.text, conf: l.confidence }))));
+    const row = { id: C.id + (bin ? '+이진화' : ''), warpMs: t1 - t0, ocrMs: t2 - t1 };
+    if (C.kind === 'rx') {
+      const p = RxParse.parseRx(lines); row.issued = p.issued; row.found = p.rows.length + '/' + RX_ROWS.length;
+      let numsOk = 0, nameOk = 0, sure = 0, yellowRight = 0;
+      RX_ROWS.forEach((g, i) => {
+        const pr = p.rows.map(x => [x, RxParse.dJ(x.read, g[0])]).filter(a => a[1] < 0.45).sort((a, b) => a[1] - b[1]).map(a => a[0])[0]; if (!pr) return;
+        if (pr.dose === g[1] && pr.freq === g[2] && pr.days === g[3]) numsOk++;
+        const m = RxParse.matchName(pr.read, FAM, dict, pr.conf);
+        const want = g[6] || g[5];
+        if (m.sure) { sure++; if (RxParse.norm(m.value) === RxParse.norm(want) || RxParse.norm(RxParse.pretty(m.value)) === RxParse.norm(want)) nameOk++; }
+        else if (m.cands.some(c => RxParse.norm(RxParse.pretty(c.v)) === RxParse.norm(want) || RxParse.norm(c.v) === RxParse.norm(want))) yellowRight++;
+      });
+      Object.assign(row, { numsOk: numsOk + '/' + RX_ROWS.length, sureRight: nameOk + '/' + sure, yellowWithRightCand: yellowRight });
+    } else {
+      const p = RxParse.parseOp(lines.map(l => l.text).join('\n'), kcd, '2026-12-01');
+      Object.assign(row, { issued: p.issued, dept: p.dept, codes: p.codes.map(c => c.code).join(','), next: p.next.map(n => n.label + ' ' + n.date).join(',') });
+    }
+    row.textLen = (r.data.text || '').length; res.push(row); log(JSON.stringify(row));
+    w.canvas.width = w.canvas.height = 0;
+  }
+  await worker.terminate(); window.RESULT = res; document.title = 'DONE'; log('끝');
+})().catch(e => { document.getElementById('out').textContent += '\n오류 ' + e.message; document.title = 'ERR'; });
+</script></body></html>

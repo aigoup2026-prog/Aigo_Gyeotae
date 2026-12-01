@@ -1,7 +1,10 @@
 /* 곁에 서비스 워커
    1단계: 앱 셸 캐시 (인터넷이 약해도 화면이 뜨게)
    5단계: 푸시 수신·알림 클릭 (send-push가 보내는 payload 형식에 맞춰 채워요) */
-const CACHE = 'gyeotae-shell-v76';   // v76: 처방전·소견서 찍기 2단계 화면(js/rx.js)
+const CACHE = 'gyeotae-shell-v77';   // v77: 처방전·소견서 3단계(폰 안 글자 읽기)
+/* 처방전·소견서 글자 읽기 도구(약 5.8MB)·사전은 셸과 따로 캐시해요 — 앱 버전이 바뀌어도 다시 받지 않게.
+   설치 때 받지 않고, 처음 찍기 화면을 열 때 받아서 그 뒤로는 인터넷 없이도 읽어요 */
+const RXC = 'gyeotae-rx-v1';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png', '/icons/favicon.ico', '/icons/icon-192-maskable.png', '/fonts/noto-sans-kr.css', '/js/vendor/supabase-2.49.1.min.js',
@@ -12,7 +15,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== RXC).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 /* 화면(HTML)은 네트워크 먼저, 안 되면 캐시. 아이콘·매니페스트는 캐시 먼저.
@@ -28,6 +31,16 @@ self.addEventListener('fetch', e => {
   }
   if (SHELL.includes(url.pathname)) {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    return;
+  }
+  /* 처방전·소견서: 도구·사전 파일은 캐시 먼저(이름에 버전·달이 들어 있어 바뀌지 않음), 앱 코드·사전 목록은 네트워크 먼저 */
+  if (url.pathname.startsWith('/js/vendor/tesseract/') || /^\/data\/(drugs|kcd)-[\w-]+\.json$/.test(url.pathname)) {
+    e.respondWith(caches.open(RXC).then(c => c.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    return;
+  }
+  if (/^\/js\/rx(-warp|-parse)?\.js$/.test(url.pathname) || url.pathname === '/data/index.json') {
+    e.respondWith(fetch(e.request).then(res => { if (res.ok) { const cp = res.clone(); caches.open(RXC).then(c => c.put(e.request, cp)); } return res; })
+      .catch(() => caches.open(RXC).then(c => c.match(e.request))));
     return;
   }
   /* 글꼴 조각(.woff2)은 처음 받을 때 캐시에 넣고, 다음부터는 캐시 먼저 (글꼴은 바뀌지 않아요) */
