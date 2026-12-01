@@ -5342,6 +5342,23 @@ select.pf-in{text-align-last:right}
 /* 11-29 사용자: 프로필 버튼이 작아 잘 안 보여요 → 크게 (높이 26→36, 글자 12→15, 동그라미 20→28) */
 #app .z-pf{height:36px;padding:0 13px 0 4px;gap:7px;margin:-6px 0 0 10px;font-size:15px;font-weight:700;background:rgba(21,21,21,.10)}
 #app .z-pf .pf-av.sm{width:28px;height:28px;font-size:14px}
+/* 12-01 사용자 그림: 돌봄 카드 머리 = '돌봄 카드' 제목 + 수정 기록, 그 아래 프로필 버튼(이름 크게)과 처방전·소견서 버튼 나란히 */
+#app .zc-top{align-items:flex-start;min-height:0;margin-top:8px;gap:12px}
+#app .zc-tt{display:flex;flex-direction:column;gap:6px;min-width:0}
+#app .zc-h{font-family:var(--fd);font-weight:400;font-size:34px;line-height:1.1;margin:0;color:var(--zink)}
+#app .zc-tt .z-date{font-size:15px;line-height:1.4}
+#app .zc-row{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:12px;margin-top:22px}
+#app .zc-pf,#app .zc-sc{min-height:96px;border:0;border-radius:24px;font-family:var(--fb);cursor:pointer;min-width:0}
+#app .zc-pf{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px 12px 16px;background:rgba(21,21,21,.07);text-align:left;color:var(--zink)}
+#app .zc-pf .zc-k{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--zsub);white-space:nowrap}
+#app .zc-pf .pf-av.sm{width:24px;height:24px;font-size:12px;flex:none}
+#app .zc-pf b{display:flex;align-items:center;gap:6px;min-width:0;font-weight:400}
+#app .zc-pf b span{font-family:var(--fd);font-size:30px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#app .zc-pf b i{font-style:normal;font-family:var(--fb);font-size:22px;font-weight:700;opacity:.5;flex:none}
+#app .zc-sc{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;background:#151515;color:#fff}
+#app .zc-si{width:46px;height:46px;border-radius:14px;background:#F2B43C;color:#151515;display:grid;place-items:center;flex:none}#app .zc-si svg{width:24px;height:24px}
+#app .zc-sc b{font-size:17px;font-weight:700;line-height:1.3;text-align:left;white-space:nowrap}
+#app .z-card .zc-row+.z-cgrid{margin-top:14px}
 </style>
 <script>
 (function(){
@@ -5375,6 +5392,16 @@ window.vPtProf=vPtProf;
 const _c=window.vCard;window.vCard=function(){if(S.ptProf)return vPtProf();const h=_c.apply(this,arguments);
   const tp=document.createElement('template');tp.innerHTML=h;const z=tp.content.querySelector('.z-h');
   if(z){const h2=z.querySelector('.z-h2');const btn=`<button class="z-pf" data-act="pt-prof" aria-label="${esc(S.pt)} 님 프로필 보기">${pfAv('sm')}<span>프로필</span></button>`;if(h2)h2.insertAdjacentHTML('beforebegin',btn);else z.insertAdjacentHTML('beforeend',btn);}
+  return tp.innerHTML;};
+/* 12-01 사용자 그림: 머리 = '돌봄 카드' 제목 + 수정 기록(오른쪽 저장 버튼 그대로), 그 아래 프로필 버튼과 처방전·소견서 버튼.
+   찍기 버튼은 약 칸 맨 위에서 이리로 옮김(누르면 같은 scan-open — 아직 '구현 예정' 화면) */
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const _c2=window.vCard;window.vCard=function(){const h=_c2.apply(this,arguments);if(S.ptProf)return h;
+  const tp=document.createElement('template');tp.innerHTML=h;const c=tp.content,top=c.querySelector('.z-top'),z=c.querySelector('.z-h');if(!top||!z)return h;
+  const sub=top.querySelector('.z-date');top.classList.add('zc-top');
+  if(sub)sub.outerHTML=`<div class="zc-tt"><h1 class="zc-h">돌봄 카드</h1><span class="z-date">${sub.innerHTML}</span></div>`;
+  z.outerHTML=`<div class="zc-row"><button class="zc-pf" data-act="pt-prof" aria-label="${esc(S.pt)} 님 프로필 보기"><span class="zc-k">${pfAv('sm')}눌러서 프로필 보기</span><b><span>${esc(S.pt)} 님</span><i aria-hidden="true">›</i></b></button><button class="zc-sc" data-act="scan-open" aria-label="처방전·소견서 찍기"><span class="zc-si">${CAM}</span><b>처방전<br>소견서</b></button></div>`;
+  c.querySelectorAll('.z-panel .sc-btn').forEach(b=>b.remove());
   return tp.innerHTML;};
 /* 고치는 중 입력은 그때그때 담아 둬요(실시간으로 화면이 다시 그려져도 안 지워지게) */
 const keep=e=>{const el=e.target;if(el.dataset&&el.dataset.pf&&S.ptDraft)S.ptDraft[el.dataset.pf]=el.value;if(el.id==='pfConsent')S.ptConsent=el.checked;};
