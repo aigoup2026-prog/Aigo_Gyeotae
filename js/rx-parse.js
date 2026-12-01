@@ -17,8 +17,11 @@
     return o;
   }
   /* 비교용으로 다듬기: 공백·괄호 속·제형 꼬리 정리, 밀리그램→mg */
+  /* 제형 뒤 용량의 'mg'가 숫자로 읽힌 것 되돌리기: 노바스크정 559→5mg, 에빅사정 10009→10mg, 509→5mg, 5079→5mg */
+  const MGFIX = /(정|캡슐|서방정)\s*(\d+?)\s*(0{0,2}9|59|0?79|0?19|609|m9|mq|rng)$/;
+  const mgfix = (s) => String(s || '').replace(MGFIX, (m, f, n) => f + n + 'mg');
   function norm(s) {
-    return String(s || '').toLowerCase().replace(/(\d)o/g, '$10').replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/\([^)]*\)/g, '').replace(/밀리그람|밀리그램|미리그람/g, 'mg').replace(/마이크로그램/g, 'mcg')
+    return mgfix(String(s || '').trim()).toLowerCase().replace(/(\d)o/g, '$10').replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/\([^)]*\)/g, '').replace(/밀리그람|밀리그램|미리그람/g, 'mg').replace(/마이크로그램/g, 'mcg')
       .replace(/[\s·.,_\-]/g, '').replace(/m[gq9]$/, 'mg');
   }
   /* 제품 기본 이름(제형·용량 앞까지): '노바스크정5mg' → '노바스크' */
@@ -87,6 +90,19 @@
   const fixNum = (t) => t.replace(/[Oo○]/g, '0').replace(/[lI|!]/g, '1').replace(/[,]/g, '.');
   const NUMTOK = /^(\d+(?:\.\d+)?|\d\/\d)$/;
   const SKIP = /성명|주민|등록번호|의료기관|요양기관|전화|팩스|면허|교부|발행|처방의|서명|날인|조제|약국|보험|사용기간|합계|총|번호/;
+  /* 한 글자씩 띄어 읽힌 한글(‘리 피 토 정’)을 붙여요 */
+  function collapse(s) {
+    const out = []; for (const t of String(s || '').split(/\s+/).filter(Boolean)) { const prev = out[out.length - 1]; if (prev != null && /^[가-힣]$/.test(t) && /[가-힣]$/.test(prev) && (prev.length === 1 || /^[가-힣]$/.test(prev.slice(-1)))) out[out.length - 1] = prev + t; else out.push(t); }
+    return out.join(' ');
+  }
+  /* 문장(낱말 많음·쌍점)은 약 이름 한 개가 아니에요 → 그 안의 약 이름은 칩으로 */
+  const nameLike = (s) => { const c = collapse(s); return c.split(/\s+/).length <= 4 && !/[:：]/.test(c) && c.length <= 30; };
+  /* 글 속에서 약 이름 조각 찾기: ‘…정 10mg’, ‘…캡슐 20mg’ */
+  function drugSegs(text) {
+    const c = collapse(text), out = [], re = /[가-힣]{2,15}(?:서방정|정|캡슐|시럽)\s?\d+(?:\.\d+)?(?:\/\d+)?\s?(?:mg|mcg|[0-9a-z]{1,4})?/gi; let m;
+    while ((m = re.exec(c))) out.push(mgfix(m[0].trim()));
+    return out;
+  }
   /* 약 이름처럼 생겼나(제형·용량 낱말) */
   const FORM = /(정|캡슐|서방|시럽|현탁|연고|패취|패치|밀리그|마이크로그)|\d\s*(mg|mcg|m9|rng|mq|0?79)\b/i;
   function partialRow(tok) {
@@ -95,7 +111,7 @@
     const isCell = (x) => /^\d{1,3}(?:\.\d+)?$/.test(x) && +x <= 180;
     const nums = []; while (t.length && isCell(fixNum(t[t.length - 1])) && nums.length < 3) nums.unshift(fixNum(t.pop()));
     const read = t.join(' ').replace(/^[^가-힣a-zA-Z]+/, '').trim();
-    if (!/[가-힣]{2,}/.test(read) || !FORM.test(read) || read.length > 40) return null;
+    if (!/[가-힣]{2,}/.test(read) || !FORM.test(read) || read.length > 40 || !nameLike(read)) return null;
     /* 남은 숫자는 오른쪽 칸부터: 일수 → 하루 → 1회 (일수 두 자리가 가장 잘 남아요) */
     const slot = { dose: '', freq: '', days: '' }, keys = ['dose', 'freq', 'days'].slice(3 - nums.length);
     nums.forEach((n, i) => { slot[keys[i]] = n; });
@@ -157,6 +173,79 @@
     return { issued, rows };
   }
 
+  /* ── B. 글자 위치로 줄·칸 다시 맞추기 ──
+     글자 읽기 도구가 묶은 '줄' 대신 낱말 하나하나의 상자(bbox)를 받아, 같은 높이 낱말끼리 한 줄로 묶고
+     머리줄(1회 투약량·1일 투여횟수·총 투약일수)이나 표 세로선 위치로 어느 숫자가 어느 칸인지 정해요. */
+  const yc = (b) => (b.y0 + b.y1) / 2, xc = (b) => (b.x0 + b.x1) / 2;
+  function groupRows(words) {
+    const ws = words.filter(w => w.box && String(w.text || '').trim()).slice().sort((a, b) => yc(a.box) - yc(b.box));
+    const hs = ws.map(w => w.box.y1 - w.box.y0).sort((a, b) => a - b), h = hs[hs.length >> 1] || 20, rows = [];
+    for (const w of ws) {
+      const y = yc(w.box), r = rows.find(r => Math.abs(r.y - y) <= h * 0.55);
+      if (r) { r.ws.push(w); r.y = (r.y * (r.ws.length - 1) + y) / r.ws.length; } else rows.push({ y, ws: [w] });
+    }
+    rows.forEach(r => { r.ws.sort((a, b) => a.box.x0 - b.box.x0); r.y0 = Math.min(...r.ws.map(w => w.box.y0)); r.y1 = Math.max(...r.ws.map(w => w.box.y1)); });
+    rows.sort((a, b) => a.y - b.y); return { rows, h };
+  }
+  function findCols(rows, vLines, h) {
+    const hd = {};
+    for (const r of rows) for (const w of r.ws) {
+      const t = String(w.text).replace(/\s/g, '');
+      if (/투약량|^1회$/.test(t) && hd.dose == null) hd.dose = { x: xc(w.box), y: r.y };
+      if (/투여|횟수|^1일$/.test(t) && hd.freq == null) hd.freq = { x: xc(w.box), y: r.y };
+      if (/일수|^총$/.test(t) && hd.days == null) hd.days = { x: xc(w.box), y: r.y };
+    }
+    let cx = null, top = null;
+    if (hd.dose && hd.freq && hd.days && hd.dose.x < hd.freq.x && hd.freq.x < hd.days.x) { cx = [hd.dose.x, hd.freq.x, hd.days.x]; top = Math.max(hd.dose.y, hd.freq.y, hd.days.y) + h * 0.6; }
+    let bands = null;
+    /* 표 세로선이 있으면 그 사이를 칸으로 (가장 정확) */
+    const vs = (vLines || []).map(v => v.x).sort((a, b) => a - b);
+    if (cx && vs.length >= 3) {
+      const bandOf = (x) => { let l = -1, r = -1; for (const v of vs) { if (v < x) l = v; else if (r < 0) r = v; } return l >= 0 && r >= 0 && r - l < 400 ? [l, r] : null; };
+      const b = cx.map(bandOf); if (b.every(Boolean)) bands = b;
+    }
+    if (!bands && cx) { const g1 = (cx[1] - cx[0]) / 2, g2 = (cx[2] - cx[1]) / 2; bands = [[cx[0] - g1, cx[0] + g1], [cx[1] - g1, cx[1] + g2], [cx[2] - g2, cx[2] + g2]]; }
+    /* 머리줄을 못 읽었으면: 숫자 낱말의 가로 위치 무리 중 오른쪽 셋 */
+    if (!bands) {
+      const xs = []; for (const r of rows) for (const w of r.ws) if (/^\d{1,3}(?:\.\d+)?$/.test(fixNum(String(w.text).trim())) && w.box.x0 > 0) xs.push(xc(w.box));
+      xs.sort((a, b) => a - b); const cl = []; for (const x of xs) { const c = cl[cl.length - 1]; if (c && x - c.last < h * 2.2) { c.xs.push(x); c.last = x; } else cl.push({ xs: [x], last: x }); }
+      const big = cl.filter(c => c.xs.length >= 2).map(c => c.xs.reduce((a, b) => a + b, 0) / c.xs.length);
+      if (big.length >= 3) { const c3 = big.slice(-3), g1 = (c3[1] - c3[0]) / 2, g2 = (c3[2] - c3[1]) / 2; bands = [[c3[0] - g1, c3[0] + g1], [c3[1] - g1, c3[1] + g2], [c3[2] - g2, c3[2] + g2]]; }
+    }
+    return { bands, top };
+  }
+  /**
+   * words: [{text, conf, box:{x0,y0,x1,y1}}], opt: { vLines, isDrug(read)→bool }
+   * → { rows:[{read,dose,freq,days,usage,conf,box}], bands, table:{y0,y1}, lines:[{text,conf,box,drug}] }
+   */
+  function parseRxWords(words, opt) {
+    opt = opt || {}; const isDrug = opt.isDrug || ((s) => FORM.test(s));
+    const { rows, h } = groupRows(words || []), { bands, top } = findCols(rows, opt.vLines, h);
+    const lines = rows.map(r => ({ text: r.ws.map(w => w.text).join(' '), conf: r.ws.reduce((a, w) => a + (w.conf || 0), 0) / r.ws.length, box: { x0: Math.min(...r.ws.map(w => w.box.x0)), y0: r.y0, x1: Math.max(...r.ws.map(w => w.box.x1)), y1: r.y1 }, r }));
+    if (!bands) return { rows: [], bands: null, table: null, lines };
+    const left = bands[0][0] - h * 0.3, out = [];
+    const cellOf = (r, i) => r.ws.filter(w => { const x = xc(w.box); return x >= bands[i][0] && x < bands[i][1] && /\d/.test(w.text); }).map(w => fixNum(String(w.text).replace(/[^0-9lIO|o./]/g, ''))).join('');
+    for (const L of lines) {
+      const r = L.r; if (top != null && r.y < top) continue;
+      const nameWs = r.ws.filter(w => xc(w.box) < left);
+      let read = nameWs.map(w => w.text).join(' ').replace(/^[^가-힣a-zA-Z]+/, '').replace(/^\d{6,}\s*/, '').trim();
+      if (!read || !/[가-힣]{2,}/.test(read) || SKIP.test(read) || !nameLike(read) || !isDrug(read)) { L.drug = false; continue; }
+      L.drug = true;
+      const row = { read, dose: cellOf(r, 0), freq: cellOf(r, 1), days: cellOf(r, 2), usage: r.ws.filter(w => xc(w.box) >= bands[2][1]).map(w => w.text).join(' ').replace(/심후/g, '식후').replace(/[^가-힣0-9 ]/g, '').trim(), conf: L.conf, box: L.box, y: r.y, y0: r.y0, y1: r.y1 };
+      out.push(row);
+    }
+    /* 숫자만 있는 줄(칸 가운데 맞춤으로 이름 줄과 높이가 어긋난 경우)은 바로 위 약 줄의 빈 칸에 채워요 */
+    for (const L of lines) {
+      if (L.drug) continue; const r = L.r, k = ['dose', 'freq', 'days'];
+      const vals = k.map((_, i) => cellOf(r, i)); if (!vals.some(Boolean) || r.ws.some(w => xc(w.box) < left && /[가-힣]/.test(w.text))) continue;
+      const near = out.filter(o => Math.abs(o.y - r.y) <= h * 1.6).sort((a, b) => Math.abs(a.y - r.y) - Math.abs(b.y - r.y))[0];
+      if (near) k.forEach((kk, i) => { if (!near[kk] && vals[i]) near[kk] = vals[i]; });
+    }
+    out.forEach(o => { if (!/[가-힣]/.test(o.usage)) o.usage = ''; });
+    const table = out.length ? { y0: Math.min(...out.map(o => o.y0)) - h * 0.8, y1: Math.max(...out.map(o => o.y1)) + h * 0.8 } : null;
+    return { rows: out, bands, table, lines };
+  }
+
   /* ── 소견서 ── */
   const DEPTS = ['정신건강의학과', '재활의학과', '가정의학과', '비뇨의학과', '이비인후과', '영상의학과', '진단검사의학과', '신경외과', '정형외과', '흉부외과', '산부인과', '소아청소년과', '성형외과', '신경과', '내과', '외과', '안과', '피부과', '치과', '한방내과'];
   const KCD_RE = /(?<![A-Z0-9])([A-Z])\s?(\d{2})(?:\s?\.\s?(\d{1,2}))?(?![0-9])/g;
@@ -202,8 +291,8 @@
 
   /* 사전 이름을 화면용으로: '노바스크정5밀리그램(암로디핀베실산염)' → '노바스크정 5mg' */
   function pretty(nm) {
-    return String(nm || '').replace(/\([^)]*\)/g, '').replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
+    return mgfix(String(nm || '').replace(/\([^)]*\)/g, '').trim()).replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
   }
-  const api = { jamo, norm, base, lev, dJ, matchName, parseRx, parseOp, dateIn, pretty, addDays };
+  const api = { jamo, norm, base, lev, dJ, matchName, parseRx, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

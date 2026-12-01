@@ -134,6 +134,18 @@
 .rx-form input{height:var(--rx-btnH)}.rx-form textarea{resize:vertical;min-height:84px;line-height:1.5}
 #rxLayer .z-ticket{margin-top:0}#rxLayer .z-ticket::before,#rxLayer .z-ticket::after{background:#F4F3EF}
 .rx-raw{margin-top:14px;font-size:var(--rx-sub)}.rx-raw summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center}.rx-raw p{white-space:pre-wrap;background:#fff;border-radius:12px;padding:12px;margin:6px 0 0;line-height:1.55}
+/* 칩(읽은 낱말에서 약 고르기) */
+.ck-box{margin-top:10px;background:#fff;border-radius:20px;padding:12px 14px}
+.ck-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:var(--rx-body);font-weight:700}
+.ck-h small{display:block;font-size:var(--rx-sub);font-weight:500;color:rgba(21,21,21,.6);margin-top:2px}
+.ck-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ck{display:inline-flex;align-items:center;gap:6px;min-height:var(--rx-btnH);padding:0 14px;border-radius:999px;border:1.5px dashed rgba(21,21,21,.3);background:#fff;font-size:var(--rx-btn);font-weight:700;color:#151515}
+.ck b{font-weight:800;color:#2F5FC4;font-size:18px;line-height:1}.ck svg{width:16px;height:16px;color:#F2B43C}
+.ck.dict{border-style:solid;border-color:rgba(21,21,21,.16)}
+.ck i{font-style:normal;font-size:11.5px;font-weight:700;color:#2F7D5B;background:#E6F2EA;border-radius:999px;padding:2px 7px}
+.ck.ck-on{display:inline-flex;flex-direction:row;background:#151515;color:#fff;border-color:#151515}
+.ck:disabled{opacity:.4;cursor:default}
+.rx-flash{background:#FFF1C9;border-radius:12px}
 /* 원본 보기 */
 .rx-zoom{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:410}
 .rx-zoom .card{background:#fff;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px}
@@ -175,6 +187,10 @@
 
   /* ── 글자 읽기 도구·사전 불러오기 (모두 같은 출처의 동봉 파일. 밖으로 나가는 요청 없음) ── */
   const VP = '/js/vendor/tesseract/';
+  /* F(12-01 사용자): 정확한 한글 모델(tessdata_best, 12.5MB). 'fast' 로 바꾸면 빠른 모델(1.7MB) */
+  let MODEL = 'best';
+  /* 엔진 판은 앱이 직접 골라요: SIMD 되면 simd 판. (relaxedsimd 판은 정확한 모델에서 멈춰서 안 씀) */
+  const SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
   const ENG = { p: null, worker: null, dict: null, kcd: null, ready: false, err: null, prog: 0 };
   function loadScript(src) {
     return new Promise((ok, no) => { if ([...document.scripts].some(s => s.src.endsWith(src))) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); });
@@ -188,7 +204,8 @@
       const [dj, kj] = await Promise.all([fetch('/data/' + idx.drugs).then(r => r.json()), fetch('/data/' + idx.kcd).then(r => r.json())]);
       ENG.dict = dj.items || []; ENG.kcd = kj.codes || {};
       ENG.worker = await Tesseract.createWorker('kor', 1, {
-        workerPath: VP + 'worker.min.js', corePath: VP + 'core', langPath: VP + 'lang', gzip: false, cacheMethod: 'none',
+        workerPath: VP + 'worker.min.js', corePath: VP + 'core/' + (SIMD ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'),
+        langPath: VP + (MODEL === 'best' ? 'lang-best' : 'lang'), gzip: false, cacheMethod: 'none',
         logger: (m) => { if (m && typeof m.progress === 'number') { ENG.prog = m.progress; ENG.stage = m.status || ''; onProg(); } }
       });
       await ENG.worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
@@ -206,19 +223,95 @@
   const mdTxt = (iso) => { const x = md(iso); return `${x.m}월 ${x.d}일(${x.w})`; };
   function cardMeds() { const s_ = AS(); return ((s_ && s_.card && s_.card.meds) || []).filter(r => r && String(r[0] || '').trim()); }
   /* ── 읽은 결과 → 확인 시트 칸 ── */
-  const subOf = (r) => [`하루 ${num(r.freq) || r.freq}번`, r.usage, `${num(r.days) || r.days}일`].filter(Boolean).join(' · ');
+  const subOf = (r) => [String(r.freq || '').trim() ? `하루 ${num(r.freq) || r.freq}번` : '', r.usage, String(r.days || '').trim() ? `${num(r.days) || r.days}일` : ''].filter(Boolean).join(' · ');
+  function rowToItem(r, id) {
+    const fam = cardMeds().map(x => String(x[0]).trim()), P = window.RxParse;
+    const m = P.matchName(r.read, fam, ENG.dict, r.conf), it = { id, on: true, read: r.read, dose: r.dose || '', freq: r.freq || '', days: r.days || '', usage: r.usage || '', box: r.box, choice: null, typing: false, typed: '' };
+    it.sub = subOf(it);
+    if (!m.sure) { it.kind = 'name'; it.cands = m.cands.length ? m.cands.map(c => ({ v: c.note === '카드에 있던 약' ? c.v : P.pretty(c.v), prod: c.prod ? P.pretty(c.prod) : '', note: c.note })) : []; return it; }
+    it.name = m.existing ? m.value : P.pretty(m.value); it.prod = P.pretty(m.prod || m.value); it.existing = m.existing;
+    it.kind = m.existing && !badOf(it).length ? 'ok' : 'num';
+    return it;
+  }
   function buildRx(parsed) {
-    const fam = cardMeds().map(r => String(r[0]).trim()), P = window.RxParse;
     const issued = parsed.issued || today();
-    const items = parsed.rows.slice(0, 20).map((r, i) => {
-      const m = P.matchName(r.read, fam, ENG.dict, r.conf), it = { id: 'r' + (i + 1), on: true, read: r.read, dose: r.dose, freq: r.freq, days: r.days, usage: r.usage, box: r.box, choice: null, typing: false, typed: '' };
-      it.sub = subOf(r);
-      if (!m.sure) { it.kind = 'name'; it.cands = m.cands.length ? m.cands.map(c => ({ v: c.fam || c.note === '카드에 있던 약' ? c.v : P.pretty(c.v), prod: c.prod ? P.pretty(c.prod) : '', note: c.note })) : []; return it; }
-      it.name = m.existing ? m.value : P.pretty(m.value); it.prod = P.pretty(m.prod || m.value); it.existing = m.existing;
-      it.kind = m.existing && !badOf(it).length ? 'ok' : 'num';
-      return it;
-    });
-    return { issued, issuedFound: !!parsed.issued, refill: items.length > 0, items };
+    const items = parsed.rows.slice(0, 20).map((r, i) => rowToItem(r, 'r' + (i + 1)));
+    const R = { issued, issuedFound: !!parsed.issued, refill: items.length > 0, items, chips: parsed.chips || [], n: items.length };
+    /* 3번 화면: 약 줄을 못 찾았거나, 목록에 없는 약 같은 낱말이 찾은 줄보다 훨씬 많을 때 */
+    const extra = R.chips.filter(c => !chipInList(R, c)).length;
+    R.mode = R.chips.length && (!items.length || extra >= items.length + 3) ? 'pick' : 'list';
+    return R;
+  }
+  /* 칩이 이미 목록에 있나(칩으로 넣었거나, 같은 약 줄이 있음) */
+  function chipInList(R, c) {
+    const P = window.RxParse;
+    const cn = dictNear(c.read);
+    return R.items.some(it => it.fromChip === c.id || (it.read && P.dJ(it.read, c.read) < 0.3) || (it.name && P.dJ(it.name, c.label) < 0.2)
+      || (cn && it.read && dictNear(it.read) === cn) || (it.prod && P.norm(it.prod) === P.norm(c.label)));
+  }
+  /* 약 이름 사전과 가까운가(칩·줄 고르기용, 결과 기억) */
+  const nearMemo = new Map();
+  function dictNear(s) {
+    const P = window.RxParse; if (!ENG.dict || !s || s.length > 30) return false; const k = P.norm(s); if (nearMemo.has(k)) return nearMemo.get(k);
+    const m = P.matchName(s, [], ENG.dict), v = m.sure ? m.value : (m.cands[0] && m.cands[0].d <= 0.22 ? m.cands[0].v : false); nearMemo.set(k, v); return v;
+  }
+  /* ── 처방전 읽기 묶음: 줄 단위 + B(위치로 줄·칸) + D(숫자 칸 따로) → 약 줄과 칩 ── */
+  async function readRx(cv, lines, words, rl, alive, opt) {
+    const P = window.RxParse, isDrug = (s) => P.FORM.test(s) || !!dictNear(s);
+    const A = P.parseRx(lines), B = P.parseRxWords(words, { vLines: rl.vLines, isDrug });
+    if (B.bands && B.table && B.rows.length && !(opt && opt.noCells)) await readCells(cv, B, alive);
+    let rows = B.rows.length >= A.rows.length ? B.rows : A.rows;
+    for (const o of (rows === B.rows ? A.rows : B.rows)) if (!rows.some(r => P.dJ(r.read, o.read) < 0.3)) rows = rows.concat([o]);
+    /* 종이 위에서 아래 순서로 (줄 단위로 찾은 약은 그 줄 상자로) */
+    rows.forEach(r => { if (!r.box) { const l = lines.find(x => String(x.text).includes(String(r.read).split(' ')[0])); if (l) r.box = l.box; } });
+    const top = (r) => (r.box ? r.box.y0 : (r.y0 != null ? r.y0 : 1e9)); rows = rows.slice().sort((a, b) => top(a) - top(b));
+    return { issued: A.issued, rows, chips: makeChips(B.lines.length ? B.lines : lines, B) };
+  }
+  /* D. 숫자 칸 따로 읽기: 칸 세로 띠마다 '숫자만' 읽도록 해서 B 줄에 높이로 맞춰 채워요 */
+  async function readCells(cv, B, alive) {
+    const keys = ['dose', 'freq', 'days'];
+    try {
+      await ENG.worker.setParameters({ tessedit_char_whitelist: '0123456789./', tessedit_pageseg_mode: '6' });
+      for (let i = 0; i < 3; i++) {
+        if (alive && !alive()) return;
+        const [l, r] = B.bands[i], rect = { left: Math.max(0, Math.round(l + 3)), top: Math.max(0, Math.round(B.table.y0)), width: Math.round(r - l - 6), height: Math.round(Math.min(cv.height, B.table.y1) - Math.max(0, B.table.y0)) };
+        if (rect.width < 8 || rect.height < 8 || rect.left + rect.width > cv.width) continue;
+        const res = await ENG.worker.recognize(cv, { rectangle: rect }, { blocks: true });
+        const ws = []; (res.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(ln => (ln.words || []).forEach(w => ws.push({ text: w.text, box: w.bbox })))));
+        for (const row of B.rows) {
+          const hh = Math.max(14, (row.y1 - row.y0) * 0.9);
+          const hit = ws.filter(w => Math.abs((w.box.y0 + w.box.y1) / 2 - row.y) <= hh).map(w => String(w.text).replace(/[^0-9./]/g, '')).join('');
+          if (hit && /^\d{1,3}(?:\.\d+)?$|^\d\/\d$/.test(hit)) row[keys[i]] = hit;
+        }
+      }
+    } catch (e) { /* 칸 읽기가 안 되면 B 값 그대로 */ }
+    finally { try { await ENG.worker.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) { } }
+  }
+  /* 칩: 읽은 줄 중 약 같은 낱말(사전에 가깝거나 정·캡슐·mg) — 사람 정보 칸은 빼요 */
+  const NOTDRUG = /성명|주민|등록번호|의료기관|요양기관|전화|면허|교부|발행|처방의|서명|약국|보험|주소|생년월일|환자/;
+  function makeChips(lines, B) {
+    const P = window.RxParse, out = [], seen = new Set();
+    for (const L of lines) {
+      let left = (B && B.bands && L.r) ? L.r.ws.filter(w => (w.box.x0 + w.box.x1) / 2 < B.bands[0][0]).map(w => w.text).join(' ') : String(L.text || '').replace(/\s+[\d\sOlI|./]+$/, '');
+      left = left.replace(/^[^가-힣a-zA-Z]+/, '').replace(/^\d{6,}\s*/, '').trim();
+      if (!left || left.length > 30 || !/[가-힣]{2,}/.test(left) || NOTDRUG.test(left)) continue;
+      const near = dictNear(left); if (!(P.FORM.test(left) || near)) continue;
+      const key = P.norm(near || left); if (seen.has(key)) continue; seen.add(key);
+      const cell = (i) => (B && B.bands && L.r) ? L.r.ws.filter(w => { const x = (w.box.x0 + w.box.x1) / 2; return x >= B.bands[i][0] && x < B.bands[i][1] && /\d/.test(w.text); }).map(w => String(w.text).replace(/[^0-9./]/g, '')).join('') : '';
+      out.push({ id: 'c' + out.length, read: left, label: P.pretty(near || left), dict: !!near, conf: L.conf, box: L.box, dose: cell(0), freq: cell(1), days: cell(2) });
+      if (out.length >= 12) break;
+    }
+    /* 문장 속에 섞인 약 이름(‘참고: 리피토정 10mg 은 …’)도 낱말 조각으로 */
+    for (const L of lines) {
+      if (out.length >= 12) break;
+      const t = String(L.text || ''); if (NOTDRUG.test(t)) continue;
+      for (const seg of P.drugSegs(t)) {
+        const near = dictNear(seg), key = P.norm(near || seg); if (seen.has(key)) continue; seen.add(key);
+        out.push({ id: 'c' + out.length, read: seg, label: P.pretty(near || seg), dict: !!near, conf: Math.min(L.conf || 0, 70), box: L.box, dose: '', freq: '', days: '' });
+        if (out.length >= 12) break;
+      }
+    }
+    return out;
   }
   /* 원문에서 사람 정보 줄은 빼고 담아요(이름·주민번호·주소·전화) */
   function redact(text) {
@@ -324,10 +417,10 @@
     return c.pend ? `${c.name ? `<span><i style="background:#F2B43C"></i>골라 주세요 ${c.name}</span>` : ''}${c.nums ? `<span><i style="background:#C24A2C"></i>숫자 확인 ${c.nums}</span>` : ''}`
       : `<span class="done">${IC.ck} 확인할 칸을 모두 봤어요</span>`;
   }
-  const okText = () => { const c = counts(); return c.pend ? `${c.pend}가지를 확인하면 넣을 수 있어요` : `확인했어요, ${c.cnt}가지 넣기`; };
+  const okText = () => { const c = counts(); if (!L.rx.items.some(i => i.on)) return '약을 골라 주세요'; return c.pend ? `${c.pend}가지를 확인하면 넣을 수 있어요` : `확인했어요, ${c.cnt}가지 넣기`; };
   function rowOk(it) {
     return `<button class="rx-row" data-act="rx-tog" data-id="${it.id}" aria-pressed="${it.on}"><span class="rx-ck ${it.on ? 'on' : ''}">${IC.ck}</span>
-      <span class="rx-tx" style="flex:1;min-width:0"><b>${T(it.name)}</b><span class="s">${it.prod && it.prod !== it.name ? T(it.prod) + ' · ' : ''}${T(it.sub)}</span></span><i class="rx-tag">있던 약</i></button>`;
+      <span class="rx-tx" style="flex:1;min-width:0"><b>${T(it.name)}</b><span class="s">${[it.prod && it.prod !== it.name ? T(it.prod) : '', T(it.sub)].filter(Boolean).join(' · ')}</span></span><i class="rx-tag">있던 약</i></button>`;
   }
   /* 직접 쓰기: 두 글자부터 사전에서 찾기(최대 4개) */
   function dictSearch(q) {
@@ -348,27 +441,54 @@
     const sugg = it.typing && q.length >= 2 ? suggHTML(it, q) : '';
     const typed = it.typing ? `<div class="rx-typein"><input id="rxTypeIn" data-id="${it.id}" value="${T(it.typed)}" placeholder="약 이름을 두 글자 이상 써 주세요" aria-label="약 이름 직접 쓰기" autocomplete="off"><div id="rxSugg">${sugg}</div></div>` : '';
     return `<div class="rx-flag ${ok ? 'ok' : ''}">
-      <div class="h"><span class="q">${ok ? IC.ck : '?'}</span><span><b>${ok ? T(it.choice) + '(으)로 넣을게요' : '약 이름이 흐려요. 어느 약인가요?'}</b><small>읽은 글: <span class="rx-mono">${T(it.read)}</span></small></span></div>
+      <div class="h"><span class="q">${ok ? IC.ck : '?'}</span><span><b>${ok ? T(it.choice) + '(으)로 넣을게요' : it.read ? '약 이름이 흐려요. 어느 약인가요?' : '약 이름을 써 주세요'}</b>${it.read ? `<small>읽은 글: <span class="rx-mono">${T(it.read)}</span></small>` : ''}</span></div>
       <div role="group" aria-label="${ptName()} 님 약 목록에서 고르기" style="display:flex;flex-direction:column;gap:6px">
         ${top.v ? `<button class="rx-cand ${it.choice === top.v ? 'on' : ''}" data-act="rx-pick" data-id="${it.id}" data-v="${T(top.v)}" aria-pressed="${it.choice === top.v}"><span>${T(top.v)}<small>${[top.prod && top.prod !== top.v ? T(top.prod) : '', T(top.note)].filter(Boolean).join(' · ')}</small></span>${it.choice === top.v ? IC.ck : ''}</button>` : ''}
         <div class="rx-cands2">${rest.map(c => `<button class="rx-cand ${it.choice === c.v ? 'on' : ''}" data-act="rx-pick" data-id="${it.id}" data-v="${T(c.v)}" aria-pressed="${it.choice === c.v}">${T(c.v)}</button>`).join('')}
           <button class="rx-cand ${it.typing ? 'on' : ''}" data-act="rx-typeon" data-id="${it.id}" aria-expanded="${it.typing}">직접 쓰기</button></div>
         ${typed}
       </div>
-      <div class="ft"><small>${T(it.sub)}</small><button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button></div>
+      <div class="ft"><small>${T(it.sub)}</small>${it.box ? `<button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button>` : ''}</div>
       ${badOf(it).length ? `<div class="rx-num" style="padding:0">${numsHTML(it)}</div>` : ''}
     </div>`;
   }
   function rowNum(it) {
     return `<div class="rx-num ${it.on ? '' : 'off'}">
       <div class="hd"><button class="rx-ck ${it.on ? 'on' : ''}" data-act="rx-tog" data-id="${it.id}" aria-pressed="${it.on}" aria-label="${T(it.name)} 넣기">${IC.ck}</button>
-        <span class="rx-tx" style="flex:1;min-width:0"><b>${T(it.name)}</b><span class="s">${it.prod && it.prod !== it.name ? T(it.prod) + ' · ' : ''}${T(it.sub)}</span></span><i class="rx-tag ${it.existing ? '' : 'new'}">${it.existing ? '있던 약' : '새 약'}</i></div>
+        <span class="rx-tx" style="flex:1;min-width:0"><b>${T(it.name)}</b><span class="s">${[it.prod && it.prod !== it.name ? T(it.prod) : '', T(it.sub)].filter(Boolean).join(' · ')}</span></span><i class="rx-tag ${it.existing ? '' : 'new'}">${it.existing ? '있던 약' : '새 약'}</i></div>
       ${numsHTML(it)}
     </div>`;
+  }
+  /* ── 칩(읽은 낱말에서 약 고르기) — 12-01 시안 1번(목록 아래)+3번(골라 주세요 화면) ── */
+  function chipsHTML(R) {
+    return `<div class="ck-chips">${R.chips.map(c => {
+      const mine = R.items.some(it => it.fromChip === c.id), inl = !mine && chipInList(R, c);
+      return `<button class="ck ${c.dict ? 'dict' : ''} ${mine ? 'ck-on' : ''}" data-act="rx-chip-add" data-id="${c.id}" aria-pressed="${mine}" ${inl ? 'disabled' : ''}>${mine ? IC.ck : '<b aria-hidden="true">＋</b>'}${T(c.label)}${c.dict ? ' <i>사전</i>' : ''}</button>`;
+    }).join('')}</div><div style="margin-top:8px"><button class="rx-link" data-act="rx-chip-type">직접 쓰기</button></div>`;
+  }
+  const itemRow = (it) => { const h = it.kind === 'ok' ? rowOk(it) : it.kind === 'name' ? rowName(it) : rowNum(it); return it.flash ? `<div class="rx-flash">${h}</div>` : h; };
+  const onCount = () => L.rx.items.filter(i => i.on).length;
+  function vPickBody() {
+    const R = L.rx, x = md(R.issued), md_ = maxDays(), refill = isoAdd(R.issued, md_ || 28), n = R.items.length;
+    return `<div class="rx-grab"></div>
+      <div class="rx-top"><div><small>처방전에서 읽었어요${R.issuedFound ? ` · ${x.m}월 ${x.d}일` : ''}</small><h2 id="rxT">약을 골라 주세요</h2></div>
+        <button class="rx-circ" data-act="rx-close" aria-label="닫기" data-focus>${IC.x}</button></div>
+      <p class="rx-note" style="font-size:var(--rx-body);color:#151515;margin-top:6px">약 줄을 정확히 나누지 못했어요.<br>읽은 글에서 약 같은 낱말을 골라 주세요.</p>
+      <div class="ck-box"><div class="ck-h"><span>읽은 낱말<small>누르면 아래 목록에 들어가요</small></span></div>${chipsHTML(R)}</div>
+      ${n ? `<p class="rx-legend" id="rxLegend">${legendHTML()}</p>` : ''}
+      <div class="rx-lab">넣을 약 ${n}가지</div>
+      ${n ? `<div class="rx-grp">${R.items.map(itemRow).join('')}</div>` : '<div class="rx-grp" style="padding:14px;font-size:var(--rx-sub);color:rgba(21,21,21,.55)">위 낱말을 누르면 여기에 들어가요</div>'}
+      ${n ? `<div class="rx-lab">함께 넣을게요</div>
+      <div class="rx-grp"><button class="rx-row" data-act="rx-refill" aria-pressed="${R.refill}"><span class="rx-ck ${R.refill ? 'on' : ''}">${IC.ck}</span>
+        <span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">${mdTxt(refill)} · ${md_ || 28}일치가 끝나는 날</span></span><i class="rx-tag">일정</i></button></div>` : ''}
+      <button class="rx-ok" id="rxOk" data-act="rx-save" ${!onCount() || counts().pend ? 'disabled' : ''}>${okText()}</button>
+      <button class="rx-ok" style="background:rgba(21,21,21,.08);color:#151515;margin-top:8px" data-act="rx-retake">다시 찍기</button>
+      <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
   }
   const maxDays = () => Math.max(0, ...L.rx.items.filter(i => i.on).map(i => num(i.days)).filter(n => n >= 1 && n <= 180));
   function vRxBody() {
     const R = L.rx, c = counts(), x = md(R.issued), md_ = maxDays(), refill = isoAdd(R.issued, md_ || 28);
+    if (R.mode === 'pick') return vPickBody();
     if (!R.items.length) return `<div class="rx-grab"></div>
       <div class="rx-top"><div><small>처방전에서 읽었어요</small><h2 id="rxT">이대로 넣을까요?</h2></div>
         <button class="rx-circ" data-act="rx-close" aria-label="닫기" data-focus>${IC.x}</button></div>
@@ -380,7 +500,8 @@
         <button class="rx-circ" data-act="rx-close" aria-label="닫기" data-focus>${IC.x}</button></div>
       <p class="rx-legend" id="rxLegend">${legendHTML()}</p>
       <div class="rx-lab">약 ${R.items.length}가지</div>
-      <div class="rx-grp">${R.items.map(it => it.kind === 'ok' ? rowOk(it) : it.kind === 'name' ? rowName(it) : rowNum(it)).join('')}</div>
+      <div class="rx-grp">${R.items.map(itemRow).join('')}</div>
+      ${R.chips.length ? `<div class="ck-box"><div class="ck-h"><span>빠진 약이 있나요?<small>읽은 글에서 약 같은 낱말이에요. 누르면 위 목록에 들어가요</small></span></div>${chipsHTML(R)}</div>` : ''}
       <div class="rx-lab">함께 넣을게요</div>
       <div class="rx-grp"><button class="rx-row" data-act="rx-refill" aria-pressed="${R.refill}"><span class="rx-ck ${R.refill ? 'on' : ''}">${IC.ck}</span>
         <span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">${mdTxt(refill)} · ${md_ || 28}일치가 끝나는 날</span></span><i class="rx-tag">일정</i></button></div>
@@ -390,7 +511,7 @@
   }
   function refreshRxFoot() {
     const b = document.getElementById('rxOk'), lg = document.getElementById('rxLegend'); if (!b) return;
-    b.disabled = !!counts().pend; b.textContent = okText(); if (lg) lg.innerHTML = legendHTML();
+    b.disabled = !!counts().pend || !L.rx.items.some(i => i.on); b.textContent = okText(); if (lg) lg.innerHTML = legendHTML();
   }
 
   /* ── 화면: 소견서 확인 시트 ── */
@@ -558,23 +679,9 @@
       await frame2();
       await Promise.all([loadScript('/js/rx-warp.js'), loadScript('/js/rx-parse.js')]); if (!alive()) return;
       const im = await loadImg(L.photo); if (!alive()) return;
-      /* 합성 시험(docs/rx-stage3)으로 고른 설정: 처방전 = 회색조 + 한 덩어리 표(PSM 6), 소견서 = 빛 고르게(적응 이진화) + 여러 줄 글(PSM 4) */
-      const isRx = L.type === 'rx';
-      const w = RxWarp.warp(im, L.pts, isRx ? { maxSide: 1800 } : { maxSide: 1800, binarize: true, k: 0.08, win: 51 }); L.warp = w.canvas;
-      setReadStep(1); await frame2();
-      await eng; if (!alive()) return;
-      await ENG.worker.setParameters({ tessedit_pageseg_mode: isRx ? '6' : '4', preserve_interword_spaces: '1' });
-      const res = await ENG.worker.recognize(L.warp, {}, { text: true, blocks: true }); if (!alive()) return;
-      setReadStep(2); await frame2();
-      const lines = []; (res.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => lines.push({ text: l.text, conf: l.confidence, box: l.bbox }))));
-      /* 시험 표시용 숫자(글은 담지 않음): 종이가 사진에서 몇 픽셀 폭이었나·줄 수·평균 확신 */
-      { const P = L.pts, d = (a, b) => Math.hypot((a[0] - b[0]) * im.naturalWidth, (a[1] - b[1]) * im.naturalHeight);
-        L.dbg = Object.assign(L.dbg || {}, { photo: im.naturalWidth + '×' + im.naturalHeight, paper: Math.round((d(P[0], P[1]) + d(P[3], P[2])) / 2), lines: lines.length, conf: Math.round(res.data.confidence || 0) }); }
-      if (L.type === 'rx') {
-        const parsed = RxParse.parseRx(lines);
-        parsed.rows.forEach(r => { const l = lines.find(x => x.text.includes(r.read.split(' ')[0])); if (l) r.box = l.box; });
-        L.rx = buildRx(parsed);
-      } else L.op = buildOp(lines.map(l => l.text).join('\n'));
+      const out = await processImg(im, L.pts, L.type, {}, setReadStep, alive, eng); if (!out) return;
+      if (L.warp) { L.warp.width = L.warp.height = 0; } L.warp = out.warp; L.dbg = Object.assign(L.dbg || {}, out.dbg);
+      if (out.rx) L.rx = out.rx; else L.op = out.op;
       setReadStep(3); await frame2();
       L.readMs = Date.now() - t0;
       setReadStep(4); await new Promise(r => setTimeout(r, 250)); if (!alive()) return;
@@ -586,6 +693,41 @@
         <div class="rx-two" style="padding:0 20px 0 0"><button class="l" data-act="rx-close">닫기</button><button class="r" data-act="rx-read">다시 해 보기</button></div>`;
     }
   }
+
+  /* 사진 한 장 처리. opt 로 각 단계를 끌 수 있어요(합성 시험에서 고치기 전·후 비교용 — 앱은 모두 켬)
+     opt: { noDeskew, noLines, noWords, noCells } */
+  async function processImg(im, pts, type, opt, step, alive, eng) {
+    opt = opt || {}; step = step || (() => { }); alive = alive || (() => true);
+    const isRx = type === 'rx', iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    /* 합성 시험(docs/rx-stage3)으로 고른 설정: 처방전 = 회색조 + 한 덩어리 표(PSM 6), 소견서 = 빛 고르게(적응 이진화) + 여러 줄 글(PSM 4) */
+    const w = RxWarp.warp(im, pts, isRx ? { maxSide: 2000 } : { maxSide: 1800, binarize: true, k: 0.08, win: 51 });
+    /* A. 남은 기울기 자동 보정 → '원본에서 보기'는 이 그림에서 잘라요 */
+    const ds = opt.noDeskew ? { canvas: w.canvas, angle: 0 } : RxWarp.deskew(w.canvas); if (ds.canvas !== w.canvas) w.canvas.width = w.canvas.height = 0;
+    const warp = ds.canvas;
+    /* C. 표 선 지우기(읽기용 사본에서만) — 처방전만. 지운 세로선 위치는 칸 찾기(B·D)에 */
+    let ocr = warp, rl = { vLines: [], hLines: [] };
+    if (isRx && !opt.noLines) { ocr = document.createElement('canvas'); ocr.width = warp.width; ocr.height = warp.height; ocr.getContext('2d').drawImage(warp, 0, 0); rl = RxWarp.removeLines(ocr); }
+    step(1); await frame2();
+    await (eng || engine()); if (!alive()) return null;
+    await ENG.worker.setParameters({ tessedit_pageseg_mode: isRx ? '6' : '4', preserve_interword_spaces: '1', tessedit_char_whitelist: '' });
+    const res = await ENG.worker.recognize(ocr, {}, { text: true, blocks: true }); if (!alive()) return null;
+    step(2); await frame2();
+    const lines = [], words = []; (res.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { lines.push({ text: l.text, conf: l.confidence, box: l.bbox }); (l.words || []).forEach(x => words.push({ text: x.text, conf: x.confidence, box: x.bbox })); })));
+    /* 시험 표시용 숫자(글은 담지 않음): 종이가 사진에서 몇 픽셀 폭이었나·줄 수·평균 확신·남은 기울기·지운 세로선 */
+    const d = (a, b) => Math.hypot((a[0] - b[0]) * iw, (a[1] - b[1]) * ih);
+    const dbg = { photo: iw + '×' + ih, paper: Math.round((d(pts[0], pts[1]) + d(pts[3], pts[2])) / 2), lines: lines.length, conf: Math.round(res.data.confidence || 0), angle: Math.round(ds.angle * 10) / 10, vlines: rl.vLines.length };
+    const out = { warp, dbg };
+    if (isRx) {
+      const parsed = opt.noWords ? Object.assign(RxParse.parseRx(lines), { chips: [] }) : await readRx(ocr, lines, opt.noCells ? words : words, rl, alive, opt); if (!alive()) return null;
+      parsed.rows.forEach(r => { if (!r.box) { const l = lines.find(x => x.text.includes(r.read.split(' ')[0])); if (l) r.box = l.box; } });
+      out.rx = buildRx(parsed);
+    } else out.op = buildOp(lines.map(l => l.text).join('\n'));
+    if (ocr !== warp) ocr.width = ocr.height = 0;
+    return out;
+  }
+  /* 합성 시험 페이지용(docs/rx-stage3). 사진·글을 밖으로 보내지 않아요 */
+  window.rxSetModel = async (m) => { if (m === MODEL) return; MODEL = m; if (ENG.worker) { try { await ENG.worker.terminate(); } catch (e) { } } ENG.p = null; ENG.worker = null; ENG.ready = false; };
+  window.RxRead = async (im, pts, type, opt) => { await Promise.all([loadScript('/js/rx-warp.js'), loadScript('/js/rx-parse.js')]); await engine(); const t0 = performance.now(); const o = await processImg(im, pts, type, opt); o.ms = Math.round(performance.now() - t0); return o; };
 
   /* ── 닫기: 사진·편 사진·읽은 결과 모두 비움 ── */
   function closeAll() {
@@ -701,6 +843,24 @@
       case 'rx-zoom': if (!ov.querySelector('.rx-zoom')) { ov.insertAdjacentHTML('beforeend', vZoom(it)); fillStrip(it); focusFirst(); } break;
       case 'rx-zoomclose': { const z = ov.querySelector('.rx-zoom'); if (z) z.remove(); break; }
       case 'rx-save': saveRx(); break;
+      case 'rx-chip-add': {
+        const R = L.rx, c = R && R.chips.find(x => x.id === id); if (!c) break;
+        const mine = R.items.find(x => x.fromChip === c.id);
+        if (mine) R.items = R.items.filter(x => x !== mine);
+        else if (!chipInList(R, c)) {
+          /* 사전에 있는 칩은 사람이 그 이름(칩에 보인 이름)을 고른 것 → 사전 이름으로 넣어요 */
+          const it2 = rowToItem({ read: c.dict ? c.label : c.read, dose: c.dose, freq: c.freq, days: c.days, usage: '', conf: c.dict ? 95 : c.conf, box: c.box }, 'x' + (++R.n));
+          it2.fromChip = c.id; it2.flash = true; if (!R.items.length) R.refill = true; R.items.push(it2);
+          setTimeout(() => { it2.flash = false; }, 1500);
+        }
+        redrawSheet(); break;
+      }
+      case 'rx-chip-type': {
+        const R = L.rx; if (!R) break;
+        const it2 = { id: 'x' + (++R.n), kind: 'name', on: true, read: '', cands: [], choice: null, typing: true, typed: '', dose: '', freq: '', days: '', usage: '', sub: '', flash: true };
+        if (!R.items.length) R.refill = true; R.items.push(it2); setTimeout(() => { it2.flash = false; }, 1500);
+        redrawSheet(); setTimeout(() => { const i = document.getElementById('rxTypeIn'); if (i) i.focus(); }, 30); break;
+      }
       case 'rx-chip': {
         const O = L.op, ch = O.chips.find(x => x.id === id); if (!ch) break; ch.on = !ch.on;
         O.diag = O.chips.filter(x => x.field === 'diag' && x.on).map(x => `${x.name} (${x.label})`).join(', ');

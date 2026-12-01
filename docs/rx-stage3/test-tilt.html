@@ -1,0 +1,63 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>처방전 기울기·정확도 비교</title>
+<style>body{font-family:sans-serif;margin:16px;background:#f4f3ef}pre{white-space:pre-wrap;background:#fff;padding:10px;font-size:12px}img{max-width:200px;border:1px solid #ccc;margin:4px}</style></head><body>
+<h3>A·B·C·D·F 전후 비교 — 지어낸 처방전(실제 아님)을 1.5°·3° 기울이고 모서리를 어긋나게</h3><div id="imgs"></div><pre id="out">준비 중…</pre>
+<div id="app" style="display:none"></div>
+<script src="/js/rx-parse.js"></script><script src="/js/rx-warp.js"></script><script src="/js/rx.js"></script>
+<script>
+/* 정답: 시안 모양 표(약 이름 아래 코드 줄·숫자 칸) 3줄 + 줄 글 모양 4줄 */
+const T1 = [['아리셉트정 5mg', '643900710', '1', '1', '28'], ['노바스크정 5mg', '645301220', '1', '1', '28'], ['에빅사정 10mg', '642104380', '1', '2', '28']];
+const T2 = [['노바스크정5밀리그램(암로디핀베실산염)', '1', '1', '28'], ['아리셉트정5밀리그램(도네페질염산염)', '1', '1', '28'], ['에빅사정10밀리그램(메만틴염산염)', '1', '2', '28'], ['리피토정10밀리그램(아토르바스타틴)', '1', '1', '28']];
+function docGrid(g, W, H) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.strokeStyle = '#333'; g.lineWidth = 2; g.textBaseline = 'middle';
+  g.font = 'bold 50px "Malgun Gothic"'; g.textAlign = 'center'; g.fillText('처  방  전', W / 2, 90); g.textAlign = 'left'; g.font = '22px "Malgun Gothic"';
+  const T = 160, rh = 48; [['교부 연월일', '2026년 11월 28일', '의료기관 명칭', '시험내과의원'], ['환자 성명', '■■■', '전화번호', '000-000-0000'], ['질병분류기호', 'G30.9   I10', '면허번호', '제 00000 호']].forEach((r, i) => { const y = T + i * rh; g.strokeRect(60, y, W - 120, rh); [0, 230, 560, 790].forEach((x, j) => g.fillText(r[j], 70 + x, y + rh / 2)); });
+  const y0 = T + 3 * rh + 40, hh = 60, rr = 110, cx = [60, 760, 900, 1040, W - 60];
+  g.strokeRect(60, y0, W - 120, hh + rr * 4); g.font = 'bold 20px "Malgun Gothic"';
+  g.fillText('처방 의약품의 명칭 (코드)', 250, y0 + hh / 2); g.fillText('1회', 790, y0 + hh / 2 - 10); g.fillText('투약량', 778, y0 + hh / 2 + 14); g.fillText('1일', 930, y0 + hh / 2 - 10); g.fillText('투여횟수', 912, y0 + hh / 2 + 14); g.fillText('총', 1085, y0 + hh / 2 - 10); g.fillText('투약일수', 1052, y0 + hh / 2 + 14);
+  cx.slice(1, 4).forEach(x => { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + hh + rr * 4); g.stroke(); }); g.beginPath(); g.moveTo(60, y0 + hh); g.lineTo(W - 60, y0 + hh); g.stroke();
+  T1.forEach((r, i) => { const y = y0 + hh + i * rr; g.font = 'bold 26px "Malgun Gothic"'; g.fillText(r[0], 80, y + 38); g.font = '16px "Malgun Gothic"'; g.fillStyle = '#555'; g.fillText(r[1], 80, y + 72); g.fillStyle = '#111'; g.font = '26px "Malgun Gothic"'; g.textAlign = 'center'; g.fillText(r[2], 830, y + 38); g.fillText(r[3], 970, y + 38); g.fillText(r[4], 1110, y + 38); g.textAlign = 'left'; });
+}
+function docLine(g, W, H) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.textBaseline = 'top';
+  g.font = 'bold 54px "Malgun Gothic"'; g.textAlign = 'center'; g.fillText('처   방   전', W / 2, 40); g.textAlign = 'left'; g.font = '26px "Malgun Gothic"';
+  g.fillText('교부년월일 및 번호  2026년 11월 28일 제 00123 호', 60, 140); g.fillText('환자 성명  김시험      주민등록번호  480101-1******', 60, 190);
+  g.strokeStyle = '#222'; g.lineWidth = 2; g.strokeRect(50, 300, W - 100, 90 + T2.length * 70);
+  g.font = 'bold 24px "Malgun Gothic"'; g.fillText('처방 의약품의 명칭', 70, 320); g.fillText('1회 투약량', W - 520, 320); g.fillText('1일 투여횟수', W - 380, 320); g.fillText('총 투약일수', W - 220, 320);
+  g.beginPath(); g.moveTo(50, 370); g.lineTo(W - 50, 370); g.stroke(); g.font = '27px "Malgun Gothic"';
+  T2.forEach((r, i) => { const y = 395 + i * 70; g.fillText('6439007' + (10 + i) + '  ' + r[0], 70, y); g.fillText(r[1], W - 470, y); g.fillText(r[2], W - 320, y); g.fillText(r[3], W - 170, y); });
+}
+/* 사진: 종이를 paperW 폭으로, 종이 안 내용은 deg 만큼 더 기울게(모서리를 맞춰도 남는 기울기), 모서리는 off 만큼 어긋나게 */
+function shot(draw, paperW, deg, off) {
+  const W = 1240, H = 1754, doc = document.createElement('canvas'); doc.width = W; doc.height = H; draw(doc.getContext('2d'), W, H);
+  const rot = document.createElement('canvas'); rot.width = W; rot.height = H; const rg = rot.getContext('2d'); rg.fillStyle = '#fff'; rg.fillRect(0, 0, W, H); rg.translate(W / 2, H / 2); rg.rotate(deg * Math.PI / 180); rg.drawImage(doc, -W / 2, -H / 2);
+  const s = paperW / W, pw = Math.round(W * s), ph = Math.round(H * s), m = Math.round(pw * 0.1), c = document.createElement('canvas'); c.width = pw + 2 * m; c.height = ph + 2 * m;
+  const g = c.getContext('2d'); g.fillStyle = '#3a342e'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(rot, m, m, pw, ph);
+  const o = off * pw, X = (v) => v / c.width, Y = (v) => v / c.height;
+  return { c, pts: [[X(m + o), Y(m - o * .5)], [X(m + pw - o * .3), Y(m + o)], [X(m + pw + o * .4), Y(m + ph - o)], [X(m - o * .2), Y(m + ph + o * .6)]] };
+}
+function score(items, truth, nameIdx) {
+  let found = 0, nums = 0, names = 0;
+  for (const t of truth) {
+    const want = t[0].replace(/\(.*\)/, ''), it = items.map(i => [i, RxParse.dJ(i.read || i.name || '', want)]).filter(a => a[1] < 0.45).sort((a, b) => a[1] - b[1]).map(a => a[0])[0]; if (!it) continue; found++;
+    const n = t.slice(-3); if (String(RxParse.norm ? it.dose : it.dose) === n[0] && String(it.freq) === n[1] && String(it.days) === n[2]) nums++;
+    if (it.kind !== 'name') names++;
+  }
+  return `${found}/${truth.length} 숫자${nums} 이름확정${names}`;
+}
+(async () => {
+  const out = document.getElementById('out'), log = s => out.textContent += '\n' + s; out.textContent = '';
+  const CFG = [['고치기 전(빠른 모델)', 'fast', { noDeskew: 1, noLines: 1, noWords: 1, noCells: 1 }], ['A+B+C+D(빠른 모델)', 'fast', {}], ['A+B+C+D+F(정확한 모델)', 'best', {}]];
+  const CASES = []; for (const [nm, dr, tr] of [['시안표', docGrid, T1], ['줄글표', docLine, T2]]) for (const pw of [1000, 650]) for (const deg of [0, 1.5, 3]) CASES.push({ id: `${nm} ${pw}px ${deg}°`, dr, tr, pw, deg, off: deg ? 0.012 : 0 });
+  window.RES = [];
+  for (const [cn, model, opt] of CFG) {
+    await rxSetModel(model); let tot = 0;
+    for (const C of CASES) {
+      const s = shot(C.dr, C.pw, C.deg, C.off); const o = await RxRead(s.c, s.pts, 'rx', opt); tot += o.ms;
+      const r = { cfg: cn, case: C.id, res: score(o.rx.items, C.tr), chips: o.rx.chips.length, mode: o.rx.mode, ms: o.ms, angle: o.dbg.angle }; RES.push(r); log(JSON.stringify(r));
+      o.warp.width = o.warp.height = 0;
+    }
+    log(`— ${cn} 평균 ${Math.round(tot / CASES.length)}ms`);
+  }
+  document.title = 'DONE';
+})().catch(e => { document.getElementById('out').textContent += '\n오류 ' + (e && e.stack || e); document.title = 'ERR'; });
+</script></body></html>

@@ -105,5 +105,53 @@
     const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h);
     c.getContext('2d').drawImage(canvas, x, y, w, h, 0, 0, w, h); return c;
   }
-  root.RxWarp = { warp, homography, cropStrip };
+  /* ── A. 남은 기울기 자동 보정: 줄마다 어두운 점이 몰리는 각도(가로 투영이 가장 뾰족한 각도)를 찾아 돌려요 ── */
+  function grayOf(canvas) {
+    const g = canvas.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, canvas.width, canvas.height).data, out = new Uint8ClampedArray(canvas.width * canvas.height);
+    for (let i = 0, o = 0; i < out.length; i++, o += 4) out[i] = d[o]; return out;
+  }
+  function skewAngle(canvas, maxDeg) {
+    maxDeg = maxDeg || 4; const W = canvas.width, H = canvas.height, s = Math.min(1, 700 / W);
+    const sw = Math.round(W * s), sh = Math.round(H * s), c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    c.getContext('2d').drawImage(canvas, 0, 0, sw, sh); const g = grayOf(c); c.width = c.height = 0;
+    let sum = 0; for (let i = 0; i < g.length; i++) sum += g[i]; const thr = (sum / g.length) * 0.7;
+    const xs = [], ys = []; for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (g[y * sw + x] < thr) { xs.push(x); ys.push(y); }
+    if (xs.length < 200) return 0;
+    let best = 0, bestScore = -1;
+    for (let a = -maxDeg; a <= maxDeg + 1e-9; a += 0.2) {
+      const r = a * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), bins = new Float64Array(sh * 2 + 10);
+      for (let i = 0; i < xs.length; i++) { const yy = Math.round(ys[i] * cs - xs[i] * sn) + sh; if (yy >= 0 && yy < bins.length) bins[yy]++; }
+      let sc = 0; for (let i = 1; i < bins.length; i++) { const dd = bins[i] - bins[i - 1]; sc += dd * dd; }
+      if (sc > bestScore) { bestScore = sc; best = a; }
+    }
+    return best;
+  }
+  function rotate(canvas, deg) {
+    if (!deg || Math.abs(deg) < 0.15) return canvas;
+    const W = canvas.width, H = canvas.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.rotate(-deg * Math.PI / 180); g.drawImage(canvas, -W / 2, -H / 2);
+    return c;
+  }
+  function deskew(canvas) { const a = skewAngle(canvas); return { canvas: rotate(canvas, a), angle: a }; }
+
+  /* ── C. 표 선 지우기: 아주 긴 가로·세로 검은 줄을 흰색으로. 지운 선 위치는 칸 찾기(D)에 써요 ── */
+  function removeLines(canvas, opt) {
+    opt = opt || {}; const W = canvas.width, H = canvas.height, g = canvas.getContext('2d', { willReadFrequently: true }), id = g.getImageData(0, 0, W, H), d = id.data;
+    const gray = new Uint8ClampedArray(W * H); let sum = 0; for (let i = 0, o = 0; i < gray.length; i++, o += 4) { gray[i] = d[o]; sum += d[o]; }
+    const thr = Math.min(170, (sum / gray.length) * 0.75), dark = (i) => gray[i] < thr;
+    const minH = Math.round(W * (opt.h || 0.12)), minV = Math.round(H * (opt.v || 0.045));
+    const kill = new Uint8Array(W * H), hy = [], vx = [];
+    for (let y = 0; y < H; y++) { let run = 0; for (let x = 0; x <= W; x++) { if (x < W && dark(y * W + x)) run++; else { if (run >= minH) { for (let k = x - run; k < x; k++) kill[y * W + k] = 1; hy.push(y); } run = 0; } } }
+    for (let x = 0; x < W; x++) { let run = 0; for (let y = 0; y <= H; y++) { if (y < H && dark(y * W + x)) run++; else { if (run >= minV) { for (let k = y - run; k < y; k++) kill[k * W + x] = 1; vx.push({ x, y0: y - run, y1: y }); } run = 0; } } }
+    /* 선 둘레 1픽셀까지 */
+    for (let i = 0, o = 0; i < kill.length; i++, o += 4) {
+      if (kill[i] || kill[i - 1] || kill[i + 1] || kill[i - W] || kill[i + W]) { d[o] = d[o + 1] = d[o + 2] = 255; }
+    }
+    g.putImageData(id, 0, 0);
+    /* 가까운 선끼리 묶어 위치 하나로 */
+    const group = (arr) => { const a = arr.slice().sort((p, q) => p - q), out = []; for (const v of a) { if (out.length && v - out[out.length - 1].last <= 6) { const o = out[out.length - 1]; o.sum += v; o.n++; o.last = v; } else out.push({ sum: v, n: 1, last: v }); } return out.map(o => Math.round(o.sum / o.n)); };
+    const vxs = group(vx.map(v => v.x)), spans = vxs.map(x => { const ss = vx.filter(v => Math.abs(v.x - x) <= 6); return { x, y0: Math.min(...ss.map(v => v.y0)), y1: Math.max(...ss.map(v => v.y1)) }; });
+    return { canvas, hLines: group(hy), vLines: spans };
+  }
+  root.RxWarp = { warp, homography, cropStrip, deskew, skewAngle, rotate, removeLines };
 })(typeof window !== 'undefined' ? window : globalThis);
