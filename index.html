@@ -4583,6 +4583,7 @@ function backGuard(){try{if(!(history.state&&history.state.gyBack))history.pushS
 function backFire(a,v){const b=document.createElement('button');b.dataset.act=a;if(v!=null)b.dataset.v=v;b.hidden=true;document.body.appendChild(b);b.click();b.remove();}
 function backStep(){ /* 닫을 것이 있으면 닫고 true, 없으면(맨 처음 화면) false */
   if(S.install||S.inapp||S.screen==='cardview'||S.screen==='splash'||S.screen==='gathered')return false;
+  if(S.rx&&window.rxBack&&rxBack())return true;   /* 처방전·소견서 찍기(js/rx.js) */
   if(S.ptProf){window.ptProfClose&&ptProfClose();render();return true;}
   if(S.scan){window.scClose&&scClose();render();return true;}
   if(S.photoView){backFire('ph-close');return true;}
@@ -5400,7 +5401,7 @@ const _c2=window.vCard;window.vCard=function(){const h=_c2.apply(this,arguments)
   const tp=document.createElement('template');tp.innerHTML=h;const c=tp.content,top=c.querySelector('.z-top'),z=c.querySelector('.z-h');if(!top||!z)return h;
   const sub=top.querySelector('.z-date');top.classList.add('zc-top');
   if(sub)sub.outerHTML=`<div class="zc-tt"><h1 class="zc-h">돌봄 카드</h1><span class="z-date">${sub.innerHTML}</span></div>`;
-  z.outerHTML=`<div class="zc-row"><button class="zc-pf" data-act="pt-prof" aria-label="${esc(S.pt)} 님 프로필 보기"><span class="zc-k">${pfAv('sm')}눌러서 프로필 보기</span><b><span>${esc(S.pt)} 님</span><i aria-hidden="true">›</i></b></button><button class="zc-sc" data-act="scan-open" aria-label="처방전·소견서 찍기"><span class="zc-si">${CAM}</span><b>처방전<br>소견서</b></button></div>`;
+  z.outerHTML=`<div class="zc-row"><button class="zc-pf" data-act="pt-prof" aria-label="${esc(S.pt)} 님 프로필 보기"><span class="zc-k">${pfAv('sm')}눌러서 프로필 보기</span><b><span>${esc(S.pt)} 님</span><i aria-hidden="true">›</i></b></button><button class="zc-sc" data-act="rx-open" aria-label="처방전·소견서 찍기"><span class="zc-si">${CAM}</span><b>처방전<br>소견서</b></button></div>`;
   c.querySelectorAll('.z-panel .sc-btn').forEach(b=>b.remove());
   return tp.innerHTML;};
 /* 고치는 중 입력은 그때그때 담아 둬요(실시간으로 화면이 다시 그려져도 안 지워지게) */
@@ -5466,5 +5467,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 #app .z-diary .k em.db-g{color:#2F7D5B!important;font-weight:700!important}
 #app .z-diary .k em.db-m{color:rgba(21,21,21,.55)!important}
 </style>
+<!-- 2026-12-01 처방전·소견서 찍기 B안 2단계(화면만) — rx-design.md. 앱 화면 함수들이 다 정해진 뒤에 감싸야 해서 맨 끝에 -->
+<script src="/js/rx.js"></script>
 </body>
 </html>
