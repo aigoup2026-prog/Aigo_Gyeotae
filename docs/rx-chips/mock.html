@@ -1,0 +1,51 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>읽은 낱말 칩 시안</title>
+<link rel="stylesheet" href="../../fonts/poster.css">
+<style>
+:root{--fd:"Black Han Sans","Noto Sans KR",sans-serif;--fb:"IBM Plex Sans KR","Noto Sans KR",sans-serif}
+html,body{margin:0;width:393px;height:852px;overflow:hidden;background:#0B0B0B;font-family:var(--fb)}
+#app{position:absolute;inset:0}
+*{animation:none!important}
+/* 시안 전용: 칩 구역 */
+.ck-box{margin-top:10px;background:#fff;border-radius:20px;padding:12px 14px}
+.ck-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:var(--rx-body);font-weight:700}
+.ck-h small{display:block;font-size:var(--rx-sub);font-weight:500;color:rgba(21,21,21,.6);margin-top:2px}
+.ck-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ck{display:inline-flex;align-items:center;gap:6px;min-height:var(--rx-btnH);padding:0 14px;border-radius:999px;border:1.5px dashed rgba(21,21,21,.3);background:#fff;font:700 var(--rx-btn) var(--fb);color:#151515}
+.ck b{font-weight:800;color:#2F5FC4;font-size:18px;line-height:1}
+.ck.dict{border-style:solid;border-color:rgba(21,21,21,.16)}
+.ck.dict i{font-style:normal;font-size:11.5px;font-weight:700;color:#2F7D5B;background:#E6F2EA;border-radius:999px;padding:2px 7px}
+.ck.used{background:#151515;color:#fff;border-color:#151515}.ck.used b{color:#F2B43C}
+.ck-more{border:0;background:none;font:700 var(--rx-sub) var(--fb);text-decoration:underline;text-underline-offset:3px;padding:0;color:#151515}
+.ck-ban{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#EAF0FB;color:#151515;font-size:var(--rx-sub);font-weight:600;line-height:1.45}
+.ck-ban button{margin-left:auto;flex:none;border:0;height:36px;padding:0 12px;border-radius:10px;background:#2F5FC4;color:#fff;font:700 13px var(--fb)}
+.rx-flash{background:#FFF1C9;border-radius:12px}
+</style></head><body><div id="app"></div>
+<script src="../../js/rx.js"></script>
+<script>
+/* rx.js 의 모양(CSS)만 빌려 확인 시트를 손으로 그린 시안. 낱말·약은 지어낸 시험용 */
+const v = new URLSearchParams(location.search).get('v') || '1', big = location.search.includes('big');
+const L = document.createElement('div'); L.id = 'rxLayer'; if (big) L.className = 'big'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
+const ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const x = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const row = (n, s, tag, cls) => `<div class="rx-row ${cls || ''}"><span class="rx-ck on">${ck}</span><span class="rx-tx" style="flex:1;min-width:0"><b>${n}</b><span class="s">${s}</span></span><i class="rx-tag ${tag === '새 약' ? 'new' : ''}">${tag}</i></div>`;
+const nums = (a, b, c, bad) => `<div class="rx-num" style="padding:0 0 12px"><div class="rx-nums"><label>1회<input value="${a}"></label><label class="${bad ? 'bad' : ''}">하루 (번)<input value="${b}"></label><label>일수<input value="${c}"></label></div>${bad ? '<p class="rx-warn">숫자를 못 읽었어요. 원본을 보고 적어 주세요.</p>' : ''}</div>`;
+const head = (legend) => `<div class="rx-grab"></div><div class="rx-top"><div><small>처방전에서 읽었어요 · 11월 28일</small><h2>이대로 넣을까요?</h2></div><button class="rx-circ">${x}</button></div><p class="rx-legend">${legend}</p>`;
+const chips = (used) => `<div class="ck-chips">
+  <button class="ck dict ${used ? 'used' : ''}">${used ? ck.replace('<svg', '<svg width="16" height="16"') : '<b>＋</b>'}리피토정 10mg <i>사전</i></button>
+  <button class="ck dict"><b>＋</b>아리셉트정 5mg <i>사전</i></button>
+  <button class="ck"><b>＋</b>노바스크청</button><button class="ck"><b>＋</b>에빅사정</button><button class="ck"><b>＋</b>오메프라졸캡슐</button></div>`;
+const foot = (n) => `<div class="rx-lab">함께 넣을게요</div><div class="rx-grp">${row('처방약 타 오기', '12월 26일(토) · 28일치가 끝나는 날', '일정')}</div>
+  <button class="rx-ok" ${n ? 'disabled' : ''}>${n ? n + '가지를 확인하면 넣을 수 있어요' : '확인했어요, 4가지 넣기'}</button><p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
+let body = '';
+if (v === '1') body = head('<span><i style="background:#C24A2C"></i>숫자 확인 1</span>') + `<div class="rx-lab">약 3가지</div><div class="rx-grp">${row('혈압약 암로디핀', '노바스크정 5mg · 하루 1번 · 28일', '있던 약')}${row('에빅사정 10mg', '하루 2번 · 식후 · 28일', '새 약')}${row('리피토정 10mg', '하루 ?번 · 28일', '새 약', 'rx-flash')}${nums('1', '', '28', 1)}</div>
+  <div class="ck-box"><div class="ck-h"><span>빠진 약이 있나요?<small>읽은 글에서 약 같은 낱말이에요. 누르면 위 목록에 들어가요</small></span></div>${chips(true)}<div style="margin-top:8px"><button class="ck-more">직접 쓰기</button></div></div>` + foot(1);
+if (v === '2') body = head('<span><i style="background:#F2B43C"></i>골라 주세요 0</span>') + `<div class="ck-ban"><span><b>약 2가지</b>를 찾았어요. 빠진 약이 있으면<br>읽은 낱말에서 골라 넣어 주세요</span><button>낱말 보기</button></div>
+  <div class="rx-lab">약 2가지</div><div class="rx-grp">${row('혈압약 암로디핀', '노바스크정 5mg · 하루 1번 · 28일', '있던 약')}${row('에빅사정 10mg', '하루 2번 · 식후 · 28일', '새 약')}</div>
+  <div class="ck-box" style="box-shadow:inset 0 0 0 2px #2F5FC4"><div class="ck-h"><span>읽은 낱말<small>약 이름만 골라 보여 줘요(이름·주민번호 같은 칸은 빼요)</small></span><button class="ck-more">접기</button></div>${chips(false)}</div>` + foot(0);
+if (v === '3') body = `<div class="rx-grab"></div><div class="rx-top"><div><small>처방전에서 읽었어요</small><h2>약을 골라 주세요</h2></div><button class="rx-circ">${x}</button></div>
+  <p class="rx-note" style="font-size:var(--rx-body);color:#151515;margin-top:6px">약 줄을 정확히 나누지 못했어요.<br>읽은 글에서 약 같은 낱말을 골라 주세요.</p>
+  <div class="ck-box"><div class="ck-h"><span>읽은 낱말<small>누르면 아래 목록에 들어가요</small></span></div>${chips(true)}<div style="margin-top:8px"><button class="ck-more">직접 쓰기</button></div></div>
+  <div class="rx-lab">넣을 약 1가지</div><div class="rx-grp">${row('리피토정 10mg', '하루 1번 · 28일 · 숫자는 원본과 맞춰 주세요', '새 약', 'rx-flash')}${nums('1', '1', '28', 0)}</div>
+  <button class="rx-ok" style="background:rgba(21,21,21,.08);color:#151515">다시 찍기</button>` + foot(0);
+L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
+</script></body></html>
