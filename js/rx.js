@@ -242,6 +242,7 @@
     const b = badOf(it);
     if (!b.length) return `하루 ${num(it.freq)}번으로 넣을게요.`;
     const k = b[0], v = String(it[k]);
+    if (!v.trim()) return '숫자를 못 읽었어요. 원본을 보고 적어 주세요.';
     return k === 'freq' ? `하루 ${v}번은 흔하지 않아요. 원본과 맞춰 보세요.` : k === 'dose' ? `1회 ${v}은 흔하지 않아요. 원본과 맞춰 보세요.` : `${v}일은 흔하지 않아요. 원본과 맞춰 보세요.`;
   }
   function counts() {
@@ -459,7 +460,8 @@
     if (w) { w.classList.remove('read'); w.classList.add('rx-sheeted'); }
     ov.insertAdjacentHTML('beforeend', `<div class="rx-dim" data-act="rx-close"></div><div class="rx-sheet tall" role="dialog" aria-modal="true" aria-labelledby="rxT" id="rxSheet">${sheetBody()}</div>`);
     /* 폰 시험용: 주소에 ?rxtime 이 있으면 읽는 데 걸린 시간만 맨 위에 작게(숫자만, 글은 안 보여 줌) */
-    if (/[?&]rxtime/.test(location.search) && L.readMs) { const sh = document.getElementById('rxSheet'); if (sh) sh.insertAdjacentHTML('afterbegin', `<p id="rxTime" style="margin:0 0 6px;font:700 13px var(--fb);color:#2F5FC4">시험 표시 · 읽는 데 ${(L.readMs / 1000).toFixed(1)}초</p>`); }
+    if (/[?&]rxtime/.test(location.search) && L.readMs) { const sh = document.getElementById('rxSheet'); if (sh) { const g = L.dbg || {}, rows = L.rx ? L.rx.items.length : (L.op ? L.op.chips.length : 0);
+        sh.insertAdjacentHTML('afterbegin', `<p id="rxTime" style="margin:0 0 6px;font:700 13px var(--fb);color:#2F5FC4;line-height:1.5">시험 표시 · 읽는 데 ${(L.readMs / 1000).toFixed(1)}초<br>카메라 ${T(g.video || '앨범')} · 사진 ${T(g.photo || '')} · 종이 폭 ${g.paper || '?'}px · 줄 ${g.lines || 0} · 찾은 것 ${rows} · 확신 ${g.conf || 0}%</p>`); } }
     focusFirst();
   }
   function redrawSheet() {
@@ -479,7 +481,8 @@
   function camStart() {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      /* 12-01 폰 시험: 종이 폭이 사진에서 700픽셀보다 작으면 글자를 거의 못 읽어요 → 카메라가 줄 수 있는 가장 큰 영상(최대 4K)을 청해요 */
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false })
         .then(m => { if (L.step !== 'cam') { m.getTracks().forEach(t => t.stop()); return; } L.stream = m; attachCam(); }).catch(() => { });
     } catch (e) { }
   }
@@ -496,6 +499,7 @@
     if (!v || !v.videoWidth) { const f = document.getElementById('rxFile'); if (f) f.click(); return; }   /* 카메라가 없으면 사진 고르기 */
     /* B안(12-01 폰 시험): 찍는 화면은 영상 가운데를 잘라 꽉 채워 보여 줘요(object-fit: cover).
        그래서 화면 속 노란 틀이 원래 영상의 어디인지 계산해 → 틀 둘레(10%)만 남기고 잘라 → 노란 점을 틀 자리에서 시작해요. */
+    L.dbg = { video: v.videoWidth + '×' + v.videoHeight };
     const vw = v.videoWidth, vh = v.videoHeight, vr = v.getBoundingClientRect(), fr = (ov.querySelector('.sc-frame') || v).getBoundingClientRect();
     const sc = Math.max(vr.width / vw, vr.height / vh), ox = (vr.width - vw * sc) / 2, oy = (vr.height - vh * sc) / 2;
     const fx0 = (fr.left - vr.left - ox) / sc, fy0 = (fr.top - vr.top - oy) / sc, fx1 = (fr.right - vr.left - ox) / sc, fy1 = (fr.bottom - vr.top - oy) / sc;
@@ -510,7 +514,7 @@
     c.toBlob(bl => { if (!bl) return; const w = c.width, h = c.height; c.width = c.height = 0; usePhoto(URL.createObjectURL(bl), w, h, null, pts); }, 'image/jpeg', 0.92);
   }
   function pickFile(file) {
-    if (!file) return; const url = URL.createObjectURL(file), im = new Image();
+    if (!file) return; L.dbg = {}; const url = URL.createObjectURL(file), im = new Image();
     im.onload = () => usePhoto(url, im.naturalWidth, im.naturalHeight, 0.02);
     im.onerror = () => { try { URL.revokeObjectURL(url); } catch (e) { } };
     im.src = url;
@@ -563,6 +567,9 @@
       const res = await ENG.worker.recognize(L.warp, {}, { text: true, blocks: true }); if (!alive()) return;
       setReadStep(2); await frame2();
       const lines = []; (res.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => lines.push({ text: l.text, conf: l.confidence, box: l.bbox }))));
+      /* 시험 표시용 숫자(글은 담지 않음): 종이가 사진에서 몇 픽셀 폭이었나·줄 수·평균 확신 */
+      { const P = L.pts, d = (a, b) => Math.hypot((a[0] - b[0]) * im.naturalWidth, (a[1] - b[1]) * im.naturalHeight);
+        L.dbg = Object.assign(L.dbg || {}, { photo: im.naturalWidth + '×' + im.naturalHeight, paper: Math.round((d(P[0], P[1]) + d(P[3], P[2])) / 2), lines: lines.length, conf: Math.round(res.data.confidence || 0) }); }
       if (L.type === 'rx') {
         const parsed = RxParse.parseRx(lines);
         parsed.rows.forEach(r => { const l = lines.find(x => x.text.includes(r.read.split(' ')[0])); if (l) r.box = l.box; });

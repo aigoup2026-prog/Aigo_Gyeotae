@@ -18,7 +18,7 @@
   }
   /* 비교용으로 다듬기: 공백·괄호 속·제형 꼬리 정리, 밀리그램→mg */
   function norm(s) {
-    return String(s || '').toLowerCase().replace(/(\d)o/g, '$10').replace(/\([^)]*\)/g, '').replace(/밀리그람|밀리그램|미리그람/g, 'mg').replace(/마이크로그램/g, 'mcg')
+    return String(s || '').toLowerCase().replace(/(\d)o/g, '$10').replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/\([^)]*\)/g, '').replace(/밀리그람|밀리그램|미리그람/g, 'mg').replace(/마이크로그램/g, 'mcg')
       .replace(/[\s·.,_\-]/g, '').replace(/m[gq9]$/, 'mg');
   }
   /* 제품 기본 이름(제형·용량 앞까지): '노바스크정5mg' → '노바스크' */
@@ -87,6 +87,20 @@
   const fixNum = (t) => t.replace(/[Oo○]/g, '0').replace(/[lI|!]/g, '1').replace(/[,]/g, '.');
   const NUMTOK = /^(\d+(?:\.\d+)?|\d\/\d)$/;
   const SKIP = /성명|주민|등록번호|의료기관|요양기관|전화|팩스|면허|교부|발행|처방의|서명|날인|조제|약국|보험|사용기간|합계|총|번호/;
+  /* 약 이름처럼 생겼나(제형·용량 낱말) */
+  const FORM = /(정|캡슐|서방|시럽|현탁|연고|패취|패치|밀리그|마이크로그)|\d\s*(mg|mcg|m9|rng|mq|0?79)\b/i;
+  function partialRow(tok) {
+    let t = tok.slice(); if (t.length && /^\d{6,}$/.test(fixNum(t[0]))) t = t.slice(1);
+    /* 끝의 숫자 칸만(1~3자리·180 이하) — '5079'(5mg 잘못 읽음) 같은 이름 쪽 숫자는 떼지 않아요 */
+    const isCell = (x) => /^\d{1,3}(?:\.\d+)?$/.test(x) && +x <= 180;
+    const nums = []; while (t.length && isCell(fixNum(t[t.length - 1])) && nums.length < 3) nums.unshift(fixNum(t.pop()));
+    const read = t.join(' ').replace(/^[^가-힣a-zA-Z]+/, '').trim();
+    if (!/[가-힣]{2,}/.test(read) || !FORM.test(read) || read.length > 40) return null;
+    /* 남은 숫자는 오른쪽 칸부터: 일수 → 하루 → 1회 (일수 두 자리가 가장 잘 남아요) */
+    const slot = { dose: '', freq: '', days: '' }, keys = ['dose', 'freq', 'days'].slice(3 - nums.length);
+    nums.forEach((n, i) => { slot[keys[i]] = n; });
+    return Object.assign({ read, usage: '' }, slot);
+  }
   function dateIn(text) {
     const m = String(text).match(/(20\d{2})\s*[년.\-\/]\s*(\d{1,2})\s*[월.\-\/]\s*(\d{1,2})/);
     if (!m) return null; const y = +m[1], mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
@@ -126,7 +140,12 @@
         }
       }
       if (idx < 0) idx = first;
-      if (idx < 0) continue;
+      if (idx < 0) {
+        /* 숫자 3개를 다 못 읽은 약 줄(작게 찍혀 칸 속 '1'이 사라짐): 약 모양 이름이면 줄은 살리고 빈 숫자는 빨간 칸으로 */
+        const part = partialRow(tok);
+        if (part) rows.push(Object.assign(part, { conf: l.conf == null ? 90 : Math.min(l.conf, 59), _li: li, partial: true }));
+        continue;
+      }
       let nameT = tok.slice(0, idx - 2);
       if (nameT.length && /^\d{6,}$/.test(fixNum(nameT[0]))) nameT = nameT.slice(1);   /* 보험 코드 9자리 버림 */
       const read = nameT.join(' ').replace(/^[^가-힣a-zA-Z]+/, '').trim();
@@ -183,7 +202,7 @@
 
   /* 사전 이름을 화면용으로: '노바스크정5밀리그램(암로디핀베실산염)' → '노바스크정 5mg' */
   function pretty(nm) {
-    return String(nm || '').replace(/\([^)]*\)/g, '').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
+    return String(nm || '').replace(/\([^)]*\)/g, '').replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
   }
   const api = { jamo, norm, base, lev, dJ, matchName, parseRx, parseOp, dateIn, pretty, addDays };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;

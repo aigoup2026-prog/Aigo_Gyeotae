@@ -1,0 +1,47 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>처방전 표 모양·해상도 시험</title>
+<style>body{font-family:sans-serif;margin:16px;background:#f4f3ef}pre{white-space:pre-wrap;background:#fff;padding:10px;font-size:12px}img{max-width:260px;border:1px solid #ccc;margin:4px}</style></head><body>
+<h3>처방전 표 모양·해상도 시험 (지어낸 글자, 실제 처방전 아님)</h3><div id="imgs"></div><pre id="out">준비 중…</pre>
+<script src="/js/rx-parse.js"></script><script src="/js/rx-warp.js"></script><script src="/js/vendor/tesseract/tesseract.min.js"></script>
+<script>
+/* 시안 처방전 모양: 칸마다 테두리, 약 이름 아래 작은 보험 코드 줄, 숫자는 따로 칸. 사진 해상도(종이 폭 픽셀)를 바꿔 가며 몇 줄을 찾는지 봐요 */
+const ROWS = [['아리셉트정 5mg', '643900710', '1', '1', '28'], ['노바스크정 5mg', '645301220', '1', '1', '28'], ['에빅사정 10mg', '642104380', '1', '2', '28']];
+function drawDoc(g, W, H) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.strokeStyle = '#333'; g.lineWidth = 2; g.textBaseline = 'middle';
+  g.font = 'bold 50px "Malgun Gothic"'; g.textAlign = 'center'; g.fillText('처  방  전', W / 2, 90); g.textAlign = 'left';
+  g.font = '22px "Malgun Gothic"'; const T = 160, rh = 48;
+  [['교부 연월일', '2026년 11월 28일', '의료기관 명칭', '시험내과의원'], ['환자 성명', '■■■', '전화번호', '000-000-0000'], ['질병분류기호', 'G30.9   I10', '면허번호', '제 00000 호']].forEach((r, i) => {
+    const y = T + i * rh; g.strokeRect(60, y, W - 120, rh); [0, 230, 560, 790].forEach((x, j) => { g.fillText(r[j], 70 + x, y + rh / 2); });
+  });
+  const y0 = T + 3 * rh + 40, hh = 60, rr = 110, cx = [60, 760, 900, 1040, W - 60];
+  g.strokeRect(60, y0, W - 120, hh + rr * 4); g.font = 'bold 20px "Malgun Gothic"';
+  g.fillText('처방 의약품의 명칭 (코드)', 250, y0 + hh / 2); g.fillText('1회', 790, y0 + hh / 2 - 10); g.fillText('투약량', 778, y0 + hh / 2 + 14); g.fillText('1일', 930, y0 + hh / 2 - 10); g.fillText('투여횟수', 912, y0 + hh / 2 + 14); g.fillText('총', 1085, y0 + hh / 2 - 10); g.fillText('투약일수', 1052, y0 + hh / 2 + 14);
+  cx.slice(1, 4).forEach(x => { g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + hh + rr * 4); g.stroke(); });
+  g.beginPath(); g.moveTo(60, y0 + hh); g.lineTo(W - 60, y0 + hh); g.stroke();
+  ROWS.forEach((r, i) => { const y = y0 + hh + i * rr; g.font = 'bold 26px "Malgun Gothic"'; g.fillText(r[0], 80, y + 38); g.font = '16px "Malgun Gothic"'; g.fillStyle = '#555'; g.fillText(r[1], 80, y + 72); g.fillStyle = '#111'; g.font = '26px "Malgun Gothic"'; g.textAlign = 'center'; g.fillText(r[2], 830, y + 38); g.fillText(r[3], 970, y + 38); g.fillText(r[4], 1110, y + 38); g.textAlign = 'left'; });
+  g.font = '18px "Malgun Gothic"'; g.fillText('— 이하 여백 —', 80, y0 + hh + 3 * rr + 40);
+}
+function shot(paperW) {
+  const W = 1240, H = 1754, doc = document.createElement('canvas'); doc.width = W; doc.height = H; drawDoc(doc.getContext('2d'), W, H);
+  /* 종이가 사진에서 paperW 픽셀 폭으로 찍힌 것처럼 줄였다가(정보 손실) 둘레를 붙여요 */
+  const s = paperW / W, pw = Math.round(W * s), ph = Math.round(H * s), m = Math.round(pw * 0.1);
+  const c = document.createElement('canvas'); c.width = pw + 2 * m; c.height = ph + 2 * m; const g = c.getContext('2d'); g.fillStyle = '#333'; g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingQuality = 'high'; g.drawImage(doc, m, m, pw, ph);
+  const j = document.createElement('canvas'); j.width = c.width; j.height = c.height; return { c, pts: [[m / c.width, m / c.height], [(m + pw) / c.width, m / c.height], [(m + pw) / c.width, (m + ph) / c.height], [m / c.width, (m + ph) / c.height]] };
+}
+(async () => {
+  const out = document.getElementById('out'), log = s => out.textContent += '\n' + s;
+  const w = await Tesseract.createWorker('kor', 1, { workerPath: '/js/vendor/tesseract/worker.min.js', corePath: '/js/vendor/tesseract/core', langPath: '/js/vendor/tesseract/lang', gzip: false, cacheMethod: 'none' });
+  window.RES = [];
+  for (const pw of (window.WIDTHS || [1240, 900, 700, 500, 380])) {
+    const s = shot(pw); if (pw === 500) { const im = new Image(); im.src = s.c.toDataURL(); document.getElementById('imgs').appendChild(im); }
+    const wp = RxWarp.warp(s.c, s.pts, { maxSide: 1800 });
+    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+    const r = await w.recognize(wp.canvas, {}, { text: true, blocks: true });
+    const lines = [], words = []; (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { lines.push({ text: l.text, conf: l.confidence, box: l.bbox }); (l.words || []).forEach(x => words.push({ text: x.text, conf: x.confidence, box: x.bbox })); })));
+    const A = RxParse.parseRx(lines), B = RxParse.parseRxWords ? RxParse.parseRxWords(words) : { rows: [] };
+    const res = { paperPx: pw, lines: A.rows.length + '/3', words: B.rows.length + '/3', conf: Math.round(r.data.confidence) };
+    RES.push(res); log(JSON.stringify(res)); if (window.SHOW && pw === window.SHOW) log(lines.map(l => Math.round(l.conf) + '| ' + l.text.trim()).join('\n'));
+  }
+  await w.terminate(); document.title = 'DONE';
+})().catch(e => { document.getElementById('out').textContent += '\n오류 ' + e.message; document.title = 'ERR'; });
+</script></body></html>
