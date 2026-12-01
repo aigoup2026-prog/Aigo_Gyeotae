@@ -458,6 +458,8 @@
     const w = document.getElementById('rxReadWrap');
     if (w) { w.classList.remove('read'); w.classList.add('rx-sheeted'); }
     ov.insertAdjacentHTML('beforeend', `<div class="rx-dim" data-act="rx-close"></div><div class="rx-sheet tall" role="dialog" aria-modal="true" aria-labelledby="rxT" id="rxSheet">${sheetBody()}</div>`);
+    /* 폰 시험용: 주소에 ?rxtime 이 있으면 읽는 데 걸린 시간만 맨 위에 작게(숫자만, 글은 안 보여 줌) */
+    if (/[?&]rxtime/.test(location.search) && L.readMs) { const sh = document.getElementById('rxSheet'); if (sh) sh.insertAdjacentHTML('afterbegin', `<p id="rxTime" style="margin:0 0 6px;font:700 13px var(--fb);color:#2F5FC4">시험 표시 · 읽는 데 ${(L.readMs / 1000).toFixed(1)}초</p>`); }
     focusFirst();
   }
   function redrawSheet() {
