@@ -18,6 +18,7 @@ html,body{margin:0;width:393px;height:852px;overflow:hidden;background:#0B0B0B;f
 .best .y{flex:none;height:44px;padding:0 16px;border-radius:999px;background:#151515;color:#F2B43C;font:800 16px var(--fb);display:grid;place-items:center}
 .mg{display:flex;gap:6px;margin-top:6px}.mg span{flex:1;height:40px;border-radius:12px;border:1.5px solid rgba(21,21,21,.16);background:#fff;font:700 15px var(--fb);display:grid;place-items:center}
 .mg span.on{background:#151515;color:#fff;border-color:transparent}
+.best mark{background:#FFD978;color:inherit;border-radius:3px;padding:0 1px}
 .undo{font:700 14px var(--fb);color:#2F5FC4;text-decoration:underline;margin-left:4px}
 .picked{display:flex;align-items:center;gap:8px;margin-top:10px;background:#F6F5F0;border-radius:12px;padding:8px 10px;font:600 13.5px var(--fb);color:rgba(21,21,21,.65)}
 </style></head><body>
@@ -63,6 +64,23 @@ const mg3 = (C, on) => `<div class="q2">이 약이 맞나요?</div><div class="c
   <div class="q2">몇 mg인가요? <span style="font-weight:600;color:rgba(21,21,21,.5)">읽은 숫자 500</span></div><div class="mg">${C.mg.map(m => `<span class="${m === on ? 'on' : ''}">${m}</span>`).join('')}</div>`;
 if (v === 'c0') body = head(2) + card(...flagHd(C1.read), '', chips3(C1) + tail(1)) + card(...flagHd(C3.read), '', mg3(C3) + tail(1));
 if (v === 'c1') body = head(1) + card(...flagHd(C1.read), '', chips3(C1) + tail(1)) + card('fresh', '다이아벡스정 500mg', '하루 2번 · 30일', '<i class="rx-tag new">새 약</i>', mg3(C3, '500mg') + `<div class="rx-klab">종류</div>${kc('')}${big()}`);
+/* 2+3 섞음 (2026-12-02): 큰 첫 후보 + 맞아요(다른 글자 노랗게), 나머지 칩도 노랗게, 함량만 다른 약이면 큰 줄 안에서 mg 고르기 */
+const rd = (C) => { let r = C.read; if (!/정|캡슐|시럽/.test(r)) r = r.replace(/^([가-힣]+)/, '$1정'); return /[0-9]$/.test(r) ? r + 'mg' : r; };   /* 읽은 글에 없던 ‘정’·‘mg’는 다른 글자로 안 침 */
+const hl = (C, x) => `<i style="font-style:normal">${diff(rd(C), x)}</i>`;
+const SM = '<span style="font-weight:600;color:rgba(21,21,21,.5)">노란 글자가 읽은 글과 달라요</span>';
+const bigD = (C, t, plain, e) => `<div class="best"><span class="t"><small>${e || '가장 비슷한 약'}</small><b>${plain ? t : hl(C, t)}</b></span><span class="y">맞아요</span></div>`;
+const restD = (C, list) => `<div class="q2">아니면 이 중에 있나요?</div><div class="cc">${list.map(x => `<span>${hl(C, x)}</span>`).join('')}<span class="no">직접 쓰기</span></div>`;
+const bigMg = (C, on) => `<div class="best" style="display:block"><span class="t"><small>가장 비슷한 약 · 함량이 여러 가지예요</small><b>${C.name}</b></span>
+  <div class="q2" style="margin-top:10px">몇 mg인가요? <span style="font-weight:600;color:rgba(21,21,21,.5)">읽은 숫자 ${C.num}</span></div>
+  <div class="mg">${C.mg.map(m => `<span class="${m === on ? 'on' : ''}">${m}</span>`).join('')}</div>
+  <div class="y" style="margin-top:10px;width:100%;box-sizing:border-box;height:48px;border-radius:999px;background:#151515;color:#F2B43C;font:800 16px var(--fb);display:grid;place-items:center">${C.name} ${on} 맞아요</div></div>`;
+const C4 = { read: '다이아벡스정 500', name: '다이아벡스정', num: 500, mg: ['250mg', '500mg', '1000mg'] };
+const okMg = (C, on) => card('fresh', `${C.name} ${on}`, '하루 2번 · 30일', '<i class="rx-tag new">새 약</i>',
+  `<div class="picked">읽은 글 <span class="rx-mono">${C.read}</span><span style="margin-left:auto"><span class="undo">다른 약이에요</span></span></div>
+   <div class="q2" style="color:rgba(21,21,21,.6)">mg 바꾸기</div><div class="mg">${C.mg.map(m => `<span class="${m === on ? 'on' : ''}">${m}</span>`).join('')}</div><div class="rx-klab">종류</div>${kc('')}${big()}`);
+if (v === 'd0') body = head(2) + card(...flagHd(C1.read), '', `<div class="q2" style="margin-bottom:0">${SM}</div>` + bigD(C1, C1.c[0]) + restD(C1, C1.c.slice(1)) + tail(1)) + card(...flagHd(C4.read), '', bigMg(C4, '500mg') + `<div class="cc" style="margin-top:10px"><span class="no">다른 약이에요 · 직접 쓰기</span></div>` + tail(1));
+if (v === 'd1') body = head(1) + ok('크레스토정 10mg', C1.read) + card(...flagHd(C4.read), '', bigMg(C4, '500mg') + `<div class="cc" style="margin-top:10px"><span class="no">다른 약이에요 · 직접 쓰기</span></div>` + tail(1));
+if (v === 'd2') body = head(1) + okMg(C4, '500mg') + card(...flagHd(C2.read), '', bigD(C2, '혈압약 암로디핀', true, '카드에 있던 약 · 아모디핀정 5mg') + restD({ read: '노바스크' }, ['노바스정', '로바스크정']) + tail(1));
 const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
 L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
 const s = +(Q.get('s') || 0); if (s) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = s; }, 50);
