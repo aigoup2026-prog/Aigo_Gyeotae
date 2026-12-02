@@ -395,7 +395,7 @@
     const dxLines = sections.dx.length ? sections.dx : t.split('\n').filter(l => /[가-힣]{4,}/.test(l));
     for (const line of dxLines) {
       const hit = kcdByName(line, kcd, !sections.dx.length);
-      if (hit && !seen.has(hit.code) && !codes.some(c => c.name === hit.name)) { seen.add(hit.code); codes.push({ code: hit.code, name: hit.name, parent: false, byName: true }); }
+      if (hit && !seen.has(hit.code) && !codes.some(c => c.name === hit.name || c.code.slice(0, 3) === hit.code.slice(0, 3))) { seen.add(hit.code); codes.push({ code: hit.code, name: hit.name, parent: false, byName: true }); }
     }
     return { issued, issuedFound: !!issuedFound, dept, codes, next, sections };
   }
