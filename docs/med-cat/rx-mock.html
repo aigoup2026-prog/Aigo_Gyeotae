@@ -1,0 +1,77 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>찍은 뒤 약 분류 시안</title>
+<link rel="stylesheet" href="../../fonts/poster.css">
+<style>
+:root{--fd:"Black Han Sans","Noto Sans KR",sans-serif;--fb:"IBM Plex Sans KR","Noto Sans KR",sans-serif}
+html,body{margin:0;width:393px;height:852px;overflow:hidden;background:#0B0B0B;font-family:var(--fb)}
+*{animation:none!important}
+.kc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kc span{height:var(--rx-btnH);padding:0 14px;border-radius:999px;border:1.5px solid rgba(21,21,21,.16);background:#fff;font:700 var(--rx-btn) var(--fb);color:#151515;display:inline-flex;align-items:center}
+.kc.sm span{height:34px;padding:0 11px;font-size:13.5px}
+.kc span.on{color:#fff;border-color:transparent}
+.kc span.etc{border-style:dashed}
+.ki{margin-top:8px}.ki input{width:100%;box-sizing:border-box;height:var(--rx-btnH);border-radius:12px;border:1.5px solid rgba(21,21,21,.2);padding:0 12px;font:500 var(--rx-body) var(--fb)}
+.klab{font:700 var(--rx-sub) var(--fb);color:rgba(21,21,21,.6);margin-top:10px}
+.kpill{flex:none;height:30px;padding:0 10px;border-radius:999px;color:#fff;font:700 12.5px var(--fb);display:inline-flex;align-items:center;gap:3px}
+.kpill.empty{background:#fff;color:#151515;border:1.5px dashed rgba(21,21,21,.3)}
+.kg{display:flex;align-items:center;gap:8px;margin:14px 4px 6px;font:800 var(--rx-body) var(--fb)}.kg i{font-style:normal;font-weight:700;color:rgba(21,21,21,.5)}.kg .bar{flex:1;height:1px;background:rgba(21,21,21,.12)}
+.kdot{width:10px;height:10px;border-radius:50%;flex:none}
+.ksum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.ksum span{height:34px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font:700 14px var(--fb);background:#fff;border:1.5px solid rgba(21,21,21,.14)}
+.ksum span.on{color:#fff;border-color:transparent}
+.knote{font:500 var(--rx-sub) var(--fb);color:rgba(21,21,21,.6);margin:6px 2px 0;line-height:1.45}
+</style></head><body><div id="app"></div>
+<script src="../../js/rx.js"></script>
+<script>
+/* rx.js 모양(CSS)만 빌려 확인 시트를 손으로 그린 시안. 약은 지어낸 예시 */
+const v = new URLSearchParams(location.search).get('v') || 'a1', scr = +(new URLSearchParams(location.search).get('s') || 0);
+const CAT = { 혈압: '#C24A2C', 당뇨: '#2F5FC4', 치매: '#6B66A6', 영양제: '#3E8A4F', 고지혈: '#9A7B2F' };
+const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
+const ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const x = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const chips = (sel, sm, etc) => `<div class="kc ${sm ? 'sm' : ''}">${Object.keys(CAT).map(c => `<span class="${c === sel ? 'on' : ''}" style="${c === sel ? 'background:' + CAT[c] : ''}">${c}</span>`).join('')}<span class="etc ${etc ? 'on' : ''}" style="${etc ? 'background:#6E6A63' : ''}">기타</span></div>`;
+const nums = (a, b, c) => `<div class="rx-num" style="padding:4px 0 12px"><div class="rx-nums"><label>1회<input value="${a}"></label><label>하루 (번)<input value="${b}"></label><label>일수<input value="${c}"></label></div></div>`;
+const row = (n, s, tag, extra, pill) => `<div class="rx-num" style="padding:12px 0 ${extra ? 4 : 12}px"><div class="hd"><span class="rx-ck on">${ck}</span><span class="rx-tx" style="flex:1;min-width:0"><b>${n}</b><span class="s">${s}</span></span>${pill || ''}<i class="rx-tag ${tag === '새 약' ? 'new' : ''}">${tag}</i></div>${extra || ''}</div>`;
+const head = (legend, title) => `<div class="rx-grab"></div><div class="rx-top"><div><small>처방전에서 읽었어요 · 11월 28일</small><h2>${title || '이대로 넣을까요?'}</h2></div><button class="rx-circ">${x}</button></div><p class="rx-legend">${legend}</p>`;
+const foot = (n) => `<div class="rx-lab">함께 넣을게요</div><div class="rx-grp"><div class="rx-row"><span class="rx-ck on">${ck}</span><span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">12월 26일(토) · 28일치가 끝나는 날</span></span><i class="rx-tag">일정</i></div></div>
+  <button class="rx-ok" ${n ? 'disabled' : ''}>${n ? n + '가지를 확인하면 넣을 수 있어요' : '확인했어요, 5가지 넣기'}</button><p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
+const pill = (c) => c ? `<span class="kpill" style="background:${CAT[c]}">${c} ▾</span>` : '<span class="kpill empty">종류 ▾</span>';
+/* 흐린 이름 상자: 이름 후보 대신(또는 함께) 종류 칩 */
+const flagCat = (read, sel, etc, typed) => `<div class="rx-flag ${sel || etc ? 'ok' : ''}" style="margin:10px 0">
+  <div class="h"><span class="q">${sel || etc ? ck : '?'}</span><span><b>${sel ? sel + '약으로 넣을게요' : etc ? (typed ? typed + '(으)로 넣을게요' : '약 이름을 써 주세요') : '약 이름이 흐려요. 어떤 약인가요?'}</b><small>읽은 글: <span class="rx-mono">${read}</span></small></span></div>
+  <div class="klab">종류만 골라도 돼요</div>${chips(sel, false, etc)}
+  ${etc ? `<div class="ki"><input value="${typed || ''}" placeholder="약 이름이나 종류를 써 주세요"></div>` : ''}
+  <div class="ft" style="margin-top:6px"><small>하루 3번 · 3일</small><button class="rx-link">원본에서 보기</button></div></div>`;
+let body = '';
+if (v === 'a1') body = head('<span><i style="background:#F2B43C"></i>골라 주세요 1</span>') + `<div class="rx-lab">약 5가지</div><div class="rx-grp">
+  ${row('타이레놀정 500mg', '하루 3번 · 3일', '새 약', `<div class="klab">종류</div>${chips('', true)}` + nums(1, 3, 3))}
+  ${flagCat('뮤코펙트청', '', false)}
+  ${row('혈압약 암로디핀', '아모디핀정 5mg · 하루 1번 · 30일', '있던 약', `<div class="klab">종류</div>${chips('혈압', true)}`)}
+  </div>` + foot(1);
+if (v === 'a1b') body = head('<span class="done">' + ck + ' 확인할 칸을 모두 봤어요</span>') + `<div class="rx-lab">약 5가지</div><div class="rx-grp">
+  ${flagCat('시네츄라시럼', '', true, '기침 시럽')}
+  ${row('가스모틴정 5mg', '하루 3번 · 3일', '새 약', `<div class="klab">종류</div>${chips('', true, true)}<div class="ki"><input value="소화제" placeholder="종류를 써 주세요"></div>`)}
+  </div>` + foot(0);
+if (v === 'a2') body = head('<span><i style="background:#F2B43C"></i>골라 주세요 1</span>') + `<div class="rx-lab">약 5가지 · 오른쪽 ‘종류’를 눌러 골라요</div><div class="rx-grp">
+  ${row('타이레놀정 500mg', '하루 3번 · 3일', '새 약', '', pill(''))}
+  <div class="rx-flag" style="margin:10px 0"><div class="h"><span class="q">?</span><span><b>약 이름이 흐려요. 어떤 약인가요?</b><small>읽은 글: <span class="rx-mono">뮤코펙트청</span></small></span></div>
+    <div class="rx-cands2"><span class="rx-cand" style="justify-content:center">뮤코펙트정</span><span class="rx-cand" style="justify-content:center">종류만 고르기</span><span class="rx-cand on" style="justify-content:center">직접 쓰기</span></div><div class="ki"><input placeholder="약 이름을 두 글자 이상 써 주세요"></div></div>
+  ${row('혈압약 암로디핀', '아모디핀정 5mg · 하루 1번 · 30일', '있던 약', '', pill('혈압'))}
+  ${row('시네츄라시럽', '1회 15ml · 하루 1번 · 3일', '새 약', '', pill(''))}
+  ${row('가스모틴정 5mg', '하루 3번 · 3일', '새 약', '', pill(''))}</div>` + foot(1);
+if (v === 'a2b') body = head('<span><i style="background:#F2B43C"></i>골라 주세요 1</span>') + `<div class="rx-lab">약 5가지 · 오른쪽 ‘종류’를 눌러 골라요</div><div class="rx-grp">
+  ${row('타이레놀정 500mg', '하루 3번 · 3일', '새 약', `<div style="background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:10px 12px;margin-top:8px"><div class="klab" style="margin:0">어떤 종류인가요?</div>${chips('', true)}</div>`, pill(''))}
+  ${row('혈압약 암로디핀', '아모디핀정 5mg · 하루 1번 · 30일', '있던 약', '', pill('혈압'))}
+  ${row('시네츄라시럽', '1회 15ml · 하루 1번 · 3일', '새 약', '', pill(''))}</div>` + foot(1);
+const G = [['혈압', [['혈압약 암로디핀', '아모디핀정 5mg · 하루 1번 · 30일', '있던 약']]], ['기타 · 감기', [['타이레놀정 500mg', '하루 3번 · 3일', '새 약'], ['뮤코펙트정', '하루 3번 · 3일', '새 약'], ['시네츄라시럽', '1회 15ml · 하루 1번 · 3일', '새 약']]], ['종류 안 고름', [['가스모틴정 5mg', '하루 3번 · 3일', '새 약']]]];
+const gcol = (c) => CAT[c] || (c.startsWith('기타') ? '#6E6A63' : '#BBB');
+if (v === 'c1') body = head('<span class="done">' + ck + ' 확인할 칸을 모두 봤어요</span>') + G.map(([c, ms]) => `<div class="kg"><span class="kdot" style="background:${gcol(c)}"></span>${c}<i>${ms.length}</i><span class="bar"></span></div><div class="rx-grp">${ms.map(m => row(m[0], m[1], m[2])).join('')}</div>`).join('') + `<p class="knote">약 줄의 종류를 바꾸면 그 묶음으로 옮겨가요</p>` + foot(0);
+if (v === 'c1b') body = head('<span><i style="background:#F2B43C"></i>종류 고르기 1</span>') + G.slice(0, 2).map(([c, ms]) => `<div class="kg"><span class="kdot" style="background:${gcol(c)}"></span>${c}<i>${ms.length}</i><span class="bar"></span><i>${c === '혈압' ? '' : '접기 −'}</i></div><div class="rx-grp">${ms.map(m => row(m[0], m[1], m[2])).join('')}</div>`).join('')
+  + `<div class="kg"><span class="kdot" style="background:#BBB"></span>종류 안 고름<i>1</i><span class="bar"></span></div><div class="rx-grp">${row('가스모틴정 5mg', '하루 3번 · 3일', '새 약', `<div class="klab">종류를 고르면 위 묶음으로 옮겨요(안 골라도 돼요)</div>${chips('', true)}`)}</div>` + foot(0);
+const ALL = [['혈압', '혈압약 암로디핀', '아모디핀정 5mg · 하루 1번 · 30일', '있던 약'], ['기타', '타이레놀정 500mg', '하루 3번 · 3일', '새 약'], ['기타', '뮤코펙트정', '하루 3번 · 3일', '새 약'], ['기타', '시네츄라시럽', '1회 15ml · 하루 1번 · 3일', '새 약'], ['', '가스모틴정 5mg', '하루 3번 · 3일', '새 약']];
+const sum = (sel) => `<div class="ksum"><span class="${sel ? '' : 'on'}" style="${sel ? '' : 'background:#151515'}">전체 5</span><span class="${sel === '혈압' ? 'on' : ''}" style="${sel === '혈압' ? 'background:' + CAT['혈압'] : 'color:' + CAT['혈압']}">혈압 1</span><span style="color:#6E6A63">기타 3</span><span class="${sel === '' && 0 ? 'on' : ''}" style="color:#999;border-style:dashed">종류 안 고름 1</span></div>`;
+const tagRow = (m) => row(m[1], m[2], m[3], '', m[0] ? `<span class="kpill" style="background:${CAT[m[0]] || '#6E6A63'}">${m[0]}</span>` : '<span class="kpill empty">종류 ▾</span>');
+if (v === 'c2') body = head('<span class="done">' + ck + ' 확인할 칸을 모두 봤어요</span>') + sum('') + `<div class="rx-lab">약 5가지</div><div class="rx-grp">${ALL.map(tagRow).join('')}</div>` + foot(0);
+if (v === 'c2b') body = head('<span class="done">' + ck + ' 확인할 칸을 모두 봤어요</span>') + sum('혈압') + `<div class="rx-lab">혈압 1가지</div><div class="rx-grp">${ALL.filter(m => m[0] === '혈압').map(tagRow).join('')}</div><p class="knote">‘전체’를 누르면 모두 보여요</p>` + foot(0);
+L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
+if (scr) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = scr; }, 50);
+</script></body></html>
