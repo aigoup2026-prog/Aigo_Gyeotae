@@ -110,7 +110,7 @@
     /* 끝의 숫자 칸만(1~3자리·180 이하) — '5079'(5mg 잘못 읽음) 같은 이름 쪽 숫자는 떼지 않아요 */
     const isCell = (x) => /^\d{1,3}(?:\.\d+)?$/.test(x) && +x <= 180;
     const nums = []; while (t.length && isCell(fixNum(t[t.length - 1])) && nums.length < 3) nums.unshift(fixNum(t.pop()));
-    const read = t.join(' ').replace(/^[^가-힣a-zA-Z]+/, '').trim();
+    const read = t.join(' ').replace(/^[^가-힣a-zA-Z]+/, '').replace(/^[A-Za-z]{1,2}[ ]+(?=[가-힣])/, '').trim();
     if (!/[가-힣]{2,}/.test(read) || !FORM.test(read) || read.length > 40 || !nameLike(read)) return null;
     /* 남은 숫자는 오른쪽 칸부터: 일수 → 하루 → 1회 (일수 두 자리가 가장 잘 남아요) */
     const slot = { dose: '', freq: '', days: '' }, keys = ['dose', 'freq', 'days'].slice(3 - nums.length);
@@ -165,13 +165,13 @@
       /* ① 이름표 줄: 같은 줄 앞에 약 이름이 있으면 새 약 줄, 없으면 바로 위(3줄 안) 약 줄의 빈 칸을 채워요 */
       const lv = labelVals(l.text);
       if (lv.n >= 2) {
-        const nm = collapse(lv.before).replace(/^[^가-힣a-zA-Z]+/, '').replace(/^\d{6,}\s*/, '').trim();
+        const nm = collapse(lv.before).replace(/^[^가-힣a-zA-Z]+/, '').replace(/^[A-Za-z]{1,2}[ ]+(?=[가-힣])/, '').replace(/^\d{6,}\s*/, '').trim();
         const base0 = { conf: l.conf == null ? 90 : l.conf, lab: li };
         if (nm && /[가-힣]{2,}/.test(nm) && FORM.test(nm) && nameLike(nm) && !SKIP.test(nm)) { rows.push(Object.assign({ read: nm, dose: lv.dose || '', freq: lv.freq || '', days: lv.days || '', unit: lv.unit, usage: '', _li: li }, base0)); continue; }
         let prev = rows.length && rows[rows.length - 1];
         /* 바로 위 줄이 약 줄로 안 잡혔으면(‘시네츄라시럼’처럼 제형 글자가 틀림) 그 줄을 약 이름으로 */
         if ((!prev || prev._li < li - 1 || prev.lab != null) && li > 0) {
-          const up = collapse(String(L[li - 1].text || '')).replace(/^[^가-힣a-zA-Z]+/, '').trim();
+          const up = collapse(String(L[li - 1].text || '')).replace(/^[^가-힣a-zA-Z]+/, '').replace(/^[A-Za-z]{1,2}[ ]+(?=[가-힣])/, '').trim();
           if (up && /[가-힣]{2,}/.test(up) && nameLike(up) && !SKIP.test(up) && labelVals(up).n < 2 && !/년|월|일$/.test(up)) { prev = { read: up, dose: '', freq: '', days: '', usage: '', conf: Math.min(L[li - 1].conf || 60, 59), _li: li - 1 }; rows.push(prev); }
         }
         if (prev && li - prev._li <= 3 && prev.lab == null) { ['dose', 'freq', 'days'].forEach(k => { if (!prev[k] && lv[k]) prev[k] = lv[k]; }); if (lv.unit) prev.unit = lv.unit; prev.lab = li; prev._li = li; prev.conf = Math.max(prev.conf || 0, 60); }
@@ -200,7 +200,7 @@
       }
       let nameT = tok.slice(0, idx - 2);
       if (nameT.length && /^\d{6,}$/.test(fixNum(nameT[0]))) nameT = nameT.slice(1);   /* 보험 코드 9자리 버림 */
-      const read = nameT.join(' ').replace(/^[^가-힣a-zA-Z]+/, '').trim();
+      const read = nameT.join(' ').replace(/^[^가-힣a-zA-Z]+/, '').replace(/^[A-Za-z]{1,2}[ ]+(?=[가-힣])/, '').trim();
       if (!/[가-힣]{2,}/.test(read)) continue;
       const doseT = fixNum(tok[idx - 2]), dose = /\//.test(doseT) ? (() => { const [x, y] = doseT.split('/').map(Number); return y ? String(x / y) : doseT; })() : doseT;
       rows.push({ read, dose, freq: fixNum(tok[idx - 1]), days: fixNum(tok[idx]), usage: tok.slice(idx + 1).join(' ').replace(/심후/g, '식후').replace(/[^가-힣0-9a-zA-Z ]/g, '').trim(), conf: l.conf == null ? 90 : l.conf, _li: li });
@@ -271,7 +271,7 @@
     for (const L of lines) {
       const r = L.r; if (top != null && r.y < top) continue;
       const nameWs = r.ws.filter(w => xc(w.box) < left);
-      let read = nameWs.map(w => w.text).join(' ').replace(/^[^가-힣a-zA-Z]+/, '').replace(/^\d{6,}\s*/, '').trim();
+      let read = nameWs.map(w => w.text).join(' ').replace(/^[^가-힣a-zA-Z]+/, '').replace(/^[A-Za-z]{1,2}[ ]+(?=[가-힣])/, '').replace(/^\d{6,}\s*/, '').trim();
       if (!read || !/[가-힣]{2,}/.test(read) || SKIP.test(read) || !nameLike(read) || !isDrug(read)) { L.drug = false; continue; }
       L.drug = true;
       const row = { read, dose: cellOf(r, 0), freq: cellOf(r, 1), days: cellOf(r, 2), usage: r.ws.filter(w => xc(w.box) >= bands[2][1]).map(w => w.text).join(' ').replace(/심후/g, '식후').replace(/[^가-힣0-9 ]/g, '').trim(), conf: L.conf, box: L.box, y: r.y, y0: r.y0, y1: r.y1 };
