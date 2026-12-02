@@ -72,7 +72,33 @@ const D = (on, txt, hint) => head + sec('#2F5FC4', '병명', '3개 찾았어요'
   + noteBox(txt);
 if (v === 'd0') body = D([0, 1, 2, 3], '기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함. 낙상에 주의하고 규칙적인 운동을 권함. 2주간 수면 패턴 관찰 바람.', '종이의 줄 그대로');
 if (v === 'd1') body = D([1, 2], '혈당 관리가 필요함. 낙상에 주의하고 규칙적인 운동을 권함.', '1·4줄을 뺀 모습');
+/* E1~E5 — 문장 칩 + 낱말 다섯 갈래(2026-12-02). 모두 3번째 문장에서 '낙상에 주의하고'만 남기는 같은 일을 함 */
+const DXS = sec('#2F5FC4', '병명', '3개 찾았어요', `<div class="cc">${DX.map(d => chip(d[1], true, d[0])).join('')}</div>`);
+const RES = noteBox('기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함. <b style="background:#FFF1CF">낙상에 주의하고</b>');
+const W3 = ['낙상에', '주의하고', '규칙적인', '운동을', '권함'];
+const wchip = (w, on, st = '') => `<span class="${on ? 'on' : ''}" style="${st}">${on ? CK : ''}${w}</span>`;
+let extra = '';
+/* E1 펼치기: 문장 끝 '낱말로' → 그 문장 아래로 낱말 칩이 펼쳐짐 */
+if (v === 'e1') body = head + DXS + sec('#3E8A4F', '소견', '문장을 누르면 빠져요', `<div class="cc">${NOTE.slice(0, 2).map(n => `<span class="on">${CK}${n}<em class="split">낱말로</em></span>`).join('')}
+  <span class="on" style="border-radius:14px 14px 0 0">${CK}${NOTE[2]}<em class="split">접기</em></span><div class="sub" style="width:100%;margin-top:-6px;border-radius:0 14px 14px 14px"><p class="note" style="margin:0 2px 6px">넣을 낱말만 골라요</p><div class="cc w">${W3.map((w, j) => wchip(w, j < 2)).join('')}</div></div></div>`) + RES;
+/* E2 길게 누르기: 문장을 길게 누르면 아래에서 낱말 고르기 창이 올라옴 */
+if (v === 'e2') { body = head + DXS + sec('#3E8A4F', '소견', '길게 누르면 낱말로 골라요', `<div class="cc">${NOTE.map(n => chip(n, true)).join('')}</div>`) + RES;
+  extra = `<div style="position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:9990"></div><div style="position:absolute;left:0;right:0;bottom:0;z-index:9991;background:#F6F4EF;border-radius:26px 26px 0 0;padding:14px 18px 28px;font-family:var(--fb)"><div class="rx-grab"></div>
+  <div style="font:800 19px var(--fb);margin:6px 0 4px">이 문장에서 넣을 낱말</div><p class="note" style="margin:0 0 10px">"${NOTE[2]}"</p><div class="cc w">${W3.map((w, j) => wchip(w, j < 2)).join('')}</div>
+  <div style="background:#fff;border-radius:12px;padding:10px 12px;margin-top:12px;font:600 15px var(--fb)"><small style="display:block;font-size:12px;color:rgba(21,21,21,.5)">이렇게 들어가요</small>낙상에 주의하고</div>
+  <div class="rx-big" style="margin-top:12px"><button class="c">취소</button><button class="r" style="background:#151515;color:#fff">이 낱말만 넣기</button></div></div>`; }
+/* E3 칩 안에서 지우기: 문장 칩의 낱말을 바로 눌러 뺌(빠진 낱말은 줄 긋고 흐리게) */
+const seg = (ws, off) => `<span style="width:100%;background:#fff;border:2px solid #151515;flex-wrap:wrap;gap:2px 4px;padding:8px 10px">${ws.map((w, j) => `<i style="font-style:normal;padding:2px 4px;border-radius:6px;${off.includes(j) ? 'text-decoration:line-through;color:rgba(21,21,21,.3)' : 'background:#F1EFEA'}">${w}</i>`).join('')}</span>`;
+if (v === 'e3') body = head + DXS + sec('#3E8A4F', '소견', '낱말을 누르면 빠지고 다시 누르면 들어가요', `<div class="cc">${NOTE.slice(0, 2).map(n => chip(n, true)).join('')}${seg(W3, [2, 3, 4])}<p class="note" style="margin:0 2px;width:100%">고치는 중 · 다 고치면 문장 밖을 눌러요</p></div>`) + RES;
+/* E4 문장·낱말 바꾸기: 소견 구역 위 두 칸 스위치로 전체를 낱말 보기로 바꿈 */
+const tog = (a) => `<span style="margin-left:auto;display:inline-flex;background:#F1EFEA;border-radius:999px;padding:3px">${['문장', '낱말'].map(t => `<b style="font:800 13px var(--fb);padding:5px 12px;border-radius:999px;${t === a ? 'background:#151515;color:#fff' : 'color:rgba(21,21,21,.5)'}">${t}</b>`).join('')}</span>`;
+if (v === 'e4') body = head + DXS + `<div class="sec"><div class="sh"><span class="dot" style="background:#3E8A4F"></span>소견${tog('낱말')}</div>
+  <div class="cc w">${NOTE.map((n, i) => `<span class="ln">${i + 1}번째 문장 ${i < 2 ? '· 전부 넣음' : ''}</span>` + n.replace(/[,.]/g, '').split(' ').map((w, j) => wchip(w, i < 2 || j < 2)).join('')).join('')}</div></div>` + RES;
+/* E5 결과 칸에서 빼기: 고른 문장이 아래 칸에 낱말 칩으로 들어가고, 칸 안에서 빼고 싶은 낱말을 누름 */
+const tok = (w, off) => `<span style="display:inline-flex;align-items:center;gap:3px;padding:3px 8px;margin:2px;border-radius:8px;font:600 15px var(--fb);${off ? 'border:1.5px dashed rgba(21,21,21,.25);color:rgba(21,21,21,.3);text-decoration:line-through' : 'background:#F1EFEA'}">${w}${off ? '<small style="text-decoration:none;color:#2F5FC4;font-weight:800">↺</small>' : '<small style="color:rgba(21,21,21,.35)">✕</small>'}</span>`;
+if (v === 'e5') body = head + DXS + sec('#3E8A4F', '소견', '문장을 누르면 아래 칸에 들어가요', `<div class="cc">${NOTE.map(n => chip(n, true)).join('')}</div>`)
+  + `<div class="fl"><label>주의할 점 · 낱말을 누르면 빠져요</label><div class="box" style="padding:8px">${NOTE.map(n => n.split(' ')).flat().map((w, j, a) => tok(w, j >= a.length - 3)).join('')}</div></div>`;
 const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
-L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
+L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div>${extra}</div>`;
 const s = +(new URLSearchParams(location.search).get('s') || 0); if (s) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = s; }, 50);
 </script></body></html>
