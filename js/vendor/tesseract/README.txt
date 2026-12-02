@@ -7,3 +7,4 @@
 - lang/kor.traineddata : tesseract-ocr/tessdata_fast main (Apache-2.0), 1,677,415 bytes, sha256 6b85e11d9bbf0786…
 라이선스 전문: LICENSE-Apache-2.0.txt
 - lang-best/kor.traineddata : tesseract-ocr/tessdata_best main (Apache-2.0), 12,528,128 bytes — 정확도 우선(2026-12-01 사용자 F안). 앱은 이쪽을 씀, lang/ 의 fast 는 비교·예비용
+- lang/eng.traineddata, lang-best/eng.traineddata : tesseract-ocr/tessdata_fast main 영문(Apache-2.0), 4,113,088 bytes — 'kor+eng' 로 mg·ml·숫자 섞인 글자 읽기(12-02 사용자 ②안). 두 폴더에 같은 파일

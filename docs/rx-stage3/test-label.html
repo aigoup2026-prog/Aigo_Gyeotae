@@ -1,0 +1,46 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>이름표 양식 처방전 시험</title>
+<style>body{font-family:sans-serif;margin:16px;background:#f4f3ef}pre{white-space:pre-wrap;background:#fff;padding:10px;font-size:12px}img{max-width:320px;border:1px solid #ccc;margin:4px}</style></head><body>
+<h3>이름표 양식(‘1회 투여량: 1 1일 투여횟수: 3 투약일수: 3’) — 지어낸 처방전, 실제 아님</h3><div id="imgs"></div><pre id="out">준비 중…</pre>
+<div id="app" style="display:none"></div>
+<script src="/js/rx-parse.js"></script><script src="/js/rx-warp.js"></script><script src="/js/rx.js"></script>
+<script>
+const TR = [['타이레놀정 500밀리그람', '1', '', '3', '3'], ['뮤코펙트정', '1', '', '3', '3'], ['아모디핀정 5mg', '1', '', '1', '30'], ['시네츄라시럽', '15', 'ml', '1', '3'], ['가스모틴정 5mg', '1', '', '3', '3']];
+function doc(g, W, H) {
+  g.fillStyle = '#fbfbf9'; g.fillRect(0, 0, W, H); g.fillStyle = '#151515'; g.strokeStyle = '#333'; g.lineWidth = 2; g.textBaseline = 'middle';
+  g.font = 'bold 52px "Malgun Gothic"'; g.textAlign = 'center'; g.fillText('처 방 전', W / 2, 90); g.font = '28px "Malgun Gothic"'; g.fillText('(환자보관용)', W / 2, 140); g.textAlign = 'left';
+  g.strokeRect(60, 190, W - 120, 220); g.font = '22px "Malgun Gothic"'; [['환자성명', '■■■', '의료기관', '시험의원'], ['교부일', '2026-11-28', '전화', '000-0000'], ['질병분류', '', '', '']].forEach((r, i) => { const y = 230 + i * 60; g.fillText(r[0], 80, y); g.fillText(r[1], 260, y); g.fillText(r[2], 640, y); g.fillText(r[3], 820, y); });
+  g.strokeRect(60, 440, W - 120, 900); g.font = '24px "Malgun Gothic"'; g.fillText('약 정 보', 80, 470);
+  TR.forEach((r, i) => { const y = 540 + i * 140; g.font = 'bold 34px "Malgun Gothic"'; g.fillText('☑ ' + r[0], 90, y); g.font = '30px "Malgun Gothic"'; g.fillText(`1회 투여량: ${r[1]}${r[2]}  1일 투여횟수: ${r[3]}  투약일수: ${r[4]}`, 130, y + 52); });
+  g.font = '28px "Malgun Gothic"'; g.fillText('2026 년  11 월  28 일', 480, 1420); g.fillText('의사 서명/날인', 700, 1540);
+}
+function shot(paperW, deg) {
+  const W = 1240, H = 1754, d = document.createElement('canvas'); d.width = W; d.height = H; doc(d.getContext('2d'), W, H);
+  const s = paperW / W, pw = Math.round(W * s), ph = Math.round(H * s), mx = Math.round(pw * 0.9), my = Math.round(ph * 0.08);
+  const c = document.createElement('canvas'); c.width = pw + 2 * mx; c.height = ph + 2 * my; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, c.width, 0); gr.addColorStop(0, '#8a5a2b'); gr.addColorStop(1, '#b07a43'); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180); g.imageSmoothingQuality = 'high'; g.drawImage(d, -pw / 2, -ph / 2, pw, ph); g.restore();
+  /* 모서리는 사람이 맞춘 것처럼 기울기를 반영(살짝 어긋남) */
+  const cx = c.width / 2, cy = c.height / 2, r = deg * Math.PI / 180, rot = ([x, y]) => [cx + (x - cx) * Math.cos(r) - (y - cy) * Math.sin(r), cy + (x - cx) * Math.sin(r) + (y - cy) * Math.cos(r)];
+  const P = [[mx, my], [mx + pw, my], [mx + pw, my + ph], [mx, my + ph]].map(rot).map(([x, y], i) => [x / c.width + (i % 2 ? .004 : -.004), y / c.height + (i < 2 ? -.006 : .006)]);
+  return { c, pts: P };
+}
+function score(items) {
+  let found = 0, nums = 0; const bad = [];
+  for (const t of TR) { const it = items.map(i => [i, RxParse.dJ(i.read || '', t[0])]).filter(a => a[1] < 0.45).sort((a, b) => a[1] - b[1]).map(a => a[0])[0]; if (!it) { bad.push(t[0] + ':없음'); continue; } found++;
+    if (String(it.dose) === t[1] && String(it.freq) === t[3] && String(it.days) === t[4]) nums++; else bad.push(`${t[0].slice(0, 4)} ${it.dose}/${it.freq}/${it.days}`); }
+  return `약 ${found}/5 숫자 ${nums}/5 ${bad.length ? '· ' + bad.join(', ') : ''}`;
+}
+(async () => {
+  const out = document.getElementById('out'), log = s => out.textContent += '\n' + s; out.textContent = '';
+  const s0 = shot(700, 1.5); const im = new Image(); im.src = s0.c.toDataURL('image/jpeg', .7); document.getElementById('imgs').appendChild(im);
+  for (const [nm, langs, model, opt] of [['한글만·정확·③없음', 'kor', 'best', { noCells: 1 }], ['한글만·정확·③', 'kor', 'best', {}], ['한글+영문·정확·③(앱 설정)', 'kor+eng', 'best', {}], ['한글+영문·빠름·③', 'kor+eng', 'fast', {}]]) {
+    await rxSetLangs(langs); await rxSetModel(model); let t = 0;
+    for (const [pw, deg] of [[900, 0], [700, 1.5], [493, 1.5], [493, 3]]) {
+      const s = shot(pw, deg), o = await RxRead(s.c, s.pts, 'rx', opt); t += o.ms;
+      log(`${nm} | 종이 ${pw}px ${deg}° | ${score(o.rx.items)} | 칩 ${o.rx.chips.length} | ${o.ms}ms`); o.warp.width = o.warp.height = 0;
+    }
+    log(`— ${nm} 평균 ${Math.round(t / 4)}ms`);
+  }
+  document.title = 'DONE';
+})().catch(e => { document.getElementById('out').textContent += '\n오류 ' + (e && e.stack || e); document.title = 'ERR'; });
+</script></body></html>

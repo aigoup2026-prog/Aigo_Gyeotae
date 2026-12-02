@@ -189,6 +189,8 @@
   const VP = '/js/vendor/tesseract/';
   /* F(12-01 사용자): 정확한 한글 모델(tessdata_best, 12.5MB). 'fast' 로 바꾸면 빠른 모델(1.7MB) */
   let MODEL = 'best';
+  /* ② (12-02): 한글+영문 같이 — mg·ml·숫자 섞인 글자를 더 잘 읽어요(영문은 빠른 모델 4.1MB) */
+  let LANGS = 'kor+eng';
   /* 엔진 판은 앱이 직접 골라요: SIMD 되면 simd 판. (relaxedsimd 판은 정확한 모델에서 멈춰서 안 씀) */
   const SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
   const ENG = { p: null, worker: null, dict: null, kcd: null, ready: false, err: null, prog: 0 };
@@ -203,7 +205,7 @@
       const idx = await fetch('/data/index.json').then(r => r.json()).catch(() => ({ drugs: 'drugs-sample.json', kcd: 'kcd-sample.json' }));
       const [dj, kj] = await Promise.all([fetch('/data/' + idx.drugs).then(r => r.json()), fetch('/data/' + idx.kcd).then(r => r.json())]);
       ENG.dict = dj.items || []; ENG.kcd = kj.codes || {};
-      ENG.worker = await Tesseract.createWorker('kor', 1, {
+      ENG.worker = await Tesseract.createWorker(LANGS, 1, {
         workerPath: VP + 'worker.min.js', corePath: VP + 'core/' + (SIMD ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'),
         langPath: VP + (MODEL === 'best' ? 'lang-best' : 'lang'), gzip: false, cacheMethod: 'none',
         logger: (m) => { if (m && typeof m.progress === 'number') { ENG.prog = m.progress; ENG.stage = m.status || ''; onProg(); } }
@@ -226,7 +228,7 @@
   const subOf = (r) => [String(r.freq || '').trim() ? `하루 ${num(r.freq) || r.freq}번` : '', r.usage, String(r.days || '').trim() ? `${num(r.days) || r.days}일` : ''].filter(Boolean).join(' · ');
   function rowToItem(r, id) {
     const fam = cardMeds().map(x => String(x[0]).trim()), P = window.RxParse;
-    const m = P.matchName(r.read, fam, ENG.dict, r.conf), it = { id, on: true, read: r.read, dose: r.dose || '', freq: r.freq || '', days: r.days || '', usage: r.usage || '', box: r.box, choice: null, typing: false, typed: '' };
+    const m = P.matchName(r.read, fam, ENG.dict, r.conf), it = { id, on: true, read: r.read, dose: r.dose || '', freq: r.freq || '', days: r.days || '', unit: r.unit || '', usage: r.usage || '', box: r.box, choice: null, typing: false, typed: '' };
     it.sub = subOf(it);
     if (!m.sure) { it.kind = 'name'; it.cands = m.cands.length ? m.cands.map(c => ({ v: c.note === '카드에 있던 약' ? c.v : P.pretty(c.v), prod: c.prod ? P.pretty(c.prod) : '', note: c.note })) : []; return it; }
     it.name = m.existing ? m.value : P.pretty(m.value); it.prod = P.pretty(m.prod || m.value); it.existing = m.existing;
@@ -258,7 +260,14 @@
   /* ── 처방전 읽기 묶음: 줄 단위 + B(위치로 줄·칸) + D(숫자 칸 따로) → 약 줄과 칩 ── */
   async function readRx(cv, lines, words, rl, alive, opt) {
     const P = window.RxParse, isDrug = (s) => P.FORM.test(s) || !!dictNear(s);
-    const A = P.parseRx(lines), B = P.parseRxWords(words, { vLines: rl.vLines, isDrug });
+    const A = P.parseRx(lines);
+    /* ① 이름표 줄(‘1회 투여량: 1 …’) 양식이면 줄 단위 결과가 정답에 가까워요 → B(표 칸)는 건너뛰고 ③ 숫자 자리만 다시 읽기 */
+    if (A.rows.some(r => r.lab != null)) {
+      if (!(opt && opt.noCells)) await readLabelDigits(cv, lines, A.rows, alive);
+      const rowsL = A.rows.slice().sort((a, b) => (a.lab != null ? a.lab : 1e9) - (b.lab != null ? b.lab : 1e9));
+      return { issued: A.issued, rows: rowsL, chips: makeChips(lines, null) };
+    }
+    const B = P.parseRxWords(words, { vLines: rl.vLines, isDrug });
     if (B.bands && B.table && B.rows.length && !(opt && opt.noCells)) await readCells(cv, B, alive);
     let rows = B.rows.length >= A.rows.length ? B.rows : A.rows;
     for (const o of (rows === B.rows ? A.rows : B.rows)) if (!rows.some(r => P.dJ(r.read, o.read) < 0.3)) rows = rows.concat([o]);
@@ -285,6 +294,31 @@
         }
       }
     } catch (e) { /* 칸 읽기가 안 되면 B 값 그대로 */ }
+    finally { try { await ENG.worker.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) { } }
+  }
+  /* ③ 숫자 자리만 다시 읽기(12-02): 이름표 줄에서 '1회'·'투여횟수'·'투약일수' 다음 낱말 상자만 '숫자만'으로 한 번 더 */
+  async function readLabelDigits(cv, lines, rows, alive) {
+    const LABW = { dose: /회$|투[여약]량/, freq: /^[1lI|]일$|횟수/, days: /일수|일분/ };
+    try {
+      await ENG.worker.setParameters({ tessedit_char_whitelist: '0123456789./', tessedit_pageseg_mode: '8' });
+      for (const row of rows) {
+        if (row.lab == null || !lines[row.lab]) continue;
+        const ws = lines[row.lab].words || [];
+        for (const k of ['dose', 'freq', 'days']) {
+          if (alive && !alive()) return;
+          if (row[k] && okNum(k, row[k], row.unit)) continue;   /* 이미 말이 되는 칸은 다시 안 읽어요(시간 아끼기) */
+          const li = ws.findIndex(w => LABW[k].test(String(w.text).replace(/[:：;.]/g, ''))); if (li < 0) continue;
+          let v = (k === 'days' && /^[0-9]/.test(ws[li].text)) ? ws[li] : ws.slice(li + 1).find(w => /[0-9lIO|]/.test(w.text) && !/투|횟|일수/.test(w.text));
+          if (!v || !v.box) continue;
+          const b = v.box, rect = { left: Math.max(0, b.x0 - 4), top: Math.max(0, b.y0 - 4), width: Math.min(cv.width - Math.max(0, b.x0 - 4), b.x1 - b.x0 + 8), height: Math.min(cv.height - Math.max(0, b.y0 - 4), b.y1 - b.y0 + 8) };
+          if (rect.width < 4 || rect.height < 4) continue;
+          const res = await ENG.worker.recognize(cv, { rectangle: rect });
+          const d = String(res.data.text || '').replace(/[^0-9./]/g, '');
+          /* 첫 결과가 이미 말이 되면 그대로 둬요(‘15ml’의 ml 이 숫자로 읽혀 150 이 되는 것 막기) — 비었거나 범위 밖일 때만 바꿈 */
+          if (d && /^[0-9]{1,3}(?:\.[0-9]+)?$|^[0-9]\/[0-9]$/.test(d) && (!row[k] || !okNum(k, row[k], row.unit)) && okNum(k, d, row.unit)) row[k] = d;
+        }
+      }
+    } catch (e) { /* 다시 읽기가 안 되면 첫 결과 그대로 */ }
     finally { try { await ENG.worker.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); } catch (e) { } }
   }
   /* 칩: 읽은 줄 중 약 같은 낱말(사전에 가깝거나 정·캡슐·mg) — 사람 정보 칸은 빼요 */
@@ -329,8 +363,10 @@
   /* ── 숫자 검사 (1회 0.25–10, 하루 1–6, 일수 1–180) ── */
   const num = (v) => { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); return isNaN(n) ? NaN : n; };
   const RANGE = { dose: [0.25, 10], freq: [1, 6], days: [1, 180] };
-  const okNum = (k, v) => { const n = num(v); return n >= RANGE[k][0] && n <= RANGE[k][1]; };
-  function badOf(it) { return ['dose', 'freq', 'days'].filter(k => !okNum(k, it[k])); }
+  /* ④ (12-02) 1회 양은 단위마다 범위가 달라요: 시럽(ml) 0.5~60, 가루(g) 0.1~20, 그 밖(정·캡슐·포) 0.25~10 */
+  const DOSE_BY_UNIT = { ml: [0.5, 60], g: [0.1, 20] };
+  const okNum = (k, v, unit) => { const n = num(v), r = k === 'dose' && DOSE_BY_UNIT[unit] ? DOSE_BY_UNIT[unit] : RANGE[k]; return n >= r[0] && n <= r[1]; };
+  function badOf(it) { return ['dose', 'freq', 'days'].filter(k => !okNum(k, it[k], it.unit)); }
   function warnText(it) {
     const b = badOf(it);
     if (!b.length) return `하루 ${num(it.freq)}번으로 넣을게요.`;
@@ -432,7 +468,7 @@
   const suggHTML = (it, q) => `<div class="rx-sugg">${dictSearch(q).map(d => `<button data-act="rx-pick" data-id="${it.id}" data-v="${T(d)}">${T(d)}</button>`).join('') || '<span>사전에 없어요. 쓴 그대로 넣을게요.</span>'}</div>`;
   function numsHTML(it) {
     const b = badOf(it), lab = (k, t, mode) => `<label class="${b.includes(k) ? 'bad' : ''}">${t}<input data-num="${k}" data-id="${it.id}" value="${T(it[k])}" ${mode ? 'inputmode="decimal"' : ''} aria-invalid="${b.includes(k)}" aria-describedby="rxW_${it.id}"></label>`;
-    return `<div class="rx-nums">${lab('dose', '1회', 0)}${lab('freq', '하루 (번)', 1)}${lab('days', '일수', 1)}</div>
+    return `<div class="rx-nums">${lab('dose', it.unit ? `1회 (${T(it.unit)})` : '1회', 0)}${lab('freq', '하루 (번)', 1)}${lab('days', '일수', 1)}</div>
       <p class="rx-warn ${b.length ? '' : 'ok'}" id="rxW_${it.id}">${T(warnText(it))}</p>`;
   }
   function rowName(it) {
@@ -712,7 +748,7 @@
     await ENG.worker.setParameters({ tessedit_pageseg_mode: isRx ? '6' : '4', preserve_interword_spaces: '1', tessedit_char_whitelist: '' });
     const res = await ENG.worker.recognize(ocr, {}, { text: true, blocks: true }); if (!alive()) return null;
     step(2); await frame2();
-    const lines = [], words = []; (res.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { lines.push({ text: l.text, conf: l.confidence, box: l.bbox }); (l.words || []).forEach(x => words.push({ text: x.text, conf: x.confidence, box: x.bbox })); })));
+    const lines = [], words = []; (res.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { const lw = (l.words || []).map(x => ({ text: x.text, conf: x.confidence, box: x.bbox })); lines.push({ text: l.text, conf: l.confidence, box: l.bbox, words: lw }); lw.forEach(x => words.push(x)); })));
     /* 시험 표시용 숫자(글은 담지 않음): 종이가 사진에서 몇 픽셀 폭이었나·줄 수·평균 확신·남은 기울기·지운 세로선 */
     const d = (a, b) => Math.hypot((a[0] - b[0]) * iw, (a[1] - b[1]) * ih);
     const dbg = { photo: iw + '×' + ih, paper: Math.round((d(pts[0], pts[1]) + d(pts[3], pts[2])) / 2), lines: lines.length, conf: Math.round(res.data.confidence || 0), angle: Math.round(ds.angle * 10) / 10, vlines: rl.vLines.length };
@@ -726,6 +762,7 @@
     return out;
   }
   /* 합성 시험 페이지용(docs/rx-stage3). 사진·글을 밖으로 보내지 않아요 */
+  window.rxSetLangs = async (l) => { if (l === LANGS) return; LANGS = l; if (ENG.worker) { try { await ENG.worker.terminate(); } catch (e) { } } ENG.p = null; ENG.worker = null; ENG.ready = false; };
   window.rxSetModel = async (m) => { if (m === MODEL) return; MODEL = m; if (ENG.worker) { try { await ENG.worker.terminate(); } catch (e) { } } ENG.p = null; ENG.worker = null; ENG.ready = false; };
   window.RxRead = async (im, pts, type, opt) => { await Promise.all([loadScript('/js/rx-warp.js'), loadScript('/js/rx-parse.js')]); await engine(); const t0 = performance.now(); const o = await processImg(im, pts, type, opt); o.ms = Math.round(performance.now() - t0); return o; };
 
@@ -765,7 +802,7 @@
     for (const it of R.items) {
       if (!it.on || it.kind === 'ok' || it.existing) continue;
       const nm = it.kind === 'name' ? it.choice : it.name;
-      if (nm && !have(nm)) { meds.push([nm, subOf(it), meta(it, { dose: it.dose, freq: num(it.freq), days: num(it.days) })]); fresh.push(nm); }
+      if (nm && !have(nm)) { meds.push([nm, subOf(it), meta(it, { dose: it.dose, unit: it.unit || '', freq: num(it.freq), days: num(it.days) })]); fresh.push(nm); }
     }
     S_.card.meds = meds;
     const md_ = maxDays() || 28;

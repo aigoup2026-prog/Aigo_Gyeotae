@@ -19,7 +19,7 @@
   /* 비교용으로 다듬기: 공백·괄호 속·제형 꼬리 정리, 밀리그램→mg */
   /* 제형 뒤 용량의 'mg'가 숫자로 읽힌 것 되돌리기: 노바스크정 559→5mg, 에빅사정 10009→10mg, 509→5mg, 5079→5mg */
   const MGFIX = /(정|캡슐|서방정)\s*(\d+?)\s*(0{0,2}9|59|0?79|0?19|609|m9|mq|rng)$/;
-  const mgfix = (s) => String(s || '').replace(MGFIX, (m, f, n) => f + n + 'mg');
+  const mgfix = (s) => String(s || '').replace(/(정|캡슐)\s*S\s*mg/g, '$1 5mg').replace(MGFIX, (m, f, n) => f + n + 'mg');
   function norm(s) {
     return mgfix(String(s || '').trim()).toLowerCase().replace(/(\d)o/g, '$10').replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/\([^)]*\)/g, '').replace(/밀리그람|밀리그램|미리그람/g, 'mg').replace(/마이크로그램/g, 'mcg')
       .replace(/[\s·.,_\-]/g, '').replace(/m[gq9]$/, 'mg');
@@ -126,6 +126,27 @@
    * 처방전 글 → { issued, rows:[{read, dose, freq, days, usage, conf, line}] }
    * lines: [{text, conf}] (글자 읽기 결과 줄) 또는 문자열 배열
    */
+  /* ① 이름표-숫자 읽기 (12-02): ‘1회 투여량: 1  1일 투여횟수: 3  투약일수: 3’, 약봉투식 ‘1회 1정 1일 3회 3일분’ */
+  /* 숫자: 숫자로 시작(뒤에 O·l 이 섞여도 됨), 또는 홀로 선 l·I·|(=1). ‘FOS’의 O 같은 글자 속 O 는 숫자로 안 봐요 */
+  const NV = '(\\d\\s*/\\s*\\d|[0-9][0-9lIOo]*(?:[.,][0-9]+)?|[lI|](?=\\s|$))';
+  /* 이름표 글자가 잘못 읽혀도(투여량→FOS·SOS, 횟수→뒷수) 이름표와 숫자 사이 숫자 아닌 글자 8자까지는 건너뛰어요 */
+  const LAB = {
+    dose: new RegExp('(?:^|[^0-9])[1lI|]\\s*회[^0-9\\n]{0,8}?' + NV + '\\s*(정|캡슐|캅셀|포|매|알|ml|mL|ML|mi|m1|rnl|㎖|cc|CC|g|T|C)?'),
+    freq: new RegExp('(?:^|[^0-9])[1lI|]\\s*일(?!\\s*분)[^0-9\\n]{0,8}?' + NV + '\\s*(?:회|번)?(?!\\s*일)'),
+    days: new RegExp('(?:총\\s*)?투\\s*[여약]\\s*일\\s*수[^0-9\\n]{0,4}?' + NV + '|' + NV + '\\s*일\\s*분')
+  };
+  function labelVals(text) {
+    const t = String(text || ''), out = { n: 0, before: t, unit: '' }; let first = t.length;
+    for (const k of ['dose', 'freq', 'days']) {
+      const m = t.match(LAB[k]); if (!m) continue;
+      const v = (m[1] || m[2] || '').replace(/\s/g, ''); if (!v) continue;
+      out[k] = fixNum(v).replace(/,/g, '.'); out.n++; first = Math.min(first, m.index);
+      if (k === 'dose' && m[2]) out.unit = m[2].toLowerCase().replace('㎖', 'ml').replace('cc', 'ml').replace(/^(mi|m1|rnl)$/, 'ml');
+    }
+    out.before = t.slice(0, first);
+    if (out.dose && /\//.test(out.dose)) { const [x, y] = out.dose.split('/').map(Number); if (y) out.dose = String(x / y); }
+    return out;
+  }
   function parseRx(lines) {
     const L = (lines || []).map(l => typeof l === 'string' ? { text: l, conf: 90 } : l);
     const all = L.map(l => l.text).join('\n');
@@ -140,6 +161,21 @@
       if (rows.length && rows[rows.length - 1]._li === li - 1 && !rows[rows.length - 1].usage) {
         const u = String(l.text || '').trim().replace(/심후/g, '식후').replace(/펀$/, '전');
         if (u.length <= 14 && !/\d\s+\d/.test(u) && USAGE.test(u)) { rows[rows.length - 1].usage = u.replace(/[^가-힣0-9 ]/g, '').trim(); continue; }
+      }
+      /* ① 이름표 줄: 같은 줄 앞에 약 이름이 있으면 새 약 줄, 없으면 바로 위(3줄 안) 약 줄의 빈 칸을 채워요 */
+      const lv = labelVals(l.text);
+      if (lv.n >= 2) {
+        const nm = collapse(lv.before).replace(/^[^가-힣a-zA-Z]+/, '').replace(/^\d{6,}\s*/, '').trim();
+        const base0 = { conf: l.conf == null ? 90 : l.conf, lab: li };
+        if (nm && /[가-힣]{2,}/.test(nm) && FORM.test(nm) && nameLike(nm) && !SKIP.test(nm)) { rows.push(Object.assign({ read: nm, dose: lv.dose || '', freq: lv.freq || '', days: lv.days || '', unit: lv.unit, usage: '', _li: li }, base0)); continue; }
+        let prev = rows.length && rows[rows.length - 1];
+        /* 바로 위 줄이 약 줄로 안 잡혔으면(‘시네츄라시럼’처럼 제형 글자가 틀림) 그 줄을 약 이름으로 */
+        if ((!prev || prev._li < li - 1 || prev.lab != null) && li > 0) {
+          const up = collapse(String(L[li - 1].text || '')).replace(/^[^가-힣a-zA-Z]+/, '').trim();
+          if (up && /[가-힣]{2,}/.test(up) && nameLike(up) && !SKIP.test(up) && labelVals(up).n < 2 && !/년|월|일$/.test(up)) { prev = { read: up, dose: '', freq: '', days: '', usage: '', conf: Math.min(L[li - 1].conf || 60, 59), _li: li - 1 }; rows.push(prev); }
+        }
+        if (prev && li - prev._li <= 3 && prev.lab == null) { ['dose', 'freq', 'days'].forEach(k => { if (!prev[k] && lv[k]) prev[k] = lv[k]; }); if (lv.unit) prev.unit = lv.unit; prev.lab = li; prev._li = li; prev.conf = Math.max(prev.conf || 0, 60); }
+        continue;
       }
       /* 표 테두리로 읽힌 기호(| ㅣ - : 등 홀로 선 것)는 지워요 — '|'가 숫자 1로 바뀌지 않게 */
       const raw = String(l.text || '').replace(/[\[\]{}“”"']/g, ' ').replace(/(^|\s)[|ㅣ!\-–—:;.,_~]+(?=\s|$)/g, ' ').replace(/(^|\s)[|ㅣ!\-–—:;.,_~]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim(); if (raw.length < 4) continue;
@@ -170,6 +206,13 @@
       rows.push({ read, dose, freq: fixNum(tok[idx - 1]), days: fixNum(tok[idx]), usage: tok.slice(idx + 1).join(' ').replace(/심후/g, '식후').replace(/[^가-힣0-9a-zA-Z ]/g, '').trim(), conf: l.conf == null ? 90 : l.conf, _li: li });
     }
     rows.forEach(r => { delete r._li; r.usage = /[가-힣]/.test(r.usage) ? r.usage.replace(/[심점]후/g, '식후') : ''; });
+    /* 시럽 1회 양 ‘15ml’의 ml 이 숫자로 읽혀 150·1507·15001 이 된 경우 → 15 + ml */
+    rows.forEach(r => {
+      if (!/시[럽럼립]|현탁|액$|ml/i.test(r.read + ' ' + (r.unit || ''))) return;
+      const m = String(r.dose || '').match(/^(\d{1,2})(0|07|01|001|0l|1)$/);
+      if (m && +r.dose > 60) { r.dose = m[1]; r.unit = 'ml'; }
+      else if (!r.unit && +r.dose >= 1 && +r.dose <= 60 && /시[럽럼립]|현탁/.test(r.read)) r.unit = 'ml';
+    });
     return { issued, rows };
   }
 
@@ -293,6 +336,6 @@
   function pretty(nm) {
     return mgfix(String(nm || '').replace(/\([^)]*\)/g, '').trim()).replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
   }
-  const api = { jamo, norm, base, lev, dJ, matchName, parseRx, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
+  const api = { jamo, norm, base, lev, dJ, matchName, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);
