@@ -390,7 +390,52 @@
       const date = u === '주' ? addDays(issued, k * 7) : u === '일' ? addDays(issued, k) : addMonths(issued, k);
       const label = `${k}${u === '달' ? '개월' : u} 후`; if (!next.some(x => x.label === label)) next.push({ label, date });
     }
-    return { issued, issuedFound: !!issuedFound, dept, codes, next };
+    /* (12-02) 구역 나누기 + 병명 글로 찾기: 코드를 잘못 읽어도(‘『00.9’) 병명 글이 사전 이름과 맞으면 그 코드로 */
+    const sections = opSections(t);
+    const dxLines = sections.dx.length ? sections.dx : t.split('\n').filter(l => /[가-힣]{4,}/.test(l));
+    for (const line of dxLines) {
+      const hit = kcdByName(line, kcd, !sections.dx.length);
+      if (hit && !seen.has(hit.code) && !codes.some(c => c.name === hit.name)) { seen.add(hit.code); codes.push({ code: hit.code, name: hit.name, parent: false, byName: true }); }
+    }
+    return { issued, issuedFound: !!issuedFound, dept, codes, next, sections };
+  }
+  /* 소견서 구역: 상병명(dx) · 소견(note) · 향후 치료(plan). 이름·주민번호·의료기관 줄은 담지 않아요 */
+  const SEC = [[/^(상\s*병\s*명|진\s*단\s*명|병\s*명|진\s*단)\s*[:：]?\s*/, 'dx'], [/^(임상\s*소견|소\s*견(?!\s*서)|의\s*견|치료\s*내용)\s*[:：]?\s*/, 'note'], [/^(향후\s*치료\s*(계획|의견)?|치료\s*계획|향후\s*계획|향후)\s*[:：_]?\s*/, 'plan']];
+  const SKIPL = /성\s*명|주민|등록번호|생년월일|연령|성별|주\s*소|전화|진료과|발행|발급|의료기관|병원|의원|의사|면허|서명|날인|소\s*견\s*서$/;
+  function opSections(text) {
+    const out = { dx: [], note: [], plan: [] }; let cur = null;
+    for (let raw of String(text || '').split('\n')) {
+      let l = raw.replace(/[|_]+/g, ' ').replace(/\s{2,}/g, ' ').trim(); if (!l) continue;
+      let hit = null; for (const [re, k] of SEC) { if (re.test(l)) { hit = k; l = l.replace(re, '').trim(); break; } }
+      if (hit) cur = hit; else if (SKIPL.test(l)) { cur = null; continue; }
+      if (cur && l && /[가-힣0-9]/.test(l)) out[cur].push(l);
+    }
+    return out;
+  }
+  /* 병명 사전에서 글로 찾기: ① 줄 안에 사전 병명이 통째로 들어 있으면 가장 긴 것 ② 아니면 두 글자 묶음이 가장 많이 겹치는 병명(0.72 이상) */
+  function kcdIndex(K) {
+    if (K._nx) return K._nx;
+    const names = [], inv = new Map();
+    for (const code in K) { const nm = K[code], n = String(nm).replace(/[^가-힣0-9]/g, ''); if (n.length < 3) continue; const id = names.length; names.push({ code, name: nm, n, bg: new Set() });
+      for (let i = 0; i < n.length - 1; i++) { const b = n.slice(i, i + 2); names[id].bg.add(b); }
+      names[id].bg.forEach(b => { if (!inv.has(b)) inv.set(b, []); inv.get(b).push(id); }); }
+    Object.defineProperty(K, '_nx', { value: { names, inv }, enumerable: false }); return K._nx;
+  }
+  function kcdByName(line, K, strict) {
+    if (!K || !Object.keys(K).length) return null;
+    const h = (' ' + line + ' ').replace(/\s[^\s가-힣]+(?=\s)/g, ' ').replace(/[^가-힣0-9]/g, '');   /* 한글 없는 낱말(코드 ‘F00.9’)만 빼고 ‘2형’ 같은 숫자는 남겨요 */ if (h.length < (strict ? 5 : 3)) return null;
+    const X = kcdIndex(K);
+    /* ① 통째로 들어 있음 (짧은 병명이 긴 병명 일부로 걸리지 않게 가장 긴 것) */
+    const bg = new Set(); for (let i = 0; i < h.length - 1; i++) bg.add(h.slice(i, i + 2));
+    const cnt = new Map(); bg.forEach(b => (X.inv.get(b) || []).forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1)));
+    let best = null, bs = 0;
+    cnt.forEach((c, id) => {
+      const it = X.names[id];
+      /* 사전 병명이 줄 안에 통째로: 줄을 얼마나 덮는지(전부 = 1.0). 짧은 병명이 긴 병명 일부로 이기지 않게 */
+      if (it.n.length >= 4 && h.includes(it.n)) { const s = it.n.length / h.length + 0.001; if (s > bs) { bs = s; best = it; } if (s >= 0.8) return; }
+      const s = 2 * c / (it.bg.size + bg.size); if (s > bs) { bs = s; best = it; }
+    });
+    return best && bs >= (strict ? 0.85 : 0.72) ? { code: best.code, name: best.name, score: bs } : null;
   }
 
   /* 사전 이름을 화면용으로: '노바스크정5밀리그램(암로디핀베실산염)' → '노바스크정 5mg' */
@@ -406,6 +451,6 @@
     for (const it of pool) { const p = pretty(it[0]), m = p.match(STR); if (m && p.replace(STR, '').trim() === st) out.add(m[1] + m[2].toLowerCase()); }
     return [...out].sort((a, b) => parseFloat(a) - parseFloat(b));
   }
-  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, mgByDict, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
+  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, mgByDict, opSections, kcdByName, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);
