@@ -59,7 +59,32 @@
    * 약 이름 맞추기. family: 돌봄 카드 약 이름 [..], dict: [[표시 이름, 성분]..]
    * → { sure, value, existing, cands:[{v, prod, note, d}] }
    */
+  /* 함량 뒤 ‘mg’가 숫자로 읽힌 것(‘500mg’→‘500078’, ‘5mg’→‘5018’·‘508’)을 사전으로 확인하고 되돌려요.
+     끝자리가 mg 모양(0·01·07 + 8·9)이면 떼어 보고, 이름이 비슷한 사전 약에 그 함량이 실제로 있을 때만 고쳐요(없는 함량은 안 만듦) */
+  const MGTAIL = /^0{0,2}[017]?[89]$/;
+  function mgByDict(read, dict) {
+    const s = String(read || '').trim(), m = s.match(/^(.*?[가-힣](?:정|캡슐))\s*([0-9OoIl]{2,8})$/) || s.match(/^(.*?[가-힣]{2,})\s+([0-9OoIl]{2,8})$/);   /* ‘정’이 빠진 ‘노바스크 5018’도 */
+    if (!m || !dict || !dict.length) return s;
+    const name = m[1], dg = m[2].replace(/[Oo]/g, '0').replace(/[Il]/g, '1');
+    if (!/[89]$/.test(dg)) return s;
+    const nc = /(정|캡슐)$/.test(name) ? name : name + '정';   /* 사전 이름과 견줄 때는 ‘정’을 붙여서 */
+    const idx = dictIndex(dict), n0 = norm(name), pool = (idx && idx.get(n0[0])) || dict, near = [];
+    for (const it of pool) {
+      const p = pretty(it[0]), sm = p.match(STR); if (!sm) continue;
+      const st = p.replace(STR, '').trim(); if (Math.abs(st.length - nc.length) > 3) continue;
+      const d = dJ(nc, st); if (d <= 0.3) near.push([d, sm[1]]);
+    }
+    /* 이름이 가장 가까운 약의 함량만 봐요(비슷한 다른 약의 함량으로 잘못 자르지 않게: ‘리피토 2009’ → 20mg, 200mg 아님) */
+    const dmin = Math.min(...near.map(x => x[0])), have = new Set(near.filter(x => x[0] <= dmin + 0.05).map(x => x[1]));
+    if (have.has(dg)) return s;   /* 그대로 맞는 함량이면 손대지 않아요 */
+    for (let k = 1; k <= 4 && k < dg.length; k++) {
+      const tail = dg.slice(-k), num = dg.slice(0, -k);
+      if (MGTAIL.test(tail) && !/^0\d/.test(num) && have.has(num)) return name + ' ' + num + 'mg';
+    }
+    return s;
+  }
   function matchName(read, family, dict, conf) {
+    read = mgByDict(read, dict);
     const r = norm(read); if (r.length < 2) return { sure: false, value: '', existing: false, cands: [] };
     const rb = base(read);
     /* ① 돌봄 카드 약: 기본 이름이 들어 있거나(‘치매약 아리셉트’ ⊃ ‘아리셉트’) 아주 가까우면 */
@@ -381,6 +406,6 @@
     for (const it of pool) { const p = pretty(it[0]), m = p.match(STR); if (m && p.replace(STR, '').trim() === st) out.add(m[1] + m[2].toLowerCase()); }
     return [...out].sort((a, b) => parseFloat(a) - parseFloat(b));
   }
-  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
+  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, mgByDict, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

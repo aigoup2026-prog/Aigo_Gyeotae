@@ -276,7 +276,7 @@
       if (top && top.note !== '카드에 있던 약' && P.strengths) {
         const opts = P.strengths(top.v, ENG.dict);
         if (opts.length >= 2) {
-          const st = P.stem(top.v), rm = P.norm(r.read).match(/(\d+(?:\.\d+)?)(mcg|mg)?$/), rn = rm ? rm[1] + (rm[2] || 'mg') : '';
+          const st = P.stem(top.v), rm = P.norm(P.mgByDict ? P.mgByDict(r.read, ENG.dict) : r.read).match(/(\d+(?:\.\d+)?)(mcg|mg)?$/), rn = rm ? rm[1] + (rm[2] || 'mg') : '';
           it.mg = { name: st, opts: opts.slice(0, 6), sel: opts.includes(rn) ? rn : '', num: rm ? rm[1] : '' };
           it.cands = [top].concat(it.cands.slice(1).filter(c => P.stem(c.v) !== st));
         }
