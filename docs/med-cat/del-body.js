@@ -42,3 +42,16 @@ const sheet3 = (m) => `<div class="kdim"></div><div class="ksheet"><div class="r
   <div class="kbtns"><span class="c">취소</span><span class="s">고친 대로 넣기</span></div><div class="kx" style="margin:12px auto 0;display:flex;justify-content:center;width:max-content">이 약 빼기</div></div>`;
 if (v === 'e3') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${MED.map(rowE).join('')}</div>` + addBtn + refill + okN(5);
 if (v === 'e3b') { body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${MED.map(rowE).join('')}</div>` + addBtn + refill + okN(5); window.EXTRA = sheet3(MED[0]); }
+/* 합친 화면 3안: F-1 기본(꼬리표 오른쪽·아래 고치기/빼기), F-2 한 줄(연필·✕ 아이콘), F-3 큰 카드(칩 늘 보임·큰 단추) */
+const pen = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+const xs = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const rowF2 = (m) => `<div class="rx-num" style="padding:12px 0"><div class="hd"><span class="rx-tx" style="flex:1;min-width:0"><b>${m[1]}</b><span class="s">${m[2]}</span></span>${tag(m[0])}<span class="kic">${pen}</span><span class="kic red">${xs}</span></div></div>`;
+const rowF2open = (m) => `<div class="rx-num kopen" style="padding:12px 10px;margin:4px -10px;border-radius:16px"><div class="hd"><span class="rx-tx" style="flex:1;min-width:0"><b>${m[1]}</b><span class="s">고치는 중</span></span><span class="kfix on">접기 ⌃</span></div>${fields(m)}</div>`;
+const cardF3 = (m, open) => `<div class="kcard ${open ? 'kopen' : ''}"><div class="hd" style="display:flex;align-items:flex-start;gap:10px"><span class="rx-tx" style="flex:1;min-width:0"><b style="font-size:19px;display:block">${m[1]}</b><span class="s" style="font-size:15px;display:block;color:rgba(21,21,21,.6);margin-top:3px">${m[2]}</span></span><i class="rx-tag ${m[3] === '새 약' ? 'new' : ''}">${m[3]}</i></div>
+  ${open ? fields(m, true) + '<div class="kbig"><span class="c">접기</span><span class="r">이 약 빼기</span></div>' : `<div class="klab">종류</div>${chips(m[0] === '기타' ? '' : m[0], true, m[0] === '기타')}<div class="kbig"><span class="c">고치기</span><span class="r">빼기</span></div>`}</div>`;
+if (v === 'f1') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${MED.map(rowE).join('')}</div>` + addBtn + refill + okN(5);
+if (v === 'f1b') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${rowOpen(MED[0])}${MED.slice(1).map(rowE).join('')}</div>` + addBtn + refill + okN(5);
+if (v === 'f2') body = H + sumN(5) + hdr(5, '<span style="font:600 12.5px var(--fb);color:rgba(21,21,21,.5)">연필 = 고치기 · ✕ = 빼기</span>') + `<div class="rx-grp">${MED.map(rowF2).join('')}</div>` + addBtn + refill + okN(5);
+if (v === 'f2b') body = H + sumN(4) + hdr(4) + `<div class="rx-grp">${removed('뮤코펙트정')}${rowF2open(MED[0])}${MED.slice(2).map(rowF2).join('')}</div>` + addBtn + refill + okN(4);
+if (v === 'f3') body = H + sumN(5) + hdr(5) + MED.slice(0, 3).map(m => cardF3(m)).join('') + MED.slice(3).map(m => cardF3(m)).join('') + addBtn + refill + okN(5);
+if (v === 'f3b') body = H + sumN(5) + hdr(5) + cardF3(MED[0], true) + MED.slice(1).map(m => cardF3(m)).join('') + addBtn + refill + okN(5);
