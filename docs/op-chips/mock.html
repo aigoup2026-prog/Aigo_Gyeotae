@@ -124,6 +124,25 @@ const crop = (box, txt) => `<div style="width:100%;display:flex;gap:8px;align-it
 if (v === 'g4') body = head + `<p class="note" style="margin-top:4px">칩마다 종이 어디서 읽었는지 같이 보여 줘요. 칸이 다르면 눌러서 옮겨요.</p>`
   + sec(TAGC.병명, '병명', '종이의 상병명 칸에서', `<div class="cc">${fchip('합병증을 동반하지 않은 2형 당뇨병', 'E11.9')}${crop('상병명', '2형 당뇨병 (E11.9)')}${fchip('기억력 저하로 약물 치료 중이며,', '', flag('소견', '종이에서는 소견 칸이에요'))}${crop('소견', '기억력 저하로 약물 치료 중이며,')}</div>`)
   + sec(TAGC.소견, '소견', '종이의 소견 칸에서', `<div class="cc">${fchip('8주 후 재진 바람.', '', flag('다음 진료', '종이에서는 향후 치료 칸이에요'))}${crop('향후 치료', '8주 후 재진 바람.')}</div>`);
+/* H1(1+3) · H2(1+3+4) — 섞임 대비 조합(2026-12-02). 같은 상황을 처음부터 끝까지 한 화면에 */
+const flagB = (btn, why, dark = '#151515') => `<div style="width:100%;display:flex;align-items:center;gap:8px;background:#FFF4D6;border-radius:0 0 12px 12px;margin-top:-6px;padding:6px 10px;font:600 12.5px var(--fb);color:#6B4A12"><i style="font-style:normal">${why}</i><b style="margin-left:auto;background:${dark};color:#fff;border-radius:999px;padding:5px 10px;font:800 12.5px var(--fb);white-space:nowrap">${btn}</b></div>`;
+const peek = `<em style="font:700 12px var(--fb);color:#2F5FC4;font-style:normal;margin-left:4px;white-space:nowrap">종이 보기</em>`;
+const H = (paper) => {
+  const pc = (box, txt) => paper ? crop(box, txt) : '';
+  const plain = (txt, code) => `<span class="on">${CK}${code ? `<b>${code}</b>` : ''}${txt}${paper ? peek : ''}</span>`;
+  const splitPanel = `<div class="sub" style="width:100%;margin-top:6px;border-radius:14px"><p class="note" style="margin:0 2px 6px">파란 낱말은 병명 사전에서 찾은 거예요 (F00.9)</p><div class="cc w">${['알츠하이머병에서의', '치매로'].map(w => `<span style="background:#EEF2FB;border-color:#2F5FC4;color:#2F5FC4;font-weight:800">${w}</span>`).join('')}${['약물', '치료', '중이며'].map(w => wchip(w, true)).join('')}</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><b style="flex:1;height:40px;border-radius:12px;background:#2F5FC4;color:#fff;display:grid;place-items:center;font:800 14px var(--fb)">파란 낱말 → 병명</b><b style="flex:1;height:40px;border-radius:12px;background:#151515;color:#fff;display:grid;place-items:center;font:800 14px var(--fb)">나머지 → 소견</b></div></div>`;
+  return head + `<p class="rx-legend" style="margin-top:2px"><span><i style="background:#F2B43C"></i>노란 칩 3개만 확인해 주세요</span></p>`
+  + sec(TAGC.병명, '병명', '3개 · 1개 확인', `<div class="cc">${plain('합병증을 동반하지 않은 2형 당뇨병', 'E11.9')}${plain('본태성(원발성) 고혈압', 'I10')}
+    ${fchip('기억력 저하로 약물 치료 중이며,', '', flagB('소견으로 옮기기', paper ? '종이에서는 소견 칸이에요' : '병명 사전에 없는 문장이에요'))}${pc('소견', '기억력 저하로 약물 치료 중이며,')}</div>`)
+  + sec(TAGC.소견, '소견', '3개 · 2개 확인', `<div class="cc">${fchip('알츠하이머병에서의 치매로 약물 치료 중이며,', '', flagB('접기', paper ? '종이 소견 칸에 병명이 함께 적혀 있어요' : '병명이 섞여 있어요 · 나눠 보낼 수 있어요', '#6E6A63'))}${pc('소견', '알츠하이머병에서의 치매로 약물 치료 중이며,')}${splitPanel}
+    ${plain('혈압과 혈당 관리가 필요함.')}
+    ${fchip('8주 후 재진 바람.', '', flagB('다음 진료로 옮기기', paper ? '종이에서는 향후 치료 칸이에요' : '‘재진’이 들어 있어요'))}${pc('향후 치료', '8주 후 재진 바람.')}</div>`)
+  + sec(TAGC.진료, '다음 진료', '처방일 11월 28일 기준', `<div class="cc">${plain('8주 후 · 1월 23일(토)')}</div>`)
+  + noteBox('기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함.') + '<div style="height:30px"></div>';
+};
+if (v === 'h1') body = H(false);
+if (v === 'h2') body = H(true);
 const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
 L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div>${extra}</div>`;
 const s = +(new URLSearchParams(location.search).get('s') || 0); if (s) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = s; }, 50);
