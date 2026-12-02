@@ -144,6 +144,21 @@
 .rx-chd .s{display:block;font-size:calc(var(--rx-body) - .5px);color:rgba(21,21,21,.6);margin-top:3px}
 .rx-klab{font-size:var(--rx-sub);font-weight:700;color:rgba(21,21,21,.6);margin:12px 2px 6px}
 .rx-kc{display:flex;flex-wrap:wrap;gap:6px}
+.rx-q2{font-size:var(--rx-sub);font-weight:700;color:#6B4A12;margin:12px 0 6px}.rx-q2.dim,.rx-q2 .dim{color:rgba(21,21,21,.55);font-weight:600}
+.rx-best{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 12px 12px 14px;margin-top:10px;border:1.5px solid rgba(21,21,21,.1)}.rx-best.col{display:block}
+.rx-best .t{flex:1;min-width:0;display:block}.rx-best small{display:block;font-size:calc(var(--rx-sub) - 1px);font-weight:600;color:rgba(21,21,21,.55)}
+.rx-best b{display:block;font-size:calc(var(--rx-item) + 2px);font-weight:800;margin-top:2px;word-break:keep-all}
+.rx-best .y{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#151515;color:#F2B43C;font-size:var(--rx-btn);font-weight:800}
+.rx-best .y.wide{display:block;width:100%;min-height:48px;margin-top:10px}.rx-best .y:disabled{background:rgba(21,21,21,.1);color:rgba(21,21,21,.5)}
+.rx-cc{display:flex;flex-wrap:wrap;gap:6px}
+.rx-cc button{min-height:42px;padding:6px 13px;border-radius:999px;border:1.5px solid rgba(21,21,21,.16);background:#fff;font-size:var(--rx-btn);font-weight:700;color:#151515;display:inline-flex;align-items:center;gap:5px;text-align:left}
+.rx-cc button.no{border-style:dashed;color:rgba(21,21,21,.6);font-weight:600}
+.rx-cc em{font-style:normal;font-size:11.5px;font-weight:700;color:#2F7D5B;background:#E6F3EC;border-radius:999px;padding:1px 6px}
+.rx-best mark,.rx-cc mark{background:#FFD978;color:inherit;border-radius:3px;padding:0 1px}
+.rx-mg{display:flex;flex-wrap:wrap;gap:6px}.rx-mg button{flex:1 1 0;min-width:72px;min-height:42px;padding:0 6px;text-align:center;justify-content:center;border-radius:12px;border:1.5px solid rgba(21,21,21,.16);background:#fff;font-size:var(--rx-btn);font-weight:700;color:#151515}
+.rx-mg button.on{background:#151515;color:#fff;border-color:transparent}
+.rx-picked{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;background:#F6F5F0;border-radius:12px;padding:8px 10px;font-size:var(--rx-sub);font-weight:600;color:rgba(21,21,21,.65)}
+.rx-picked .undo{margin-left:auto;border:0;background:none;padding:4px 0;font-size:var(--rx-sub);font-weight:700;color:#2F5FC4;text-decoration:underline}
 .rx-kc button{min-height:calc(var(--rx-btnH) - 6px);padding:0 14px;border-radius:999px;border:1.5px solid rgba(21,21,21,.16);background:#fff;font-size:var(--rx-btn);font-weight:700;color:#151515}
 .rx-kc button.on{color:#fff;border-color:transparent}
 .rx-kf{margin-top:10px}.rx-kf label{display:flex;flex-direction:column;gap:5px;font-size:var(--rx-sub);font-weight:700;color:rgba(21,21,21,.6)}
@@ -254,7 +269,20 @@
     const fam = cardMeds().map(x => String(x[0]).trim()), P = window.RxParse;
     const m = P.matchName(r.read, fam, ENG.dict, r.conf), it = { id, on: true, read: r.read, dose: r.dose || '', freq: r.freq || '', days: r.days || '', unit: r.unit || '', usage: r.usage || '', box: r.box, choice: null, typing: false, typed: '' };
     it.sub = subOf(it);
-    if (!m.sure) { it.kind = 'name'; it.cands = m.cands.length ? m.cands.map(c => ({ v: c.note === '카드에 있던 약' ? c.v : P.pretty(c.v), prod: c.prod ? P.pretty(c.prod) : '', note: c.note })) : []; return it; }
+    if (!m.sure) {
+      it.kind = 'name'; it.cands = m.cands.length ? m.cands.map(c => ({ v: c.note === '카드에 있던 약' ? c.v : P.pretty(c.v), prod: c.prod ? P.pretty(c.prod) : '', note: c.note })) : [];
+      /* 가장 비슷한 약이 함량만 다른 제품이 여럿이면(다이아벡스정 250·500·1000mg) 이름 하나 + mg 고르기. 읽은 숫자가 있으면 미리 골라 둬요 */
+      const top = it.cands[0];
+      if (top && top.note !== '카드에 있던 약' && P.strengths) {
+        const opts = P.strengths(top.v, ENG.dict);
+        if (opts.length >= 2) {
+          const st = P.stem(top.v), rm = P.norm(r.read).match(/(\d+(?:\.\d+)?)(mcg|mg)?$/), rn = rm ? rm[1] + (rm[2] || 'mg') : '';
+          it.mg = { name: st, opts: opts.slice(0, 6), sel: opts.includes(rn) ? rn : '', num: rm ? rm[1] : '' };
+          it.cands = [top].concat(it.cands.slice(1).filter(c => P.stem(c.v) !== st));
+        }
+      }
+      return it;
+    }
     it.name = m.existing ? m.value : P.pretty(m.value); it.prod = P.pretty(m.prod || m.value); it.existing = m.existing;
     it.kind = m.existing && !badOf(it).length ? 'ok' : 'num';
     return it;
@@ -538,6 +566,39 @@
     return `<div class="rx-klab">${label}</div><div class="rx-kc">${CATS.map(c => `<button class="${it.cat === c ? 'on' : ''}" data-act="rx-cat" data-id="${it.id}" data-v="${c}" aria-pressed="${it.cat === c}" style="${it.cat === c ? 'background:' + CATC[c] : ''}">${c}</button>`).join('')}</div>
       ${it.cat === '기타' ? `<div class="rx-kf"><input data-edit="cattext" data-id="${it.id}" value="${T(it.catText || '')}" placeholder="약 이름이나 종류를 써 주세요" aria-label="기타 종류 쓰기"></div>` : ''}`;
   }
+  /* 읽은 글과 다른 글자를 노랗게(최장 공통 부분열). 읽을 때 잘 빠지는 ‘정’·‘mg’는 다른 글자로 치지 않아요 */
+  function hlDiff(read, cand) {
+    let r = String(read || '').replace(/\s/g, ''); if (!/정|캡슐|시럽/.test(r)) r = r.replace(/^([가-힣]+)/, '$1정'); if (/[0-9]$/.test(r)) r += 'mg';
+    const a = [...r], b = [...String(cand || '')], m = a.length, n = b.length, D = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) D[i][j] = a[i] === b[j] ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]);
+    let i = 0, j = 0, out = '';
+    while (j < n) { if (i < m && a[i] === b[j]) { out += T(b[j]); i++; j++; } else if (i < m && D[i + 1][j] >= D[i][j + 1]) i++; else { out += b[j] === ' ' ? ' ' : `<mark>${T(b[j])}</mark>`; j++; } }
+    return `<span>${out}</span>`;
+  }
+  const FAMN = '카드에 있던 약';
+  /* 흐린 이름 후보(2안+3안): 가장 비슷한 1개 큰 줄 + 맞아요 · 함량만 다르면 mg 고르기 · 나머지 칩 · 직접 쓰기 */
+  function candHTML(it) {
+    const top = it.cands[0], rest = it.cands.slice(1, 4), fam = top.note === FAMN, g = it.mg;
+    const hl = (c) => c.note === FAMN ? `<span>${T(c.v)}</span><em>${FAMN}</em>` : hlDiff(it.read, c.v);
+    const marked = (!fam && hlDiff(it.read, g ? g.name : top.v).includes('<mark>')) || rest.some(c => c.note !== FAMN && hlDiff(it.read, c.v).includes('<mark>'));
+    let h = marked ? '<div class="rx-q2 dim" style="margin-bottom:0">노란 글자가 읽은 글과 달라요</div>' : '';
+    if (g) {
+      const v = g.sel ? g.name + ' ' + g.sel : '';
+      h += `<div class="rx-best col"><span class="t"><small>가장 비슷한 약 · 함량이 여러 가지예요</small><b>${hlDiff(it.read, g.name)}</b></span>
+        <div class="rx-q2">몇 mg인가요?${g.num ? ` <span class="dim">읽은 숫자 ${T(g.num)}</span>` : ''}</div>
+        <div class="rx-mg">${g.opts.map(o => `<button class="${g.sel === o ? 'on' : ''}" data-act="rx-mg" data-id="${it.id}" data-v="${T(o)}" aria-pressed="${g.sel === o}">${T(o)}</button>`).join('')}</div>
+        <button class="y wide" data-act="rx-pick" data-id="${it.id}" data-v="${T(v)}" ${v ? '' : 'disabled'}>${v ? T(v) + ' 맞아요' : '몇 mg인지 골라 주세요'}</button></div>`;
+    } else {
+      h += `<div class="rx-best"><span class="t"><small>${fam ? FAMN + (top.prod && top.prod !== top.v ? ' · ' + T(top.prod) : '') : '가장 비슷한 약'}</small><b>${fam ? T(top.v) : hlDiff(it.read, top.v)}</b></span>
+        <button class="y" data-act="rx-pick" data-id="${it.id}" data-v="${T(top.v)}"${fam ? ' data-fam="1"' : ''}>맞아요</button></div>`;
+    }
+    h += rest.length ? `<div class="rx-q2">아니면 이 중에 있나요?</div><div class="rx-cc">${rest.map(c => `<button data-act="rx-pick" data-id="${it.id}" data-v="${T(c.v)}"${c.note === FAMN ? ' data-fam="1"' : ''}>${hl(c)}</button>`).join('')}<button class="no" data-act="rx-edit" data-id="${it.id}">직접 쓰기</button></div>`
+      : `<div class="rx-cc" style="margin-top:10px"><button class="no" data-act="rx-edit" data-id="${it.id}">다른 약이에요 · 직접 쓰기</button></div>`;
+    return h;
+  }
+  /* 후보를 고른 뒤: 읽은 글 + 다른 약이에요(되돌리기), 함량 약이면 mg 바꾸기 */
+  const pickedHTML = (it) => `<div class="rx-picked">읽은 글 <span class="rx-mono">${T(it.read)}</span><button class="undo" data-act="rx-unpick" data-id="${it.id}">다른 약이에요</button></div>`
+    + (it.mg && it.choice.startsWith(it.mg.name + ' ') ? `<div class="rx-q2 dim">mg 바꾸기</div><div class="rx-mg">${it.mg.opts.map(o => { const on = it.choice === it.mg.name + ' ' + o; return `<button class="${on ? 'on' : ''}" data-act="rx-mgset" data-id="${it.id}" data-v="${T(o)}" aria-pressed="${on}">${T(o)}</button>`; }).join('')}</div>` : '');
   function itemCard(it) {
     if (it.removed) return `<div class="rx-gone"><span>${T(dispName(it) || it.read || '약')}을(를) 뺐어요</span><button data-act="rx-restore" data-id="${it.id}">되돌리기</button></div>`;
     const un = unresolved(it), nm = dispName(it);
@@ -553,11 +614,8 @@
         <div class="rx-kf"><label>먹는 때<input data-edit="usage" data-id="${it.id}" value="${T(it.usage || '')}" placeholder="예: 아침 식후"></label></div>
         <div class="rx-big"><button class="c" data-act="rx-edit" data-id="${it.id}">접기</button><button class="r" data-act="rx-del" data-id="${it.id}">이 약 빼기</button></div>`;
     } else {
-      if (un && it.cands && it.cands.length) {
-        const top = it.cands[0], rest = it.cands.slice(1, 3);
-        body += `<div class="rx-cands"><button class="rx-cand" data-act="rx-pick" data-id="${it.id}" data-v="${T(top.v)}"><span>${T(top.v)}<small>${[top.prod && top.prod !== top.v ? T(top.prod) : '', T(top.note)].filter(Boolean).join(' · ')}</small></span></button>
-          ${rest.length ? `<div class="rx-cands2">${rest.map(c => `<button class="rx-cand" data-act="rx-pick" data-id="${it.id}" data-v="${T(c.v)}">${T(c.v)}</button>`).join('')}</div>` : ''}</div>`;
-      }
+      if (un && it.cands && it.cands.length) body += candHTML(it);
+      if (!un && it.kind === 'name' && it.choice && it.read) body += pickedHTML(it);
       body += catChips(it, un ? '종류만 골라도 돼요' : '종류');
       if (badOf(it).length) body += `<div class="rx-num" style="padding:10px 0 0">${numsHTML(it)}</div>`;
       if (un && it.box) body += `<div style="text-align:right;margin-top:4px"><button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button></div>`;
@@ -956,7 +1014,10 @@
       case 'rx-read': startRead(); break;
       case 'rx-tog': if (it) { it.on = !it.on; redrawSheet(); } break;
       case 'rx-refill': L.rx.refill = !L.rx.refill; redrawSheet(); break;
-      case 'rx-pick': if (it) { it.choice = el.dataset.v; it.typing = false; redrawSheet(); } break;
+      case 'rx-pick': if (it && el.dataset.v) { it.choice = el.dataset.v; it.typing = false; it.existing = el.dataset.fam === '1'; redrawSheet(); } break;
+      case 'rx-mg': if (it && it.mg) { it.mg.sel = el.dataset.v; redrawSheet(); } break;
+      case 'rx-mgset': if (it && it.mg) { it.mg.sel = el.dataset.v; it.choice = it.mg.name + ' ' + el.dataset.v; redrawSheet(); } break;
+      case 'rx-unpick': if (it) { it.choice = null; it.existing = false; redrawSheet(); } break;
       case 'rx-typeon': if (it) { it.typing = !it.typing; if (it.typing) it.choice = null; redrawSheet(); setTimeout(() => { const i = document.getElementById('rxTypeIn'); if (i) i.focus(); }, 30); } break;
       case 'rx-zoom': if (!ov.querySelector('.rx-zoom')) { ov.insertAdjacentHTML('beforeend', vZoom(it)); fillStrip(it); focusFirst(); } break;
       case 'rx-zoomclose': { const z = ov.querySelector('.rx-zoom'); if (z) z.remove(); break; }

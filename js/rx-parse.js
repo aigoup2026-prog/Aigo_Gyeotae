@@ -107,7 +107,8 @@
     const igF = d0 ? (family || []).find(f => sameMed(f, d0)) : null;
     if (igF) cands.push({ v: igF, prod: d0.v, note: '카드에 있던 약', d: d0.d });
     else if (f0 && f0.d <= 0.45) cands.push({ v: f0.v, prod: d0 ? d0.v : '', note: '카드에 있던 약', d: f0.d });
-    for (const t of top) { if (cands.length >= 3) break; if (!cands.some(c => norm(c.v) === norm(t.v))) cands.push({ v: t.v, prod: t.v, note: '약 이름 사전', d: t.d }); }
+    /* 후보는 최대 4개(큰 줄 1 + 칩 3). 너무 안 비슷한 이름(0.4 넘음)은 엉뚱한 약을 고르지 않게 빼요 */
+    for (const t of top) { if (cands.length >= 4) break; if (t.d > 0.4) continue; if (!cands.some(c => norm(c.v) === norm(t.v))) cands.push({ v: t.v, prod: t.v, note: '약 이름 사전', d: t.d }); }
     return { sure: false, value: '', existing: false, cands };
   }
 
@@ -371,6 +372,15 @@
   function pretty(nm) {
     return mgfix(String(nm || '').replace(/\([^)]*\)/g, '').trim()).replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
   }
-  const api = { jamo, norm, base, lev, dJ, matchName, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
+  /* 같은 이름의 함량 여럿(‘다이아벡스정’ → 250mg·500mg·1000mg) — 확인 시트에서 mg 를 따로 골라요 */
+  const STR = /\s*(\d+(?:\.\d+)?)\s*(mg|mcg|ml|g)$/i;
+  function stem(nm) { return pretty(nm).replace(STR, '').trim(); }
+  function strengths(name, dict) {
+    const st = stem(name); if (st.length < 2) return [];
+    const idx = dictIndex(dict), pool = (idx && idx.get(norm(st)[0])) || dict || [], out = new Set();
+    for (const it of pool) { const p = pretty(it[0]), m = p.match(STR); if (m && p.replace(STR, '').trim() === st) out.add(m[1] + m[2].toLowerCase()); }
+    return [...out].sort((a, b) => parseFloat(a) - parseFloat(b));
+  }
+  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);
