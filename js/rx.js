@@ -582,7 +582,7 @@
     ov.insertAdjacentHTML('beforeend', `<div class="rx-dim" data-act="rx-close"></div><div class="rx-sheet tall" role="dialog" aria-modal="true" aria-labelledby="rxT" id="rxSheet">${sheetBody()}</div>`);
     /* 폰 시험용: 주소에 ?rxtime 이 있으면 읽는 데 걸린 시간만 맨 위에 작게(숫자만, 글은 안 보여 줌) */
     if (/[?&]rxtime/.test(location.search) && L.readMs) { const sh = document.getElementById('rxSheet'); if (sh) { const g = L.dbg || {}, rows = L.rx ? L.rx.items.length : (L.op ? L.op.chips.length : 0);
-        sh.insertAdjacentHTML('afterbegin', `<p id="rxTime" style="margin:0 0 6px;font:700 13px var(--fb);color:#2F5FC4;line-height:1.5">시험 표시 · 읽는 데 ${(L.readMs / 1000).toFixed(1)}초<br>카메라 ${T(g.video || '앨범')} · 사진 ${T(g.photo || '')} · 종이 폭 ${g.paper || '?'}px · 줄 ${g.lines || 0} · 찾은 것 ${rows} · 확신 ${g.conf || 0}%</p>`); } }
+        sh.insertAdjacentHTML('afterbegin', `<p id="rxTime" style="margin:0 0 6px;font:700 13px var(--fb);color:#2F5FC4;line-height:1.5">시험 표시 · 읽는 데 ${(L.readMs / 1000).toFixed(1)}초<br>카메라 ${T(g.video || '앨범')} · 사진 ${T(g.photo || '')} · 종이 폭 ${g.paper || '?'}px · 줄 ${g.lines || 0} · 찾은 것 ${rows} · 확신 ${g.conf || 0}%<br>남은 기울기 ${g.angle != null ? g.angle : 0}° · 지운 세로선 ${g.vlines || 0} · 모델 ${MODEL === 'best' ? '정확' : '빠름'}</p>`); } }
     focusFirst();
   }
   function redrawSheet() {
