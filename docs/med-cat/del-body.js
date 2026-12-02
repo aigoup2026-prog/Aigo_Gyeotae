@@ -26,3 +26,19 @@ if (v === 'd2b') body = H + hdr(4, '<span class="kedit on">다 됐어요</span>'
 const step = (n) => `<span class="kstep"><span>−</span><b>${n}</b><span>＋</span></span>`;
 if (v === 'd3') body = H + sumN(5) + `<div class="rx-lab" style="display:flex;align-items:center;justify-content:space-between">넣을 약 개수${step(5)}</div><div class="rx-grp">${MED.map(m => rowD(m, { x: 1 })).join('')}</div>` + refill + okN(5);
 if (v === 'd3b') body = H + `<div class="rx-lab" style="display:flex;align-items:center;justify-content:space-between">넣을 약 개수${step(6)}</div><div class="rx-grp">${MED.map(m => rowD(m, { x: 1 })).join('')}${newRow(1)}</div><p class="knote">＋ 를 누르면 빈 줄이 하나 생겨요. − 는 맨 아래 줄부터 빼요(쓴 내용이 있으면 한 번 더 물어봐요)</p>` + refill + okN(6, 1);
+/* 고치기: ① 줄 누르면 펼침 / ③ '고치기' → 아래 창 (D-1 빼기 + A-1 종류 칩 + C-2 요약 위에) */
+const editLink = '<span class="kfix">고치기 ›</span>';
+const rowE = (m) => `<div class="rx-num" style="padding:12px 0"><div class="hd"><span class="rx-tx" style="flex:1;min-width:0"><b>${m[1]}</b><span class="s">${m[2]}</span></span>${tag(m[0])}</div>
+  <div class="krow2">${editLink}<span class="kx" style="margin-left:0">빼기</span></div></div>`;
+const fields = (m, big) => `<div class="kf ${big ? 'big' : ''}"><label>약 이름<input value="${m[1]}"></label>
+  <div class="klab">종류</div>${chips(m[0] === '기타' ? '' : m[0], !big, m[0] === '기타')}
+  <div class="rx-nums" style="margin-top:10px"><label>1회<input value="1"></label><label>하루 (번)<input value="3"></label><label>일수<input value="3"></label></div>
+  <label style="margin-top:10px">먹는 때<input value="식후 30분" placeholder="예: 아침 식후"></label></div>`;
+const rowOpen = (m) => `<div class="rx-num kopen" style="padding:12px 10px;margin:4px -10px;border-radius:16px"><div class="hd"><span class="rx-tx" style="flex:1;min-width:0"><b>${m[1]}</b><span class="s">고치는 중</span></span><span class="kfix on">접기 ⌃</span></div>${fields(m)}
+  <div class="krow2" style="margin-top:10px"><span class="kx" style="margin-left:0">이 약 빼기</span></div></div>`;
+if (v === 'e1') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${MED.map(rowE).join('')}</div>` + addBtn + refill + okN(5);
+if (v === 'e1b') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${rowOpen(MED[0])}${MED.slice(1).map(rowE).join('')}</div>` + addBtn + refill + okN(5);
+const sheet3 = (m) => `<div class="kdim"></div><div class="ksheet"><div class="rx-grab"></div><div class="rx-top"><div><small>${m[1]}</small><h2 style="font-size:24px">약 고치기</h2></div><button class="rx-circ">${x}</button></div>${fields(m, true)}
+  <div class="kbtns"><span class="c">취소</span><span class="s">고친 대로 넣기</span></div><div class="kx" style="margin:12px auto 0;display:flex;justify-content:center;width:max-content">이 약 빼기</div></div>`;
+if (v === 'e3') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${MED.map(rowE).join('')}</div>` + addBtn + refill + okN(5);
+if (v === 'e3b') { body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${MED.map(rowE).join('')}</div>` + addBtn + refill + okN(5); window.EXTRA = sheet3(MED[0]); }
