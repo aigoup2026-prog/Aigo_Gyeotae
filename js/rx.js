@@ -144,6 +144,13 @@
 .rx-chd .s{display:block;font-size:calc(var(--rx-body) - .5px);color:rgba(21,21,21,.6);margin-top:3px}
 .rx-klab{font-size:var(--rx-sub);font-weight:700;color:rgba(21,21,21,.6);margin:12px 2px 6px}
 .rx-kc{display:flex;flex-wrap:wrap;gap:6px}
+.rx-ulab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.rx-ulab small{font-size:calc(var(--rx-sub) - 2px);font-weight:600;color:rgba(21,21,21,.45)}
+.rx-uc{display:flex;gap:6px}.rx-uc.rx-uc3{margin-top:8px}
+.rx-uc button{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border-radius:999px;border:1.5px solid rgba(21,21,21,.16);background:#fff;font-size:var(--rx-btn);font-weight:700;color:#151515;display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
+.rx-uc button.on{background:#151515;color:#fff;border-color:transparent}.rx-uc button.on svg{width:13px;height:13px;color:#F2B43C;flex:none}
+.rx-uc.rx-uc3 button.on{background:#1E6B66}.rx-uc.dim button{opacity:.4}
+.rx-uh{font-size:calc(var(--rx-sub) - 1px);font-weight:600;color:rgba(21,21,21,.55);margin:6px 2px 0;line-height:1.45}.rx-uh b{color:#1E6B66}.rx-uh.warn{color:#A23B20}
+.rx-hot{background:#E3F1EE;color:#1E6B66;border-radius:6px;padding:0 4px;font-weight:700}
 .rx-q2{font-size:var(--rx-sub);font-weight:700;color:#6B4A12;margin:12px 0 6px}.rx-q2.dim,.rx-q2 .dim{color:rgba(21,21,21,.55);font-weight:600}
 .rx-best{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 12px 12px 14px;margin-top:10px;border:1.5px solid rgba(21,21,21,.1)}.rx-best.col{display:block}
 .rx-best .t{flex:1;min-width:0;display:block}.rx-best small{display:block;font-size:calc(var(--rx-sub) - 1px);font-weight:600;color:rgba(21,21,21,.55)}
@@ -599,29 +606,64 @@
   /* 후보를 고른 뒤: 읽은 글 + 다른 약이에요(되돌리기), 함량 약이면 mg 바꾸기 */
   const pickedHTML = (it) => `<div class="rx-picked">읽은 글 <span class="rx-mono">${T(it.read)}</span><button class="undo" data-act="rx-unpick" data-id="${it.id}">다른 약이에요</button></div>`
     + (it.mg && it.choice.startsWith(it.mg.name + ' ') ? `<div class="rx-q2 dim">mg 바꾸기</div><div class="rx-mg">${it.mg.opts.map(o => { const on = it.choice === it.mg.name + ' ' + o; return `<button class="${on ? 'on' : ''}" data-act="rx-mgset" data-id="${it.id}" data-v="${T(o)}" aria-pressed="${on}">${T(o)}</button>`; }).join('')}</div>` : '');
+  /* ── 먹는 때 칩 (12-02 사용자 선택 2안+3안, docs/rx-usage): 카드에 늘 보임 · 시간 여러 개 · 식전/식중/식후 하나 ·
+     고른 시간 개수 = 하루 횟수(하루 횟수를 직접 고치면 그 숫자가 우선) · 저장은 지금처럼 글(‘아침·저녁 식후’) ── */
+  const TIMES = ['아침', '점심', '저녁', '자기 전'], MEALS = ['식전', '식중', '식후'];
+  const TIME_RE = [/아침|조식/, /점심|중식/, /저녁|석식/, /자기\s*전|취침/];
+  function ensureUse(it) {
+    if (it.times) return;
+    const u = String(it.usage || '');
+    it.times = TIMES.filter((t, i) => TIME_RE[i].test(u));
+    it.meal = /식전/.test(u) ? '식전' : /식중|식사\s*중/.test(u) ? '식중' : /식후/.test(u) ? '식후' : '';
+    it.useRx = !!it.times.length;   /* 처방전 용법에서 골라 둠 */
+    it.freq0 = it.freq;
+  }
+  /* 있던 약은 돌봄 카드의 먹는 때를 그대로 둬요(넣을 때 종류만 더해요) → 칩 안 보임 */
+  const useOn = (it) => !(it.kind === 'ok' || it.existing);
+  const bedOnly = (it) => it.times.length === 1 && it.times[0] === '자기 전';
+  const useText = (it) => [it.times.join('·'), bedOnly(it) ? '' : it.meal].filter(Boolean).join(' ');
+  function syncFreq(it) {
+    if (it.freqManual) return;
+    if (it.times.length) { it.freq = String(it.times.length); it.freqHot = String(num(it.freq0) || '') !== it.freq; }
+    else { it.freq = it.freq0; it.freqHot = false; }
+  }
+  /* 처방전엔 하루 N번인데 시간을 하나도 안 골랐을 때(막지는 않고 알려만 줘요) */
+  const useWarn = (it) => { if (it.removed || !useOn(it)) return false; ensureUse(it); const n = num(it.freq); return !it.times.length && n >= 2 && n <= 4 && !it.freqManual; };
+  function usageHTML(it) {
+    ensureUse(it);
+    const bed = bedOnly(it), n = num(it.freq);
+    const hint = bed ? '<p class="rx-uh">자기 전에 먹는 약은 식전·식중·식후를 안 골라도 돼요</p>'
+      : it.freqHot ? `<p class="rx-uh">시간 ${it.times.length}개를 골라서 <b>하루 ${it.times.length}번</b>으로 맞췄어요</p>`
+      : it.useRx ? '<p class="rx-uh">처방전에서 읽은 대로 골라 뒀어요</p>'
+      : useWarn(it) ? `<p class="rx-uh warn">처방전에 하루 ${n}번이에요. 먹는 시간을 ${n}개 골라 주세요(안 골라도 넣을 수 있어요)</p>` : '';
+    return `<div class="rx-klab rx-ulab">먹는 때 <small>시간은 여러 개 · 식전·식중·식후는 하나</small></div>
+      <div class="rx-uc rx-uc4" role="group" aria-label="먹는 시간, 여러 개 고를 수 있어요">${TIMES.map(t => { const on = it.times.includes(t); return `<button class="${on ? 'on' : ''}" data-act="rx-time" data-id="${it.id}" data-v="${t}" aria-pressed="${on}">${on ? IC.ck : ''}${t}</button>`; }).join('')}</div>
+      <div class="rx-uc rx-uc3 ${bed ? 'dim' : ''}" role="group" aria-label="식전·식중·식후 중 하나">${MEALS.map(m => { const on = it.meal === m; return `<button class="${on ? 'on' : ''}" data-act="rx-meal" data-id="${it.id}" data-v="${m}" aria-pressed="${on}">${m}</button>`; }).join('')}</div>${hint}`;
+  }
   function itemCard(it) {
     if (it.removed) return `<div class="rx-gone"><span>${T(dispName(it) || it.read || '약')}을(를) 뺐어요</span><button data-act="rx-restore" data-id="${it.id}">되돌리기</button></div>`;
     const un = unresolved(it), nm = dispName(it);
     const tag = un ? '' : `<i class="rx-tag ${it.existing ? '' : 'new'}">${it.existing ? '있던 약' : '새 약'}</i>`;
     const sub = un ? (it.read ? `읽은 글: <span class="rx-mono">${T(it.read)}</span>` : '사진에서 못 찾은 약을 직접 넣어요')
-      : [it.prod && it.prod !== nm ? T(it.prod) : '', T(subOf(it))].filter(Boolean).join(' · ');
+      : [it.prod && it.prod !== nm ? T(it.prod) : '', it.freqHot ? T(subOf(it)).replace(/하루 \d+번/, (x) => `<span class="rx-hot">${x}</span>`) : T(subOf(it))].filter(Boolean).join(' · ');
     const title = un ? (it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
     let body = '';
     if (it.open) {
       body = `<div class="rx-kf"><label>약 이름<input data-edit="name" data-id="${it.id}" value="${T(nm || '')}" placeholder="약 이름 (몰라도 돼요)" autocomplete="off"></label></div>
         ${catChips(it, '종류')}
         <div class="rx-num" style="padding:10px 0 0">${numsHTML(it)}</div>
-        <div class="rx-kf"><label>먹는 때<input data-edit="usage" data-id="${it.id}" value="${T(it.usage || '')}" placeholder="예: 아침 식후"></label></div>
+        ${useOn(it) ? usageHTML(it) : ""}
         <div class="rx-big"><button class="c" data-act="rx-edit" data-id="${it.id}">접기</button><button class="r" data-act="rx-del" data-id="${it.id}">이 약 빼기</button></div>`;
     } else {
       if (un && it.cands && it.cands.length) body += candHTML(it);
       if (!un && it.kind === 'name' && it.choice && it.read) body += pickedHTML(it);
       body += catChips(it, un ? '종류만 골라도 돼요' : '종류');
+      if (useOn(it)) body += usageHTML(it);
       if (badOf(it).length) body += `<div class="rx-num" style="padding:10px 0 0">${numsHTML(it)}</div>`;
       if (un && it.box) body += `<div style="text-align:right;margin-top:4px"><button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button></div>`;
       body += `<div class="rx-big"><button class="c" data-act="rx-edit" data-id="${it.id}">고치기</button><button class="r" data-act="rx-del" data-id="${it.id}">빼기</button></div>`;
     }
-    return `<div class="rx-card ${un ? 'flag' : ''} ${it.open ? 'open' : ''} ${it.flash ? 'fresh' : ''}" id="rxCard_${it.id}">
+    return `<div class="rx-card ${un || useWarn(it) ? 'flag' : ''} ${it.open ? 'open' : ''} ${it.flash ? 'fresh' : ''}" id="rxCard_${it.id}">
       <div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${title}</b><span class="s">${sub}</span></span>${tag}</div>${body}</div>`;
   }
   /* C-2 맨 위 종류 요약: 전체 N · 종류별 · 종류 안 고름 — 누르면 그 종류만 */
@@ -1018,6 +1060,8 @@
       case 'rx-mg': if (it && it.mg) { it.mg.sel = el.dataset.v; redrawSheet(); } break;
       case 'rx-mgset': if (it && it.mg) { it.mg.sel = el.dataset.v; it.choice = it.mg.name + ' ' + el.dataset.v; redrawSheet(); } break;
       case 'rx-unpick': if (it) { it.choice = null; it.existing = false; redrawSheet(); } break;
+      case 'rx-time': if (it) { ensureUse(it); const v = el.dataset.v; it.times = it.times.includes(v) ? it.times.filter(x => x !== v) : TIMES.filter(t => it.times.includes(t) || t === v); syncFreq(it); it.usage = useText(it); it.useRx = false; it.sub = subOf(it); redrawSheet(); } break;
+      case 'rx-meal': if (it) { ensureUse(it); const v = el.dataset.v; it.meal = it.meal === v ? '' : v; it.usage = useText(it); it.useRx = false; it.sub = subOf(it); redrawSheet(); } break;
       case 'rx-typeon': if (it) { it.typing = !it.typing; if (it.typing) it.choice = null; redrawSheet(); setTimeout(() => { const i = document.getElementById('rxTypeIn'); if (i) i.focus(); }, 30); } break;
       case 'rx-zoom': if (!ov.querySelector('.rx-zoom')) { ov.insertAdjacentHTML('beforeend', vZoom(it)); fillStrip(it); focusFirst(); } break;
       case 'rx-zoomclose': { const z = ov.querySelector('.rx-zoom'); if (z) z.remove(); break; }
@@ -1077,6 +1121,7 @@
       if (box) box.innerHTML = q.length >= 2 ? suggHTML(it, q) : '';
     } else if (t.dataset.num) {
       const it = L.rx.items.find(i => i.id === t.dataset.id); if (!it) return; it[t.dataset.num] = t.value;
+      if (t.dataset.num === 'freq') { it.freqManual = true; it.freqHot = false; }   /* 직접 고친 하루 횟수가 우선 */
       const b = badOf(it), wrap = t.closest('.rx-num');
       wrap.querySelectorAll('.rx-nums input').forEach(inp => { const bad = b.includes(inp.dataset.num); inp.closest('label').classList.toggle('bad', bad); inp.setAttribute('aria-invalid', String(bad)); });
       const w = document.getElementById('rxW_' + it.id); if (w) { w.className = 'rx-warn ' + (b.length ? '' : 'ok'); w.textContent = warnText(it); }
