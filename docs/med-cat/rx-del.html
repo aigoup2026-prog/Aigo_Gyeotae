@@ -1,0 +1,84 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>찍은 뒤 약 빼기·추가 시안</title>
+<link rel="stylesheet" href="../../fonts/poster.css">
+<style>
+:root{--fd:"Black Han Sans","Noto Sans KR",sans-serif;--fb:"IBM Plex Sans KR","Noto Sans KR",sans-serif}
+html,body{margin:0;width:393px;height:852px;overflow:hidden;background:#0B0B0B;font-family:var(--fb)}
+*{animation:none!important}
+.kc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kc span{height:var(--rx-btnH);padding:0 14px;border-radius:999px;border:1.5px solid rgba(21,21,21,.16);background:#fff;font:700 var(--rx-btn) var(--fb);color:#151515;display:inline-flex;align-items:center}
+.kc.sm span{height:34px;padding:0 11px;font-size:13.5px}
+.kc span.on{color:#fff;border-color:transparent}
+.kc span.etc{border-style:dashed}
+.ki{margin-top:8px}.ki input{width:100%;box-sizing:border-box;height:var(--rx-btnH);border-radius:12px;border:1.5px solid rgba(21,21,21,.2);padding:0 12px;font:500 var(--rx-body) var(--fb)}
+.klab{font:700 var(--rx-sub) var(--fb);color:rgba(21,21,21,.6);margin-top:10px}
+.kpill{flex:none;height:30px;padding:0 10px;border-radius:999px;color:#fff;font:700 12.5px var(--fb);display:inline-flex;align-items:center;gap:3px}
+.kpill.empty{background:#fff;color:#151515;border:1.5px dashed rgba(21,21,21,.3)}
+.kg{display:flex;align-items:center;gap:8px;margin:14px 4px 6px;font:800 var(--rx-body) var(--fb)}.kg i{font-style:normal;font-weight:700;color:rgba(21,21,21,.5)}.kg .bar{flex:1;height:1px;background:rgba(21,21,21,.12)}
+.kdot{width:10px;height:10px;border-radius:50%;flex:none}
+.ksum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.ksum span{height:34px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font:700 14px var(--fb);background:#fff;border:1.5px solid rgba(21,21,21,.14)}
+.ksum span.on{color:#fff;border-color:transparent}
+.knote{font:500 var(--rx-sub) var(--fb);color:rgba(21,21,21,.6);margin:6px 2px 0;line-height:1.45}
+.kx{flex:none;height:32px;padding:0 10px;border-radius:10px;background:rgba(21,21,21,.06);font:700 13px var(--fb);color:#A23B20;display:inline-flex;align-items:center;margin-left:6px}
+.kminus{width:26px;height:26px;border-radius:50%;background:#C24A2C;color:#fff;display:grid;place-items:center;font:800 18px var(--fb);flex:none}
+.kdrag{flex:none;color:rgba(21,21,21,.35);font:700 20px var(--fb);margin-left:6px}
+.kadd{display:flex;align-items:center;justify-content:center;height:48px;margin-top:10px;border-radius:16px;border:1.5px dashed rgba(21,21,21,.25);font:700 var(--rx-btn) var(--fb);color:#2F5FC4;background:#fff}
+.kgone{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px;font:600 var(--rx-sub) var(--fb);color:rgba(21,21,21,.55)}
+.kundo{font-weight:800;color:#151515;text-decoration:underline;text-underline-offset:3px}
+.kedit{font:700 14px var(--fb);color:#151515;background:#fff;border:1.5px solid rgba(21,21,21,.16);border-radius:999px;padding:5px 12px}.kedit.on{background:#151515;color:#fff}
+.kstep{display:inline-flex;align-items:center;gap:0;border:1.5px solid rgba(21,21,21,.16);border-radius:999px;background:#fff;overflow:hidden}.kstep span{width:40px;height:36px;display:grid;place-items:center;font:800 18px var(--fb);color:#151515}.kstep b{min-width:30px;text-align:center;font:800 16px var(--fb);color:#151515}
+</style></head><body><div id="app"></div>
+<script src="../../js/rx.js"></script>
+<script>
+/* rx.js 모양(CSS)만 빌려 확인 시트를 손으로 그린 시안. 약은 지어낸 예시 */
+const v = new URLSearchParams(location.search).get('v') || 'a1', scr = +(new URLSearchParams(location.search).get('s') || 0);
+const CAT = { 혈압: '#C24A2C', 당뇨: '#2F5FC4', 치매: '#6B66A6', 영양제: '#3E8A4F', 고지혈: '#9A7B2F' };
+const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
+const ck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const x = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const chips = (sel, sm, etc) => `<div class="kc ${sm ? 'sm' : ''}">${Object.keys(CAT).map(c => `<span class="${c === sel ? 'on' : ''}" style="${c === sel ? 'background:' + CAT[c] : ''}">${c}</span>`).join('')}<span class="etc ${etc ? 'on' : ''}" style="${etc ? 'background:#6E6A63' : ''}">기타</span></div>`;
+const nums = (a, b, c) => `<div class="rx-num" style="padding:4px 0 12px"><div class="rx-nums"><label>1회<input value="${a}"></label><label>하루 (번)<input value="${b}"></label><label>일수<input value="${c}"></label></div></div>`;
+const row = (n, s, tag, extra, pill) => `<div class="rx-num" style="padding:12px 0 ${extra ? 4 : 12}px"><div class="hd"><span class="rx-ck on">${ck}</span><span class="rx-tx" style="flex:1;min-width:0"><b>${n}</b><span class="s">${s}</span></span>${pill || ''}<i class="rx-tag ${tag === '새 약' ? 'new' : ''}">${tag}</i></div>${extra || ''}</div>`;
+const head = (legend, title) => `<div class="rx-grab"></div><div class="rx-top"><div><small>처방전에서 읽었어요 · 11월 28일</small><h2>${title || '이대로 넣을까요?'}</h2></div><button class="rx-circ">${x}</button></div><p class="rx-legend">${legend}</p>`;
+const foot = (n) => `<div class="rx-lab">함께 넣을게요</div><div class="rx-grp"><div class="rx-row"><span class="rx-ck on">${ck}</span><span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">12월 26일(토) · 28일치가 끝나는 날</span></span><i class="rx-tag">일정</i></div></div>
+  <button class="rx-ok" ${n ? 'disabled' : ''}>${n ? n + '가지를 확인하면 넣을 수 있어요' : '확인했어요, 5가지 넣기'}</button><p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
+const pill = (c) => c ? `<span class="kpill" style="background:${CAT[c]}">${c} ▾</span>` : '<span class="kpill empty">종류 ▾</span>';
+/* 흐린 이름 상자: 이름 후보 대신(또는 함께) 종류 칩 */
+const flagCat = (read, sel, etc, typed) => `<div class="rx-flag ${sel || etc ? 'ok' : ''}" style="margin:10px 0">
+  <div class="h"><span class="q">${sel || etc ? ck : '?'}</span><span><b>${sel ? sel + '약으로 넣을게요' : etc ? (typed ? typed + '(으)로 넣을게요' : '약 이름을 써 주세요') : '약 이름이 흐려요. 어떤 약인가요?'}</b><small>읽은 글: <span class="rx-mono">${read}</span></small></span></div>
+  <div class="klab">종류만 골라도 돼요</div>${chips(sel, false, etc)}
+  ${etc ? `<div class="ki"><input value="${typed || ''}" placeholder="약 이름이나 종류를 써 주세요"></div>` : ''}
+  <div class="ft" style="margin-top:6px"><small>하루 3번 · 3일</small><button class="rx-link">원본에서 보기</button></div></div>`;
+let body = '';
+/* 빼기·추가·개수 조절 시안 (A-1 + C-2 위에) */
+const MED = [['기타', '타이레놀정 500mg', '하루 3번 · 3일', '새 약'], ['기타', '뮤코펙트정', '하루 3번 · 3일', '새 약'], ['혈압', '혈압약 암로디핀', '아모디핀정 5mg · 하루 1번 · 30일', '있던 약'], ['기타', '시네츄라시럽', '1회 15ml · 하루 1번 · 3일', '새 약'], ['', '가스모틴정 5mg', '하루 3번 · 3일', '새 약']];
+const tag = (c) => c ? `<span class="kpill" style="background:${CAT[c] || '#6E6A63'}">${c}</span>` : '<span class="kpill empty">종류 ▾</span>';
+const sumN = (n, sel) => `<div class="ksum"><span class="on" style="background:#151515">전체 ${n}</span><span style="color:${CAT['혈압']}">혈압 1</span><span style="color:#6E6A63">기타 ${n - 2}</span><span style="color:#999;border-style:dashed">종류 안 고름 1</span></div>`;
+const xbtn = '<span class="kx" aria-label="빼기">빼기</span>';
+const minus = '<span class="kminus">−</span>';
+const rowD = (m, opt) => `<div class="rx-num" style="padding:12px 0">
+  <div class="hd">${opt && opt.edit ? minus : ''}<span class="rx-tx" style="flex:1;min-width:0"><b>${m[1]}</b><span class="s">${m[2]}</span></span>${tag(m[0])}${opt && opt.x ? xbtn : ''}${opt && opt.drag ? '<span class="kdrag">≡</span>' : ''}</div></div>`;
+const newRow = (hl) => `<div class="rx-flag ${hl ? '' : 'ok'}" style="margin:10px 0">
+  <div class="h"><span class="q">+</span><span><b>약 이름을 써 주세요</b><small>사진에서 못 찾은 약을 직접 넣어요</small></span>${'<span class="kx" style="margin-left:auto">빼기</span>'}</div>
+  <div class="ki"><input placeholder="약 이름 (몰라도 돼요)"></div><div class="klab">종류만 골라도 돼요</div>${chips('', true)}
+  <div class="rx-num" style="padding:6px 0 0"><div class="rx-nums"><label>1회<input></label><label>하루 (번)<input></label><label>일수<input></label></div></div></div>`;
+const removed = (nm) => `<div class="kgone"><span>${nm}을(를) 뺐어요</span><span class="kundo">되돌리기</span></div>`;
+const addBtn = '<div class="kadd">＋ 약 추가</div>';
+const okN = (n, pend) => `<button class="rx-ok" ${pend ? 'disabled' : ''}>${pend ? pend + '가지를 확인하면 넣을 수 있어요' : `확인했어요, ${n + 1}가지 넣기`}</button><p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
+const refill = `<div class="rx-lab">함께 넣을게요</div><div class="rx-grp"><div class="rx-row"><span class="rx-ck on">${ck}</span><span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">12월 26일(토) · 28일치가 끝나는 날</span></span><i class="rx-tag">일정</i></div></div>`;
+const hdr = (n, right) => `<div class="rx-lab" style="display:flex;align-items:center;justify-content:space-between">약 ${n}가지${right || ''}</div>`;
+const H = head('<span class="done">' + ck + ' 확인할 칸을 모두 봤어요</span>');
+/* D1: 줄마다 '빼기' + 아래 '약 추가' */
+if (v === 'd1') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${MED.map(m => rowD(m, { x: 1 })).join('')}</div>` + addBtn + refill + okN(5);
+if (v === 'd1b') body = H + sumN(5) + hdr(5) + `<div class="rx-grp">${removed('타이레놀정 500mg')}${MED.slice(1).map(m => rowD(m, { x: 1 })).join('')}${newRow(1)}</div>` + addBtn + refill + okN(5, 1);
+/* D2: '고치기'를 누르면 빼기(−)·순서·추가가 나옴 */
+if (v === 'd2') body = H + sumN(5) + hdr(5, '<span class="kedit">고치기</span>') + `<div class="rx-grp">${MED.map(m => rowD(m)).join('')}</div>` + refill + okN(5);
+if (v === 'd2b') body = H + hdr(4, '<span class="kedit on">다 됐어요</span>') + `<div class="rx-grp">${MED.slice(1).map(m => rowD(m, { edit: 1, drag: 1 })).join('')}</div>` + addBtn + `<p class="knote">− 를 누르면 빠져요. 다 고치면 ‘다 됐어요’</p>` + refill + `<button class="rx-ok" disabled>다 고친 뒤에 넣을 수 있어요</button>`;
+/* D3: 개수 조절(− 숫자 +) + 줄마다 빼기 */
+const step = (n) => `<span class="kstep"><span>−</span><b>${n}</b><span>＋</span></span>`;
+if (v === 'd3') body = H + sumN(5) + `<div class="rx-lab" style="display:flex;align-items:center;justify-content:space-between">넣을 약 개수${step(5)}</div><div class="rx-grp">${MED.map(m => rowD(m, { x: 1 })).join('')}</div>` + refill + okN(5);
+if (v === 'd3b') body = H + `<div class="rx-lab" style="display:flex;align-items:center;justify-content:space-between">넣을 약 개수${step(6)}</div><div class="rx-grp">${MED.map(m => rowD(m, { x: 1 })).join('')}${newRow(1)}</div><p class="knote">＋ 를 누르면 빈 줄이 하나 생겨요. − 는 맨 아래 줄부터 빼요(쓴 내용이 있으면 한 번 더 물어봐요)</p>` + refill + okN(6, 1);
+
+L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
+if (scr) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = scr; }, 50);
+</script></body></html>
