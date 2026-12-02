@@ -416,7 +416,7 @@
   function kcdIndex(K) {
     if (K._nx) return K._nx;
     const names = [], inv = new Map();
-    for (const code in K) { const nm = K[code], n = String(nm).replace(/[^가-힣0-9]/g, ''); if (n.length < 3) continue; const id = names.length; names.push({ code, name: nm, n, bg: new Set() });
+    for (const code in K) { const nm = K[code], n = String(nm).replace(/\([^)]*[A-Z][^)]*\)/g, '').replace(/[^가-힣0-9]/g, '');   /* ‘(G30.-†)’ 같은 딸린 코드는 빼요 */ if (n.length < 3) continue; const id = names.length; names.push({ code, name: nm, n, bg: new Set() });
       for (let i = 0; i < n.length - 1; i++) { const b = n.slice(i, i + 2); names[id].bg.add(b); }
       names[id].bg.forEach(b => { if (!inv.has(b)) inv.set(b, []); inv.get(b).push(id); }); }
     Object.defineProperty(K, '_nx', { value: { names, inv }, enumerable: false }); return K._nx;
@@ -438,6 +438,91 @@
     return best && bs >= (strict ? 0.85 : 0.72) ? { code: best.code, name: best.name, score: bs } : null;
   }
 
+  /* 문장 안에 들어 있는 병명(4글자 이상 사전 이름이 통째로) — 가장 긴 것. 낱말마다 병명 쪽인지도 알려 줘요 */
+  function kcdInLine(line, K) {
+    if (!K || !Object.keys(K).length) return null;
+    const ws = String(line).split(/\s+/).filter(Boolean), nw = ws.map(w => w.replace(/[^가-힣0-9]/g, ''));
+    const h = nw.join(''); if (h.length < 4) return null;
+    const X = kcdIndex(K), cnt = new Map();
+    for (let i = 0; i < h.length - 1; i++) (X.inv.get(h.slice(i, i + 2)) || []).forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
+    let best = null;
+    cnt.forEach((c, id) => { const it = X.names[id]; if (it.n.length >= 4 && c >= it.bg.size * 0.9 && h.includes(it.n) && (!best || it.n.length > best.n.length || (it.n.length === best.n.length && it.code.length < best.code.length))) best = it; });
+    if (!best) return null;
+    /* 병명이 걸친 낱말: 글자 자리로 계산(‘치매로’처럼 조사가 붙은 낱말도 병명 쪽) */
+    const at = h.indexOf(best.n), end = at + best.n.length; let pos = 0;
+    const dxw = nw.map(w => { const a = pos, b = pos + w.length; pos = b; return w.length > 0 && a < end && b > at && (Math.min(b, end) - Math.max(a, at)) >= Math.ceil(w.length / 2); });
+    return { code: best.code, name: String(best.name).replace(/\s*\([^)]*[A-Z][^)]*\)/g, ''), words: ws, dx: dxw, whole: dxw.every((d, i) => d || !/[가-힣]/.test(ws[i])) };
+  }
+  /* 구역 제목: 정확히 맞는 것(SEC) + 한두 글자 틀린 것(‘소건’·‘상병멍’)은 낱말 뒤가 비었거나 ‘:’일 때만 */
+  const HEADW = [['상병명', 'dx'], ['진단명', 'dx'], ['병명', 'dx'], ['임상소견', 'note'], ['소견', 'note'], ['의견', 'note'], ['치료내용', 'note'], ['향후치료', 'plan'], ['치료계획', 'plan'], ['향후치료계획', 'plan'], ['향후계획', 'plan']];
+  const HEADN = { dx: '상병명', note: '소견', plan: '향후 치료' };
+  function headOf(l) {
+    for (const [re, k] of SEC) if (re.test(l)) return { k, rest: l.replace(re, '').trim() };
+    const m = l.match(/^([가-힣\s]{2,8}?)\s*(?:[:：)\]]|\s{2,}|$)(.*)$/); if (!m) return null;
+    const tok = m[1].replace(/\s/g, ''); if (tok.length < 2 || /서$/.test(tok)) return null;
+    for (const [w, k] of HEADW) if (Math.abs(w.length - tok.length) <= 1 && dJ(tok, w) <= (w.length <= 2 ? 0.2 : 0.25)) return { k, rest: (m[2] || '').trim() };
+    return null;
+  }
+  const VISIT_RE = /재\s*진|내\s*원|외\s*래|추\s*적\s*관\s*찰|\d+\s*(?:주|개월|달|일)\s*(?:뒤|후)/;
+  const SENT_END = /(?:함|음|임|됨|바람|요|다|며|고|중)[.,]?$|[.。]$/;
+  /**
+   * 소견서 줄(사진 속 위치 포함) → 확인 시트의 문장 칩
+   * lines: [{text, box:{x0,y0,x1,y1}}]  (box 가 없으면 종이 위치 판단만 빠져요)
+   * → { issued, issuedFound, dept, next, items:[{id, sec:'dx'|'note'|'plan', text, code, name, box, paper, flag}] }
+   *   sec = 읽은 순서로 정한 구역, paper = 종이 위 제목 위치로 정한 구역, flag = {kind:'move'|'split', to, why}
+   */
+  function opItems(lines, kcd, todayIso) {
+    const L = (lines || []).map(l => ({ text: String(l.text || '').replace(/[|_]+/g, ' ').replace(/\s{2,}/g, ' ').trim(), box: l.box || null, words: l.words || null })).filter(l => l.text);
+    const all = L.map(l => l.text).join('\n'), p = parseOp(all, kcd, todayIso);
+    /* ① 제목 줄 찾기 + 읽은 순서 구역 */
+    const heads = []; let cur = null; const rows = [];
+    for (const l of L) {
+      const hd = headOf(l.text);
+      if (hd) { cur = hd.k; if (l.box) heads.push({ k: hd.k, y: (l.box.y0 + l.box.y1) / 2, y0: l.box.y0 }); if (hd.rest && /[가-힣0-9]/.test(hd.rest)) { const n = hd.rest.split(' ').length, ws = (l.words || []).filter(w => w.box && String(w.text || '').trim()).slice(-n), rb = ws.length ? ws.reduce((a, w) => ({ x0: Math.min(a.x0, w.box.x0), y0: Math.min(a.y0, w.box.y0), x1: Math.max(a.x1, w.box.x1), y1: Math.max(a.y1, w.box.y1) }), { x0: 1e9, y0: 1e9, x1: -1, y1: -1 }) : l.box; rows.push({ text: hd.rest, box: rb, sec: cur }); } continue; }   /* 제목과 한 줄이면 종이 조각은 제목 뒤 낱말 자리만 */
+      if (SKIPL.test(l.text)) { cur = null; continue; }
+      if (cur && /[가-힣0-9]/.test(l.text)) rows.push({ text: l.text, box: l.box, sec: cur });
+    }
+    /* ② 종이 위치 구역: 이 줄 가운데보다 위(또는 같은 높이)에 있는 제목 중 가장 아래 것 */
+    const paperOf = (b) => { if (!b || !heads.length) return null; const yc = (b.y0 + b.y1) / 2; let h = null; for (const x of heads) if (x.y0 <= yc && (!h || x.y0 > h.y0)) h = x; return h ? h.k : null; };
+    rows.forEach(r => { r.paper = paperOf(r.box); });
+    /* ③ 소견·향후 치료는 문장으로 다시 묶기(종이 줄이 문장 중간에서 끊겨도). 상병명은 줄 하나 = 병명 하나 */
+    const uni = (a, b) => !a ? b : !b ? a : { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+    const items = []; let acc = null;
+    const flush = () => { if (acc) { items.push(acc); acc = null; } };
+    for (const r of rows) {
+      if (r.sec === 'dx') { flush(); items.push({ sec: 'dx', text: r.text, box: r.box, paper: r.paper }); continue; }
+      if (acc && (acc.sec !== r.sec || acc.paper !== r.paper)) flush();
+      for (const w of r.text.split(' ')) {
+        if (!acc) acc = { sec: r.sec, text: '', box: null, paper: r.paper };
+        acc.text = acc.text ? acc.text + ' ' + w : w; acc.box = uni(acc.box, r.box);
+        if (/[.。]$/.test(w) || (/(?:함|음|임|됨|바람)[.]?$/.test(w))) flush();
+      }
+      if (acc && /[,，]$/.test(acc.text) === false && SENT_END.test(acc.text) && r.sec === 'plan') flush();
+    }
+    flush();
+    /* ④ 코드·병명 붙이기 + 의심 표시 */
+    const seen = new Set();
+    items.forEach((it, i) => {
+      it.id = 'o' + i;
+      const one = parseOp(it.text, kcd, todayIso), c = one.codes[0], inl = kcdInLine(it.text, kcd);
+      if (it.sec === 'dx') {
+        const hit = c || (inl && { code: inl.code, name: inl.name }) || kcdByName(it.text, kcd, false);
+        if (hit && !seen.has(hit.code)) { it.code = hit.code; it.name = hit.name; seen.add(hit.code); }
+        const sentence = !it.code && it.text.replace(/[^가-힣]/g, '').length >= 6 && (SENT_END.test(it.text) || /[,，]/.test(it.text));
+        if (it.paper && it.paper !== 'dx') it.flag = { kind: 'move', to: it.paper, why: 'paper' };
+        else if (sentence) it.flag = { kind: 'move', to: VISIT_RE.test(it.text) ? 'plan' : 'note', why: VISIT_RE.test(it.text) ? 'visit' : 'nodict' };
+      } else {
+        if (c || inl) { it.code = (c || inl).code; it.name = (c || inl).name; }
+        if (it.paper && it.paper !== it.sec) { it.flag = { kind: 'move', to: it.paper, why: 'paper' }; if (inl) { it.dxw = inl.dx; it.dxCode = inl.code; it.dxName = inl.name; } }
+        else if (inl && !seen.has(inl.code)) {
+          it.dxw = inl.dx; it.dxCode = inl.code; it.dxName = inl.name;
+          it.flag = inl.whole ? { kind: 'move', to: 'dx', why: 'dict' } : { kind: 'split', to: 'dx', why: it.paper === it.sec ? 'paperboth' : 'mixed' };
+        } else if (it.sec === 'note' && VISIT_RE.test(it.text)) it.flag = { kind: 'move', to: 'plan', why: it.paper === 'plan' ? 'paper' : 'visit', hit: (it.text.match(VISIT_RE) || [''])[0].replace(/\s/g, '') };
+      }
+    });
+    return { issued: p.issued, issuedFound: p.issuedFound, dept: p.dept, next: p.next, items, heads: heads.length };
+  }
+
   /* 사전 이름을 화면용으로: '노바스크정5밀리그램(암로디핀베실산염)' → '노바스크정 5mg' */
   function pretty(nm) {
     return mgfix(String(nm || '').replace(/\([^)]*\)/g, '').trim()).replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
@@ -451,6 +536,6 @@
     for (const it of pool) { const p = pretty(it[0]), m = p.match(STR); if (m && p.replace(STR, '').trim() === st) out.add(m[1] + m[2].toLowerCase()); }
     return [...out].sort((a, b) => parseFloat(a) - parseFloat(b));
   }
-  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, mgByDict, opSections, kcdByName, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
+  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, mgByDict, opSections, kcdByName, kcdInLine, opItems, HEADN, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);
