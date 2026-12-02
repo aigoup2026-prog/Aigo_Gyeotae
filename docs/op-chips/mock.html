@@ -1,0 +1,70 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>소견서 낱말 칩 시안</title>
+<link rel="stylesheet" href="../../fonts/poster.css">
+<style>
+:root{--fd:"Black Han Sans","Noto Sans KR",sans-serif;--fb:"IBM Plex Sans KR","Noto Sans KR",sans-serif}
+html,body{margin:0;width:393px;height:852px;overflow:hidden;background:#0B0B0B;font-family:var(--fb)}
+*{animation:none!important;transition:none!important}
+.rx-top h2{font-family:var(--fd);font-weight:400}
+.sec{background:#fff;border-radius:18px;padding:12px;margin-top:10px}
+.sh{display:flex;align-items:center;gap:8px;font:800 15px var(--fb);margin-bottom:8px}.sh i{font-style:normal;font-weight:600;font-size:12.5px;color:rgba(21,21,21,.5);margin-left:auto}
+.sh .dot{width:9px;height:9px;border-radius:50%}
+.cc{display:flex;flex-wrap:wrap;gap:6px}
+.cc span{min-height:40px;padding:6px 12px;border-radius:14px;border:1.5px solid rgba(21,21,21,.14);background:#fff;font:600 15px/1.35 var(--fb);color:#151515;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;text-align:left}
+.cc span b{font:800 12px var(--fb);background:#EEF2FB;color:#2F5FC4;border-radius:6px;padding:2px 5px;flex:none}
+.cc span.on{background:#151515;color:#fff;border-color:transparent}.cc span.on b{background:#F2B43C;color:#151515}
+.cc span.on svg{width:14px;height:14px;color:#F2B43C;flex:none}
+.cc span.txt{border-style:dashed}
+.cc.w span{min-height:36px;padding:4px 11px;border-radius:999px;font-size:14.5px}
+.cc.w span.used{background:#F1EFEA;color:rgba(21,21,21,.4);border-color:transparent}
+.cc.w span.ln{border:0;background:none;padding:0 2px;min-height:auto;width:100%;font:700 12px var(--fb);color:rgba(21,21,21,.4);margin-top:4px}
+.tabs{display:flex;gap:6px;margin-top:12px}.tabs span{flex:1;height:44px;border-radius:12px;display:grid;place-items:center;font:800 15px var(--fb);background:#fff;border:1.5px solid rgba(21,21,21,.12)}
+.tabs span.on{background:#151515;color:#F2B43C;border-color:transparent}
+.build{background:#fff;border-radius:14px;border:2px solid #151515;padding:10px 12px;margin-top:8px;font:600 16px/1.5 var(--fb);min-height:52px;box-sizing:border-box}
+.build .cur{display:inline-block;width:2px;height:18px;background:#F2B43C;vertical-align:-3px;margin-left:2px}
+.bt{display:flex;gap:8px;margin-top:6px;justify-content:flex-end}.bt span{font:700 13.5px var(--fb);color:#2F5FC4;padding:4px 2px}
+.split{font:700 12.5px var(--fb);color:#2F5FC4;margin-left:4px;white-space:nowrap}
+.sub{background:#F6F5F0;border-radius:14px;padding:8px;margin-top:6px}
+.fl{margin-top:12px}.fl label{display:block;font:700 13.5px var(--fb);color:rgba(21,21,21,.6);margin:10px 2px 5px}
+.fl .box{background:#fff;border:1.5px solid rgba(21,21,21,.18);border-radius:12px;padding:10px 12px;font:500 15px/1.5 var(--fb);min-height:44px;box-sizing:border-box}
+.fl .box.ph{color:rgba(21,21,21,.4)}
+.note{font:500 12.5px var(--fb);color:rgba(21,21,21,.55);margin:8px 2px 0;line-height:1.5}
+</style></head><body>
+<script src="../../js/rx.js"></script>
+<script>
+/* rx.js 모양(CSS)만 빌려 그린 소견서 확인 화면 시안(2026-12-02). 글은 직접 그린 소견서를 읽은 결과를 옮겨 적음(지어낸 내용) */
+const v = new URLSearchParams(location.search).get('v') || 'a0';
+const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const DX = [['F00.9', '상세불명의 알츠하이머병에서의 치매'], ['E11.9', '합병증을 동반하지 않은 2형 당뇨병'], ['I10', '본태성(원발성) 고혈압']];
+const NOTE = ['기억력 저하로 약물 치료 중이며,', '혈압과 혈당 관리가 필요함.', '낙상에 주의하고 규칙적인 운동을 권함.'];
+const head = `<div class="rx-grab"></div><div class="rx-top"><div><small>소견서에서 읽었어요 · 신경과</small><h2>진단과 다음 진료를<br>확인해 주세요</h2></div><button class="rx-circ">✕</button></div>`;
+const sec = (dot, t, hint, body) => `<div class="sec"><div class="sh"><span class="dot" style="background:${dot}"></span>${t}<i>${hint}</i></div>${body}</div>`;
+const chip = (txt, on, code, cls = '') => `<span class="${on ? 'on' : ''} ${cls}">${on ? CK : ''}${code ? `<b>${code}</b>` : ''}${txt}</span>`;
+const fields = (dx, visit, note) => `<div class="fl"><label>진단</label><div class="box ${dx ? '' : 'ph'}">${dx || '칩을 누르거나 직접 써 주세요'}</div>
+  <label>다음 진료</label><div class="box ${visit ? '' : 'ph'}">${visit || '예: 12월 26일(금) · 신경과 재진'}</div>
+  <label>주의할 점</label><div class="box ${note ? '' : 'ph'}" style="min-height:70px">${note || '소견서의 주의할 점'}</div></div>`;
+let body = '';
+/* A — 구역별 문장 칩: 병명·소견·다음 진료로 나눠 보여 주고, 처음부터 모두 골라 둠(누르면 빠짐) */
+const A = (offNote) => head + `<p class="note" style="margin-top:4px">읽은 글을 구역별로 나눴어요. 누르면 아래 칸에서 빠지거나 들어가요.</p>`
+  + sec('#2F5FC4', '병명', '3개 찾았어요', `<div class="cc">${DX.map(d => chip(d[1], true, d[0])).join('')}</div>`)
+  + sec('#3E8A4F', '소견', '주의할 점에 들어가요', `<div class="cc">${NOTE.map((n, i) => chip(n, i !== offNote)).join('')}</div>`)
+  + sec('#C95F93', '다음 진료', '8주 후 재진 예정', `<div class="cc">${chip('8주 후 · 1월 23일(토)', true)}</div>`);
+if (v === 'a0') body = A(-1);
+if (v === 'a1') body = A(0) + fields('상세불명의 알츠하이머병에서의 치매 (F00.9), 합병증을 동반하지 않은 2형 당뇨병 (E11.9), 본태성(원발성) 고혈압 (I10)', '1월 23일(토) · 신경과 재진', '혈압과 혈당 관리가 필요함. 낙상에 주의하고 규칙적인 운동을 권함.');
+/* B — 낱말 칩으로 만들기: 넣을 칸을 고르고 낱말을 차례로 눌러 문장을 만듦(코드 칩은 진단에서 한 번에) */
+const WORDS = [['상병명', ['상세불명의', '알츠하이머병에서의', '치매', '2형', '당뇨병', '본태성(원발성)', '고혈압']], ['소견', ['기억력', '저하로', '약물', '치료', '중이며', '혈압과', '혈당', '관리가', '필요함', '낙상에', '주의하고', '규칙적인', '운동을', '권함']], ['향후 치료', ['8주', '후', '재진', '예정']]];
+const B = (tab, built, used, top) => head + `<div class="tabs">${['진단', '다음 진료', '주의할 점'].map(t => `<span class="${t === tab ? 'on' : ''}">${t}</span>`).join('')}</div>
+  <div class="build">${built}<span class="cur"></span></div><div class="bt"><span>← 한 낱말 지우기</span><span>모두 지우기</span></div>${top || ''}
+  <div class="sec"><div class="sh">읽은 낱말<i>누르면 위 칸 끝에 붙어요</i></div><div class="cc w">${WORDS.map(([g, ws]) => `<span class="ln">${g}</span>` + ws.map(w => `<span class="${used.includes(w) ? 'used' : ''}">${w}</span>`).join('')).join('')}</div></div>`;
+if (v === 'b0') body = B('주의할 점', '낙상에 주의하고 규칙적인 운동을', ['낙상에', '주의하고', '규칙적인', '운동을']);
+if (v === 'b1') body = B('진단', '<b style="font-weight:700">치매(F00.9), 2형 당뇨병(E11.9)</b>', ['치매', '2형', '당뇨병'],
+  `<div class="sec"><div class="sh"><span class="dot" style="background:#2F5FC4"></span>병명 사전에서 찾았어요<i>한 번에 넣기</i></div><div class="cc">${DX.map((d, i) => chip(d[1], i < 2, d[0])).join('')}</div></div>`);
+/* C — 줄 칩 + 낱말로 나누기: 기본은 줄(문장) 칩, 일부만 쓰고 싶으면 ‘낱말로’를 눌러 그 줄만 펼침 */
+const C = (open) => head + sec('#2F5FC4', '병명', '3개 찾았어요', `<div class="cc">${DX.map(d => chip(d[1], true, d[0])).join('')}</div>`)
+  + sec('#3E8A4F', '소견', '누르면 주의할 점에', `<div class="cc">${NOTE.map((n, i) => i === open ? `<span class="on">${CK}${n}</span><div class="sub" style="width:100%"><div class="cc w">${n.replace(/[,.]/g, '').split(' ').map((w, j) => `<span class="${j < 2 ? 'used' : ''}" style="${j < 2 ? 'background:#151515;color:#fff' : ''}">${w}</span>`).join('')}</div><p class="note" style="margin:6px 2px 0">고른 낱말만 넣어요: <b>낙상에 주의하고</b></p></div>` : `<span class="${open < 0 ? '' : 'on'}">${open < 0 ? '' : CK}${n}<em class="split">낱말로</em></span>`).join('')}</div>`)
+  + sec('#C95F93', '다음 진료', '8주 후 재진 예정', `<div class="cc">${chip('8주 후 · 1월 23일(토)', true)}</div>`);
+if (v === 'c0') body = C(-1);
+if (v === 'c1') body = C(2);
+const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
+L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
+const s = +(new URLSearchParams(location.search).get('s') || 0); if (s) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = s; }, 50);
+</script></body></html>
