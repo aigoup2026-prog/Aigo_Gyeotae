@@ -64,6 +64,14 @@ const C = (open) => head + sec('#2F5FC4', '병명', '3개 찾았어요', `<div c
   + sec('#C95F93', '다음 진료', '8주 후 재진 예정', `<div class="cc">${chip('8주 후 · 1월 23일(토)', true)}</div>`);
 if (v === 'c0') body = C(-1);
 if (v === 'c1') body = C(2);
+/* D — 한 줄씩 끊기(2026-12-02): 소견서 종이의 줄 하나 = 칩 하나. 줄이 문장 중간에서 끊기는 모습 그대로 */
+const LINES = ['기억력 저하로 약물 치료 중이며, 혈압과', '혈당 관리가 필요함. 낙상에 주의하고', '규칙적인 운동을 권함.', '2주간 수면 패턴 관찰 바람.'];
+const noteBox = (t) => `<div class="fl"><label>주의할 점 (고른 줄이 차례로 들어가요)</label><div class="box" style="min-height:70px">${t}</div></div>`;
+const D = (on, txt, hint) => head + sec('#2F5FC4', '병명', '3개 찾았어요', `<div class="cc">${DX.map(d => chip(d[1], true, d[0])).join('')}</div>`)
+  + sec('#3E8A4F', '소견', hint, `<div class="cc">${LINES.map((n, i) => `<span class="${on.includes(i) ? 'on' : ''}" style="width:100%">${on.includes(i) ? CK : `<i style="width:14px;flex:none"></i>`}<em style="font:700 12px var(--fb);color:${on.includes(i) ? '#F2B43C' : 'rgba(21,21,21,.4)'};font-style:normal;flex:none">${i + 1}줄</em>${n}</span>`).join('')}</div>`)
+  + noteBox(txt);
+if (v === 'd0') body = D([0, 1, 2, 3], '기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함. 낙상에 주의하고 규칙적인 운동을 권함. 2주간 수면 패턴 관찰 바람.', '종이의 줄 그대로');
+if (v === 'd1') body = D([1, 2], '혈당 관리가 필요함. 낙상에 주의하고 규칙적인 운동을 권함.', '1·4줄을 뺀 모습');
 const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
 L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div></div>`;
 const s = +(new URLSearchParams(location.search).get('s') || 0); if (s) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = s; }, 50);
