@@ -39,6 +39,15 @@
   /* 0(같음)~1(다름) */
   function dJ(a, b) { const A = jamo(norm(a)), B = jamo(norm(b)), L = Math.max(A.length, B.length) || 1, mx = Math.ceil(L * 0.5); const d = lev(A, B, mx); return Math.min(1, d / L); }
 
+  /* 큰 사전 찾기 묶음: 첫 글자(정규화 뒤)별, 첫 자모별. 한 번 만들어 사전에 붙여 둬요 */
+  function dictIndex(dict) {
+    if (!dict || dict.length < 2000) return null;
+    if (dict._idx) return dict._idx;
+    const m = new Map(), byJ = new Map();
+    for (const it of dict) { const n = norm(it[0]); if (!n) continue; const c = n[0], j = jamo(c)[0];
+      if (!m.has(c)) m.set(c, []); m.get(c).push(it); if (!byJ.has(j)) byJ.set(j, []); byJ.get(j).push(it); }
+    m.byJ = byJ; Object.defineProperty(dict, '_idx', { value: m, enumerable: false }); return m;
+  }
   /* 가족이 적은 이름(‘혈압약 암로디핀’, ‘아리셉트’)과 사전 약이 같은 약인가: 제품 기본 이름 또는 성분 이름의 앞부분이 겹치면 */
   function sameMed(fam, d) {
     const fn = norm(fam), fb = base(fam), db = base(d.v), ig = norm(d.ingr || '');
@@ -60,12 +69,28 @@
       return { v: f, d, note: '카드에 있던 약', fam: true }; }).sort((a, b) => a.d - b.d);
     /* ② 사전 */
     const rj = jamo(r), L = rj.length; let top = [];
-    for (const it of (dict || [])) {
-      const nm = it[0], nj = it._j || (it._j = jamo(norm(nm)));
-      if (Math.abs(nj.length - L) > Math.max(4, L * 0.4)) continue;
-      const mx = Math.ceil(Math.max(L, nj.length) * 0.45), d0 = lev(rj, nj, mx); if (d0 > mx) continue;
-      const d = d0 / Math.max(L, nj.length);
-      if (top.length < 6 || d < top[top.length - 1].d) { top.push({ v: nm, prod: nm, d, ingr: it[1] || '' }); top.sort((a, b) => a.d - b.d); if (top.length > 6) top.pop(); }
+    const scan = (list) => {
+      for (const it of list) {
+        const nm = it[0], nj = it._j || (it._j = jamo(norm(nm)));
+        if (Math.abs(nj.length - L) > Math.max(4, L * 0.4)) continue;
+        const mx = Math.ceil(Math.max(L, nj.length) * 0.45), d0 = lev(rj, nj, mx); if (d0 > mx) continue;
+        const d = d0 / Math.max(L, nj.length);
+        if (top.length < 6 || d < top[top.length - 1].d) { if (!top.some(t => t.v === nm)) { top.push({ v: nm, prod: nm, d, ingr: it[1] || '' }); top.sort((a, b) => a.d - b.d); if (top.length > 6) top.pop(); } }
+      }
+    };
+    /* 사전이 크면(실제 사전 4만여 개) 첫 글자 묶음부터 찾고, 가까운 게 없을 때만 전체를 봐요(폰 속도) */
+    const idx = dictIndex(dict);
+    if (idx) { const k0 = r[0]; scan(idx.get(k0) || []); if (!top.length || top[0].d > 0.2) { const k1 = idx.byJ.get(jamo(k0)[0]); if (k1) scan(k1); } if (!top.length || top[0].d > 0.3) scan(dict); }
+    else scan(dict || []);
+    /* 사전에 용량 없이 이름만 있는 약(‘에빅사정’ — 10mg 이 기본, 20mg 은 따로)은 기본 이름이 똑같으면 확정하고 읽은 용량을 붙여요
+       (그대로 두면 ‘에빅사정 20mg’처럼 용량만 다른 약이 가장 가까워 보여요) */
+    {
+      const rb = base(read), rs = (norm(read).match(/(\d+(?:\.\d+)?(?:mg|mcg|ml|g))$/) || [, ''])[1];
+      if (rb.length >= 2 && !top.some(t => t.d === 0)) {
+        const pool = (idx && idx.get(r[0])) || dict || [];
+        const gen = pool.find(it => !/\d/.test(norm(it[0])) && base(it[0]) === rb && norm(it[0]).replace(/(정|캡슐|시럽|액|산)$/, '') === rb);
+        if (gen) { const nm = pretty(gen[0]) + (rs ? ' ' + rs : ''); top = [{ v: nm, prod: nm, d: 0.02, ingr: gen[1] || '' }].concat(top.filter(t => base(t.v) !== rb)); }
+      }
     }
     const f0 = fam[0], d0 = top[0], d1 = top[1];
     /* 확정 규칙: 가족 약과 거의 같음, 또는 사전 1등이 충분히 가깝고 2등과 차이가 남 */
@@ -301,23 +326,33 @@
   function parseOp(text, kcd, todayIso) {
     const t = String(text || '').replace(/(?<=\d)[Oo]|[Oo](?=\d)/g, '0');
     const issuedFound = dateIn(t), issued = issuedFound || todayIso;
-    const codes = [], seen = new Set(); let m; KCD_RE.lastIndex = 0;
-    while ((m = KCD_RE.exec(t))) {
-      const code = m[1] + m[2] + (m[3] ? '.' + m[3] : ''); if (seen.has(code)) continue;
-      const K = kcd || {}; let name = K[code], parent = false;
-      if (!name && m[3]) { name = K[m[1] + m[2]]; parent = !!name; }
-      if (!name) continue;   /* 사전에 없는 글자 조합은 코드로 보지 않아요(잘못 읽은 글자 걸러내기) */
-      seen.add(code); codes.push({ code, name, parent });
-    }
-    /* 코드 첫 글자가 숫자로 읽힌 경우(I10→110, G30→630): 한글이 있는 줄에서만, 사전에 있는 코드일 때만 */
-    const LOOK = { '1': 'I', 'l': 'I', '|': 'I', '6': 'G', '5': 'S', '8': 'B', '0': 'O' };
+    /* 진단 코드: 실제 병명 사전(4만여 개)에서는 잘못 읽힌 코드도 대부분 ‘있는 코드’라서,
+       같은 줄에 적힌 병명과 사전 병명이 겹치는지 보고, 비슷하게 생긴 글자(E·G·F·C, O·0, I·1 …)로 바꿔 본 것 중 가장 맞는 걸 골라요 */
+    const K = kcd || {}, codes = [], seen = new Set();
+    const fixD = (s) => s.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+    const CONF = { E: 'EGFC', G: 'GCE', F: 'FEP', C: 'CGEO', O: 'ODQC', D: 'DO', I: 'ITL', T: 'TI', L: 'LI', B: 'BE', S: 'S', P: 'PFR', R: 'RPB', Q: 'QO', K: 'KX', M: 'MN', N: 'NM', H: 'HN', J: 'JI', U: 'UV', V: 'VU', Z: 'Z2' };
+    const DIG = { '1': 'ITL', '6': 'GEC', '5': 'SF', '8': 'BE', '0': 'ODC', '2': 'Z' };   /* 숫자로 잘못 읽힌 첫 글자 — 병명이 맞는 쪽으로 */
+    const bi = (s) => { const h = String(s).replace(/[^가-힣0-9]/g, ''), o = new Set(); for (let i = 0; i < h.length - 1; i++) o.add(h.slice(i, i + 2)); return o; };
+    const fit = (name, line) => { const a = bi(name.replace(/상세불명의|기타|및|에서의/g, '')), b = bi(line); if (!a.size || !b.size) return 0; let hit = 0; a.forEach(x => { if (b.has(x)) hit++; }); return hit / Math.min(a.size, b.size); };
     for (const line of t.split('\n')) {
-      if (!/[가-힣]{2,}/.test(line)) continue;
-      const re2 = /(?:^|\s)([1l|658])(\d{2})(?:\.(\d{1,2}))?(?=\s|$|[,)])/g; let x;
-      while ((x = re2.exec(line))) {
-        const code = LOOK[x[1]] + x[2] + (x[3] ? '.' + x[3] : ''); if (seen.has(code)) continue;
-        const name = (kcd || {})[code] || (x[3] ? (kcd || {})[LOOK[x[1]] + x[2]] : ''); if (!name) continue;
-        seen.add(code); codes.push({ code, name, parent: !(kcd || {})[code] });
+      const lineH = line.replace(/[A-Za-z0-9.()\-†*]/g, ' '), hasH = /[가-힣]{3,}/.test(lineH);
+      const re = /(?<![A-Za-z0-9])([A-Z0-9])\s?([0-9OoIl|]{2})(?:\s?\.\s?([0-9OoIl|]{1,2})|([0-9]{1,2}))?(?![A-Za-z0-9])/g; let x;
+      while ((x = re.exec(line))) {
+        const f = x[1], d2 = fixD(x[2]), d3 = x[3] ? fixD(x[3]) : (x[4] || '');   /* 점이 빠진 ‘F009’도 F00.9 로 */
+        if (/\d/.test(f) && (!hasH || !DIG[f])) continue;   /* 숫자로 시작하면 병명 글이 있는 줄에서만 */
+        if (/^\d{2}$/.test(x[2]) === false && !/[A-Z]/.test(f)) continue;
+        const letters = /\d/.test(f) ? DIG[f] : (CONF[f] || f), cands = [];
+        for (const L of letters) {
+          const full = L + d2 + (d3 ? '.' + d3 : ''); let name = K[full], parent = false;
+          if (!name && d3) { name = K[L + d2]; parent = !!name; }
+          if (name) cands.push({ code: parent ? L + d2 : full, name, parent, orig: L === f, s: hasH ? fit(name, lineH) : 0 });
+        }
+        if (!cands.length) continue;
+        cands.sort((a, b) => b.s - a.s || (b.orig - a.orig));
+        let pick = cands[0];
+        if (hasH && pick.s < 0.25) pick = cands.find(c => c.orig) || null;   /* 병명이 안 맞으면 읽은 그대로(있을 때만) */
+        if (!pick || seen.has(pick.code)) continue;
+        seen.add(pick.code); codes.push({ code: pick.code, name: pick.name, parent: pick.parent });
       }
     }
     let dept = ''; for (const d of DEPTS) if (t.includes(d)) { dept = d; break; }

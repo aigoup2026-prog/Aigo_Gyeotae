@@ -226,8 +226,9 @@
     ENG.p = (async () => {
       await Promise.all([loadScript('/js/rx-parse.js'), loadScript('/js/rx-warp.js'), loadScript(VP + 'tesseract.min.js')]);
       const idx = await fetch('/data/index.json').then(r => r.json()).catch(() => ({ drugs: 'drugs-sample.json', kcd: 'kcd-sample.json' }));
-      const [dj, kj] = await Promise.all([fetch('/data/' + idx.drugs).then(r => r.json()), fetch('/data/' + idx.kcd).then(r => r.json())]);
-      ENG.dict = dj.items || []; ENG.kcd = kj.codes || {};
+      /* 약 이름 사전(실제 3.5만여 개, 1.8MB)은 바로, 병명 사전(4만여 개, 3.8MB)은 소견서를 읽을 때만 받아요 */
+      const dj = await fetch('/data/' + idx.drugs).then(r => r.json());
+      ENG.dict = dj.items || []; ENG.kcdFile = idx.kcd;
       ENG.worker = await Tesseract.createWorker(LANGS, 1, {
         workerPath: VP + 'worker.min.js', corePath: VP + 'core/' + (SIMD ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'),
         langPath: VP + (MODEL === 'best' ? 'lang-best' : 'lang'), gzip: false, cacheMethod: 'none',
@@ -829,7 +830,10 @@
       const parsed = opt.noWords ? Object.assign(RxParse.parseRx(lines), { chips: [] }) : await readRx(ocr, lines, opt.noCells ? words : words, rl, alive, opt); if (!alive()) return null;
       parsed.rows.forEach(r => { if (!r.box) { const l = lines.find(x => x.text.includes(r.read.split(' ')[0])); if (l) r.box = l.box; } });
       out.rx = buildRx(parsed);
-    } else out.op = buildOp(lines.map(l => l.text).join('\n'));
+    } else {
+      if (!ENG.kcd) { try { ENG.kcd = (await fetch('/data/' + (ENG.kcdFile || 'kcd-sample.json')).then(r => r.json())).codes || {}; } catch (e) { ENG.kcd = {}; } }
+      out.op = buildOp(lines.map(l => l.text).join('\n'));
+    }
     if (ocr !== warp) ocr.width = ocr.height = 0;
     return out;
   }
