@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>약 분류 칩 시안</title><link rel="stylesheet" href="../../fonts/pretendard.css"><style>
+body{margin:0;background:#F4F3EF;font-family:Pretendard,sans-serif;color:#151515}.w{width:1720px;padding:26px 30px;box-sizing:border-box}
+h1{font-size:26px;margin:0 0 6px}.lead{margin:0 0 16px;color:#555;font-size:15px;line-height:1.6}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}.it b{display:block;font-size:18px;margin-bottom:4px}.it b em{font-style:normal;font-size:13px;color:#fff;background:#151515;border-radius:999px;padding:2px 9px;margin-right:6px;vertical-align:2px}
+.it p{font-size:14px;color:#444;line-height:1.55;margin:0 0 10px;min-height:66px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two img{width:100%;border-radius:16px;border:1px solid #D9D5CC;display:block}
+.two span{display:block;font-size:12.5px;color:#666;text-align:center;margin-top:3px}
+.pc{font-size:13.5px;line-height:1.6;margin-top:8px}.pc i{font-style:normal;font-weight:700;color:#2F7D5B}.pc u{text-decoration:none;font-weight:700;color:#A23B20}
+.rule{margin-top:18px;background:#fff;border-radius:16px;padding:14px 18px;font-size:14.5px;line-height:1.75}
+</style></head><body><div class="w">
+<h1>약 분류 칩 — A안(분류 칩 + 이름) 2개 · C안(분류별로 묶어 보기) 2개</h1>
+<p class="lead">분류는 사람이 골라요(앱이 자동으로 붙이지 않음). 이름은 몰라도 비워 둘 수 있어요. 분류 목록은 예시로 <b>혈압·당뇨·치매·영양제·고지혈·기타</b>. 약은 지어낸 예시.</p>
+<div class="g">
+<div class="it"><b><em>A-1</em>줄마다 칩 한 줄</b><p>약 한 줄마다 위에 분류 칩, 아래에 이름·먹는 때. 보기 화면은 이름 앞에 색 꼬리표.</p><div class="two"><div><img src="out/shot-a1e.png"><span>고칠 때</span></div><div><img src="out/shot-a1v.png"><span>볼 때</span></div></div><div class="pc"><i>좋음</i> 한눈에 고르기 쉬움 · <u>아쉬움</u> 약이 많으면 고치는 화면이 길어짐</div></div>
+<div class="it"><b><em>A-2</em>왼쪽 분류 단추</b><p>줄 맨 왼쪽 ‘혈압 ▾’ 단추를 누르면 칩이 뜸. 보기 화면은 색 점 + 작은 분류 글씨.</p><div class="two"><div><img src="out/shot-a2e.png"><span>고칠 때(새 줄 고르는 중)</span></div><div><img src="out/shot-a2v.png"><span>볼 때</span></div></div><div class="pc"><i>좋음</i> 지금 화면과 거의 같고 짧음 · <u>아쉬움</u> 한 번 더 눌러야 고름, 이름 칸이 좁아짐</div></div>
+<div class="it"><b><em>C-1</em>분류 제목으로 묶기</b><p>보기 화면에서 ‘혈압 2’, ‘당뇨 1’ 같은 작은 제목 아래로 묶음. 오른쪽은 접기·펼치기를 더한 모습.</p><div class="two"><div><img src="out/shot-c1v.png"><span>모두 펼침</span></div><div><img src="out/shot-c1f.png"><span>접기·펼치기</span></div></div><div class="pc"><i>좋음</i> 약이 많아도 정리돼 보임 · <u>아쉬움</u> 약이 적으면 제목이 오히려 많아 보임</div></div>
+<div class="it"><b><em>C-2</em>위에 분류 요약 칩</b><p>맨 위에 ‘전체 5 · 혈압 2 · 당뇨 1 …’ 요약 칩, 누르면 그 분류만 보여 줌. 목록은 A-1 꼬리표.</p><div class="two"><div><img src="out/shot-c2v.png"><span>전체</span></div><div><img src="out/shot-c2f.png"><span>‘혈압’만</span></div></div><div class="pc"><i>좋음</i> 몇 가지인지 한눈에, 찾기 쉬움 · <u>아쉬움</u> 칩 줄 하나가 늘어남</div></div>
+</div>
+<div class="rule"><b>공통</b> — C안의 고치는 화면은 A안(A-1 또는 A-2) 그대로 · 분류는 약 줄 숨은 정보 칸에 저장(데이터 구조 그대로) · 처방전 확인 화면에서도 같은 칩을 고를 수 있게(선택, 안 골라도 됨) · 카드 사진 저장·PDF에도 ‘혈압 · 노바스크정 5mg’처럼</div>
+</div></body></html>
