@@ -155,6 +155,30 @@ const dests = (cur) => `<div style="display:flex;gap:4px;width:100%;margin-top:6
 const echip = (txt, code, cur) => `<div style="width:100%;background:#fff;border:1.5px solid rgba(21,21,21,.14);border-radius:14px;padding:8px 10px;font:600 15px/1.35 var(--fb)">${code ? `<b style="font:800 12px var(--fb);background:#EEF2FB;color:#2F5FC4;border-radius:6px;padding:2px 5px;margin-right:6px">${code}</b>` : ''}${txt}${dests(cur)}</div>`;
 if (v === 'i2') body = head + `<div class="sec"><div class="sh"><span class="dot" style="background:${TAGC.병명}"></span>병명<b style="margin-left:auto;font:800 13px var(--fb);background:#151515;color:#F2B43C;border-radius:999px;padding:5px 12px">다 고쳤어요</b></div><div class="cc">${echip('합병증을 동반하지 않은 2형 당뇨병', 'E11.9', '병명')}${echip('본태성(원발성) 고혈압', 'I10', '병명')}${echip('발병 후 6개월 경과', '', '소견')}${echip('상세불명의 알츠하이머병에서의 치매', 'F00.9', '병명')}</div></div>`
   + sec(TAGC.소견, '소견', '<span style="color:#2F5FC4;font-weight:800">구역 고치기</span>', `<div class="cc">${chip('기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함.', true)}${chip('낙상에 주의하고 규칙적인 운동을 권함.', true)}</div>`);
+/* J1~J3 — 칩마다 옮기기 세 갈래(2026-12-03). 모두 병명 칸의 '발병 후 6개월 경과'를 옮기는 같은 순간 */
+const jHead = head + `<p class="rx-legend" style="margin-top:2px"><span><i style="background:#F2B43C"></i>노란 칩 1개만 확인해 주세요</span></p>`;
+const jSoc = sec(TAGC.소견, '소견', '2개 · 주의할 점에 들어가요', `<div class="cc">${ochip('기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함.', '')}${ochip('낙상에 주의하고 규칙적인 운동을 권함.', '')}</div>`);
+const dxs = (mid) => sec(TAGC.병명, '병명', '4개', `<div class="cc">${ochip('합병증을 동반하지 않은 2형 당뇨병', 'E11.9')}${ochip('본태성(원발성) 고혈압', 'I10')}${mid}${ochip('상세불명의 알츠하이머병에서의 치매', 'F00.9')}</div>`);
+/* J1 칩 아래 띠: 같은 구역 칩 사이에서 바로 고름 */
+const bar1 = `<div style="width:100%;background:#fff;border:2px solid #151515;border-top:0;border-radius:0 0 14px 14px;margin-top:-6px;padding:10px">
+  <div style="font:700 12.5px var(--fb);color:rgba(21,21,21,.55);margin:0 2px 8px">이 칩을 어디로 옮길까요?</div>
+  <div style="display:flex;gap:6px">${[['소견', TAGC.소견], ['다음 진료', TAGC.진료], ['빼기', '#6E6A63']].map(([t, c]) => `<b style="flex:1;text-align:center;background:${c};color:#fff;border-radius:12px;padding:10px 0;font:800 14px var(--fb)">${t}${t === '빼기' ? '' : '로'}</b>`).join('')}</div>
+  <div style="text-align:right;font:700 12.5px var(--fb);margin-top:8px;color:#151515;text-decoration:underline">그대로 둘게요</div></div>`;
+if (v === 'j1') body = jHead + dxs(ochip('발병 후 6개월 경과', '', false, true) + bar1) + jSoc;
+/* J2 작은 메뉴: 칩 끝 ⇄ 단추 → 그 옆에 작은 카드가 뜸 */
+const sw = `<i style="font-style:normal;margin-left:auto;flex:none;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font:800 14px var(--fb);color:#F2B43C">⇄</i>`;
+const schip = (txt, code, open) => `<span class="on" style="width:100%;${open ? 'box-shadow:inset 0 0 0 2px #F2B43C' : ''}">${CK}${code ? `<b>${code}</b>` : ''}${txt}${sw}</span>`;
+const menu = `<div style="position:relative;width:100%;height:0"><div style="position:absolute;right:4px;top:-4px;z-index:5;width:190px;background:#fff;border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:6px;font:700 15px var(--fb)">
+  <div style="font:700 12px var(--fb);color:rgba(21,21,21,.5);padding:6px 10px 4px">옮길 곳</div>
+  ${[['병명', TAGC.병명, true], ['소견', TAGC.소견], ['다음 진료', TAGC.진료], ['빼기', '#6E6A63']].map(([t, c, now]) => `<div style="display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:10px;${now ? 'color:rgba(21,21,21,.35)' : ''}"><i style="width:10px;height:10px;border-radius:50%;background:${c};opacity:${now ? .35 : 1}"></i>${t}${now ? '<small style="margin-left:auto;font-size:12px">지금</small>' : ''}</div>`).join('')}</div></div>`;
+if (v === 'j2') body = jHead + sec(TAGC.병명, '병명', '4개', `<div class="cc">${schip('합병증을 동반하지 않은 2형 당뇨병', 'E11.9')}${schip('본태성(원발성) 고혈압', 'I10')}${schip('발병 후 6개월 경과', '', true)}${menu}${schip('상세불명의 알츠하이머병에서의 치매', 'F00.9')}</div>`) + jSoc;
+/* J3 아래에서 올라오는 창: 글이 크고 버튼이 커서 어르신도 */
+if (v === 'j3') { body = jHead + dxs(ochip('발병 후 6개월 경과', '', true)) + jSoc;
+  extra = `<div style="position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:9990"></div><div style="position:absolute;left:0;right:0;bottom:0;z-index:9991;background:#F6F4EF;border-radius:26px 26px 0 0;padding:14px 18px 28px;font-family:var(--fb)"><div class="rx-grab"></div>
+  <div style="font:800 19px var(--fb);margin:6px 0 10px">이 칩을 어디로 옮길까요?</div>
+  <div style="background:#fff;border-radius:14px;padding:12px 14px;font:600 16px var(--fb);margin-bottom:12px"><small style="display:block;font-size:12px;color:rgba(21,21,21,.5);margin-bottom:2px">지금은 <b style="color:${TAGC.병명}">병명</b>에 있어요</small>발병 후 6개월 경과</div>
+  ${[['소견', TAGC.소견, '주의할 점에 들어가요'], ['다음 진료', TAGC.진료, '다음 진료 칸에 들어가요'], ['빼기', '#6E6A63', '카드에 넣지 않아요']].map(([t, c, s]) => `<div style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 14px;margin-top:8px"><i style="width:14px;height:14px;border-radius:50%;background:${c}"></i><span style="font:800 17px var(--fb)">${t}${t === '빼기' ? '' : '로 옮기기'}</span><small style="margin-left:auto;font:600 12.5px var(--fb);color:rgba(21,21,21,.5)">${s}</small></div>`).join('')}
+  <div class="rx-big" style="margin-top:14px"><button class="c" style="width:100%">닫기</button></div></div>`; }
 const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
 L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div>${extra}</div>`;
 const s = +(new URLSearchParams(location.search).get('s') || 0); if (s) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = s; }, 50);
