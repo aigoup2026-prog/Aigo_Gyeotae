@@ -4739,7 +4739,7 @@ function zToday(kid){
   const r=kid?(S.mindShare?momMind():null):todayMind(),has=r&&r.v!=null;
   return `<div class="scroll z z-today ${kid?'kid':''} ${S._freshLoad?'fresh-load':''}">
     ${kid?zKidBar():''}
-    ${zTop(`<button class="z-date as-btn" data-act="cal-open" aria-label="달력 보기">${dateWord()}</button>`,`<button class="z-circ z-me" ${kid?'':'data-act="me-open"'} aria-label="내 정보">${esc(((kid?S.viewer:S.me)||'나')[0])}</button>`)}
+    ${zTop(`<button class="z-date as-btn" data-act="cal-open" aria-label="달력 보기">${dateWord()}</button>`,kid&&!DEMO?'':`<button class="z-circ z-me" ${kid?'':'data-act="me-open"'} aria-label="내 정보">${esc(((kid?S.viewer:S.me)||'나')[0])}</button>`/* 12-03 실사용 가족 오늘 화면은 눌러도 반응 없던 동그라미를 뺐어요(사용자 (나)안, 시안 docs/kid-me-btn). ?demo 는 그대로 */)}
     <p class="z-hi">${greetWord()}, ${esc((kid?S.viewer:S.me)||'')} 님</p>
     ${(()=>{const empty=!mine.length&&!tk.length&&!S.adding,left=mine.length-dN;
       return empty?`<h1 class="z-h two">오늘은<span class="z-h2g">할 일이 없어요</span></h1>`
