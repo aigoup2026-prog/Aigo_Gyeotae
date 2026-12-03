@@ -14,7 +14,7 @@ const SC={
 };
 const R=ROOT.split(path.sep).join('/');
 for(const [k,[name,act]] of Object.entries(SC)){
-  const js=`window.Push=window.Push||{permission:()=>'granted',iosNeedsInstall:()=>false,sync:()=>{},resync:()=>{}};document.body.classList.add('live');S.obDone=true;S.install=false;S.pushAsk=false;S.role='admin';S.viewer=S.viewer||'지훈';S.screen='child';S.ktab='home';render();
+  const js=`window.Push=window.Push||{permission:()=>'granted',iosNeedsInstall:()=>false,sync:()=>{},resync:()=>{}};document.body.classList.add('live');S.obDone=true;S.install=false;S.pushAsk=false;S.role='admin';S.viewer=S.viewer||'지훈';S.screen='child';S.ktab=(new URLSearchParams(location.search).get('t')||'home');render();
     ${act}
     setTimeout(()=>document.body.insertAdjacentHTML('beforeend','<span class="xs-tag">${name}</span>'),300);`;
   const html=src.replace('<head>',`<head><base href="file:///${R}/">`).replace('</head>',`<style>${base}</style></head>`)

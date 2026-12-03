@@ -3691,7 +3691,7 @@ function vKidMind(){
   const q=notes[0];
   return `<div class="scroll kid km3">
     ${kidTop()}
-    <div class="h3hd"><div><div class="hi">${esc(S.viewer||'')} 님, 엄마는요</div><h1 class="hq">엄마의 이번 주</h1></div><span class="me-av kidc">${esc((S.viewer||'?')[0])}</span></div>
+    <div class="h3hd"><div><div class="hi">${esc(S.viewer||'')} 님, 엄마는요</div><h1 class="hq">엄마의 이번 주</h1></div>${DEMO?`<span class="me-av kidc">${esc((S.viewer||'?')[0])}</span>`:''/* 12-03 실사용 가족 마음 탭 동그라미도 뺐어요(오늘 화면과 같이). ?demo 는 그대로 */}</div>
     <div class="white bars3"><div class="bh"><b>엄마 마음 날씨</b><span>${S.mindShare?(low?`흐린 날 <b class="num">${low}</b>일`:'맑은 한 주'):'엄마가 공유하지 않았어요'}</span></div>
       <div class="pills3">${wk.map(x=>{const lv=x.v==null?0:Math.max(.14,x.v);const L=x.v==null?0:Math.min(4,Math.floor(x.v*5));return `<div><span class="pt"><i style="height:${lv*100}%;background:${['#2D5390','#5D7183','#95B0A6','#7FB6C9','#F2B43C'][L]}"></i></span><em class="${x.n===0?'on':''}">${x.n===0?'오늘':x.w}</em></div>`;}).join('')}</div>
       ${low>=3?`<div class="khint">흐린 날이 많았어요. 엄마에게 쉬는 날을 권해 보세요.</div>`:''}</div>
