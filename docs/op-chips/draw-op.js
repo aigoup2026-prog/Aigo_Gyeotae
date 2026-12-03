@@ -10,6 +10,26 @@ window.drawOp = (kind) => {
   const row = (y, h, head, lines) => { g.strokeRect(100, y, 1040, h); g.beginPath(); g.moveTo(330, y); g.lineTo(330, y + h); g.stroke(); g.font = 'bold 42px "Noto Sans KR", sans-serif'; g.fillText(head, 130, y + 70); g.font = '40px "Noto Sans KR", sans-serif'; lines.forEach((l, i) => g.fillText(l, 360, y + 70 + i * 66)); };
   /* 글 모양: 제목 줄 아래 내용 */
   const block = (y, head, lines) => { g.font = 'bold 44px "Noto Sans KR", sans-serif'; g.fillText(head, 120, y); g.font = '40px "Noto Sans KR", sans-serif'; lines.forEach((l, i) => g.fillText(l, 150, y + 70 + i * 62)); return y + 70 + lines.length * 62 + 50; };
+  if (kind === 'form') {
+    /* 병원 양식 흉내: 왼쪽 제목 칸 + 병명 | 질병분류기호 두 칸, 소견 제목은 세로로 한 글자씩, 마지막 줄은 다른 칸(용도) */
+    g.clearRect(0, 0, 1240, 400); g.fillStyle = '#fff'; g.fillRect(0, 0, 1240, 400); g.fillStyle = '#111';
+    g.font = 'bold 72px "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.fillText('소 견 서', 620, 150); g.textAlign = 'left';
+    const X0 = 100, X1 = 1140, XL = 300, XC = 880, line = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+    const lab = (t, y) => { g.font = 'bold 40px "Noto Sans KR", sans-serif'; g.fillText(t, X0 + 30, y); }, txt = (t, x, y) => { g.font = '38px "Noto Sans KR", sans-serif'; g.fillText(t, x, y); };
+    let y = 260; g.strokeRect(X0, y, X1 - X0, 1180);
+    /* 1행 진료과 */ lab('진료과', y + 62); txt('신경과', XL + 30, y + 62); line(XL, y, XL, y + 1180); y += 100; line(X0, y, X1, y);
+    /* 2행 병명 (3줄) + 분류기호 칸 */
+    lab('병 명', y + 62); txt('질병분류기호', XC + 20, y + 62); line(XC, y, XC, y + 330);
+    ['상세불명의 알츠하이머병에서의 치매', '합병증을 동반하지 않은 2형 당뇨병', '본태성(원발성) 고혈압'].forEach((t, i) => txt(t, XL + 30, y + 140 + i * 66));
+    ['F00.9', 'E11.9', 'I10'].forEach((t, i) => txt(t, XC + 60, y + 140 + i * 66)); y += 330; line(X0, y, X1, y);
+    /* 3행 소견 (제목 세로) */
+    ['소', '견'].forEach((t, i) => lab(t, y + 110 + i * 70));
+    ['기억력 저하로 약물 치료 중이며, 혈압과 혈당', '관리가 필요함. 낙상에 주의하고 규칙적인', '운동을 권함.', '8주 후 재진 예정.'].forEach((t, i) => txt(t, XL + 30, y + 70 + i * 64)); y += 330; line(X0, y, X1, y);
+    /* 4행 발병일 | 진단일 */ lab('발병일', y + 62); txt('2024년 3월', XL + 30, y + 62); line(640, y, 640, y + 100); txt('진단일', 660, y + 62); txt('2026.11.28', 820, y + 62); y += 100; line(X0, y, X1, y);
+    /* 5행 용도 */ lab('용 도', y + 62); txt('보호자 제출용', XL + 30, y + 62); y += 100; line(X0, y, X1, y);
+    txt('발급일: 2026년 11월 28일', 140, 1560);
+    return c;
+  }
   if (kind === 'mixed') {
     /* 섞임: 소견 문장이 상병명 칸에, 병명·재진 문장이 소견 칸에 */
     row(330, 260, '상병명', ['E11.9 2형 당뇨병', 'I10 본태성(원발성) 고혈압', '기억력 저하로 약물 치료 중이며,']);

@@ -423,7 +423,7 @@
   }
   function kcdByName(line, K, strict) {
     if (!K || !Object.keys(K).length) return null;
-    const h = (' ' + line + ' ').replace(/\s[^\s가-힣]+(?=\s)/g, ' ').replace(/[^가-힣0-9]/g, '');   /* 한글 없는 낱말(코드 ‘F00.9’)만 빼고 ‘2형’ 같은 숫자는 남겨요 */ if (h.length < (strict ? 5 : 3)) return null;
+    const h = (' ' + String(line).replace(/(\d)\s+(?=[형기차])/g, '$1') + ' ').replace(/\s[^\s가-힣]+(?=\s)/g, ' ').replace(/[^가-힣0-9]/g, '');   /* 한글 없는 낱말(코드 ‘F00.9’)만 빼고 ‘2형’ 같은 숫자는 남겨요 */ if (h.length < (strict ? 5 : 3)) return null;
     const X = kcdIndex(K);
     /* ① 통째로 들어 있음 (짧은 병명이 긴 병명 일부로 걸리지 않게 가장 긴 것) */
     const bg = new Set(); for (let i = 0; i < h.length - 1; i++) bg.add(h.slice(i, i + 2));
@@ -471,9 +471,76 @@
    * → { issued, issuedFound, dept, next, items:[{id, sec:'dx'|'note'|'plan', text, code, name, box, paper, flag}] }
    *   sec = 읽은 순서로 정한 구역, paper = 종이 위 제목 위치로 정한 구역, flag = {kind:'move'|'split', to, why}
    */
-  function opItems(lines, kcd, todayIso) {
+  /* (12-02) 표 모양 소견서: 지운 세로선 자리에서 줄을 칸으로 나눠요(세로선을 넘어 한 문장으로 붙던 것) */
+  const JUNKW = /^[|_\-—~.,:;'"`·•』『「」\[\]()]+$/;
+  const boxU = (a, b) => !a ? b : !b ? a : { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+  function cellSplit(L, vl) {
+    if (!vl || !vl.length) return L;
+    const out = [];
+    for (const l of L) {
+      const ws = (l.words || []).filter(w => w.box && String(w.text || '').trim() && !JUNKW.test(String(w.text).trim())).sort((a, b) => a.box.x0 - b.box.x0);
+      if (!l.box || ws.length < 2) { out.push(l); continue; }
+      const yc = (l.box.y0 + l.box.y1) / 2; let seg = [ws[0]];
+      /* 한글은 글자마다 낱말로 나올 때가 있어 사이가 좁으면 붙여 써요(띄어쓰기는 글자 높이의 0.3배보다 넓을 때만) */
+      const hgt = ws.map(w => w.box.y1 - w.box.y0).sort((a, b) => a - b)[ws.length >> 1] || 1;
+      /* 줄 글(l.text)의 띄어쓰기가 낱말 상자보다 정확해서, 칸에 든 낱말이 줄 글 어디부터 어디까지인지 찾아 그대로 잘라요 */
+      let cur = 0; const at = ws.map(w => { const t = String(w.text).trim(), i = l.text.indexOf(t, cur); if (i < 0) return null; cur = i + t.length; return [i, cur]; });
+      const put = () => { const a = at[ws.indexOf(seg[0])], b = at[ws.indexOf(seg[seg.length - 1])], ok = seg.every(w => at[ws.indexOf(w)]);
+        const text = ok && a && b ? l.text.slice(a[0], b[1]).trim() : seg.map((w, i) => (i && w.box.x0 - seg[i - 1].box.x1 > hgt * 0.3 ? ' ' : '') + String(w.text).trim()).join('');
+        out.push({ text, box: seg.reduce((x, w) => boxU(x, w.box), null), words: seg }); };
+      for (let i = 1; i < ws.length; i++) {
+        const a = ws[i - 1].box.x1, b = ws[i].box.x0, cut = vl.some(v => v.x >= a - 3 && v.x <= b + 3 && v.y0 <= yc && v.y1 >= yc);
+        if (cut) { put(); seg = [ws[i]]; } else seg.push(ws[i]);
+      }
+      put();
+    }
+    return out;
+  }
+  /* 왼쪽 제목 칸 글(세로로 한 글자씩 쓴 것도 이어 붙여서) → 구역 */
+  function labelSec(t) {
+    const s = String(t).replace(/[^가-힣]/g, ''); if (!s) return null;
+    if (/향후|계획/.test(s)) return 'plan';
+    if (/소견|의견|경과|치료|내용/.test(s)) return 'note';
+    if (/병명|상병|진단명|질병명|진단/.test(s)) return 'dx';
+    for (const [w, k] of HEADW) if (Math.abs(w.length - s.length) <= 1 && dJ(s, w) <= 0.25) return k;
+    return 'other';
+  }
+  const LABELW = /기호|코드|분류|번호|일자|진단일|발병일|구분|비고/;
+  /* 표 모양일 때 줄 → (구역, 칸) 행. 가로선 사이 = 한 칸 줄(띠), 띠 맨 왼쪽 칸 = 제목 */
+  function tableRows(L, grid) {
+    const H = (grid.hLines || []).slice().sort((a, b) => a - b), V = grid.vLines || [];
+    if (H.length < 2 || !V.length) return null;
+    const top = H[0], bot = H[H.length - 1], yc = (b) => (b.y0 + b.y1) / 2;
+    const band = (b) => { let k = 0; for (const y of H) if (y < yc(b)) k++; return k; };
+    const col = (b) => V.filter(v => v.x < b.x0 + 3 && v.y0 <= yc(b) && v.y1 >= yc(b)).length;
+    const segs = cellSplit(L, V).filter(s => s.box && s.text.trim());
+    const inT = segs.filter(s => yc(s.box) > top && yc(s.box) < bot), outT = segs.filter(s => !inT.includes(s));
+    const bands = new Map(); inT.forEach(s => { const k = band(s.box); s.col = col(s.box); if (!bands.has(k)) bands.set(k, []); bands.get(k).push(s); });
+    const rows = []; let last = null;
+    [...bands.keys()].sort((a, b) => a - b).forEach(k => {
+      const ss = bands.get(k), minC = Math.min(...ss.map(s => s.col)), multi = ss.some(s => s.col > minC);
+      const lab = multi ? ss.filter(s => s.col === minC).sort((a, b) => a.box.y0 - b.box.y0 || a.box.x0 - b.box.x0) : [];
+      let sec = lab.length ? labelSec(lab.map(s => s.text).join('')) : null, body = ss.filter(s => !lab.includes(s));
+      /* 제목 칸이 따로 없는 띠(한 칸짜리): 첫 줄이 제목이면 그 구역, 아니면 바로 위 띠를 이어요 */
+      if (!lab.length && body.length) { const f = body.sort((a, b) => a.box.y0 - b.box.y0)[0], hd = headOf(f.text); if (hd) { sec = hd.k; f.text = hd.rest; } }
+      if (!sec) sec = last; if (lab.length && SKIPL.test(lab.map(s => s.text).join(''))) sec = 'skip';
+      last = sec;
+      body = body.filter(s => s.text && !(LABELW.test(s.text) && !/d/.test(s.text) && s.text.replace(/[^가-힣]/g, '').length <= 7) && !SKIPL.test(s.text));
+      /* 같은 높이의 칸 글은 한 줄로(병명 칸 + 분류기호 칸) */
+      const lines2 = []; body.sort((a, b) => yc(a.box) - yc(b.box)).forEach(s => { const h = s.box.y1 - s.box.y0, o = lines2.find(x => Math.abs(yc(x.box) - yc(s.box)) < h * 0.5); if (o) o.parts.push(s); else lines2.push({ box: s.box, parts: [s] }); });
+      lines2.forEach(x => { x.parts.sort((a, b) => a.box.x0 - b.box.x0); const text = x.parts.map(s => s.text).join(' ').trim(), box = x.parts.reduce((a, s) => boxU(a, s.box), null);
+        let rs = sec;
+        /* 모르는 제목 칸(발병일·용도 …): 문장처럼 긴 글만 소견으로, 짧은 건 빼요 */
+        if (sec === 'other' || sec == null) rs = text.replace(/[^가-힣]/g, '').length >= 8 && (SENT_END.test(text) || /[,，]/.test(text)) ? 'note' : null;
+        if (rs && rs !== 'skip' && /[가-힣0-9]/.test(text)) rows.push({ text, box, sec: rs, paper: rs, y: yc(box) }); });
+    });
+    return { rows, heads: bands.size, outside: outT };
+  }
+  function opItems(lines, kcd, todayIso, grid) {
     const L = (lines || []).map(l => ({ text: String(l.text || '').replace(/[|_]+/g, ' ').replace(/\s{2,}/g, ' ').trim(), box: l.box || null, words: l.words || null })).filter(l => l.text);
     const all = L.map(l => l.text).join('\n'), p = parseOp(all, kcd, todayIso);
+    const tb = grid ? tableRows(L, grid) : null;
+    if (tb && tb.rows.length) return opFinish(tb.rows, kcd, todayIso, p, tb.heads);
     /* ① 제목 줄 찾기 + 읽은 순서 구역 */
     const heads = []; let cur = null; const rows = [];
     for (const l of L) {
@@ -485,6 +552,9 @@
     /* ② 종이 위치 구역: 이 줄 가운데보다 위(또는 같은 높이)에 있는 제목 중 가장 아래 것 */
     const paperOf = (b) => { if (!b || !heads.length) return null; const yc = (b.y0 + b.y1) / 2; let h = null; for (const x of heads) if (x.y0 <= yc && (!h || x.y0 > h.y0)) h = x; return h ? h.k : null; };
     rows.forEach(r => { r.paper = paperOf(r.box); });
+    return opFinish(rows, kcd, todayIso, p, heads.length);
+  }
+  function opFinish(rows, kcd, todayIso, p, nHeads) {
     /* ③ 소견·향후 치료는 문장으로 다시 묶기(종이 줄이 문장 중간에서 끊겨도). 상병명은 줄 하나 = 병명 하나 */
     const uni = (a, b) => !a ? b : !b ? a : { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
     const items = []; let acc = null;
@@ -500,6 +570,8 @@
       if (acc && /[,，]$/.test(acc.text) === false && SENT_END.test(acc.text) && r.sec === 'plan') flush();
     }
     flush();
+    /* 한 줄에 병명 코드가 여럿이면(두 줄이 붙어 읽힘) 코드마다 따로 */
+    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (it.sec !== 'dx') continue; const cs = parseOp(it.text, kcd, todayIso).codes; if (cs.length > 1) items.splice(i, 1, ...cs.map(c => ({ sec: 'dx', text: c.name, box: it.box, paper: it.paper, src: it.text }))); }
     /* ④ 코드·병명 붙이기 + 의심 표시 */
     const seen = new Set();
     items.forEach((it, i) => {
@@ -520,7 +592,7 @@
         } else if (it.sec === 'note' && VISIT_RE.test(it.text)) it.flag = { kind: 'move', to: 'plan', why: it.paper === 'plan' ? 'paper' : 'visit', hit: (it.text.match(VISIT_RE) || [''])[0].replace(/\s/g, '') };
       }
     });
-    return { issued: p.issued, issuedFound: p.issuedFound, dept: p.dept, next: p.next, items, heads: heads.length };
+    return { issued: p.issued, issuedFound: p.issuedFound, dept: p.dept, next: p.next, items, heads: nHeads };
   }
 
   /* 사전 이름을 화면용으로: '노바스크정5밀리그램(암로디핀베실산염)' → '노바스크정 5mg' */

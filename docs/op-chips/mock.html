@@ -143,6 +143,18 @@ const H = (paper) => {
 };
 if (v === 'h1') body = H(false);
 if (v === 'h2') body = H(true);
+/* I1·I2 — 모든 칩 옮기기(2026-12-03). 노란 칩이 아니어도 어느 구역으로든 */
+const mvBar = (cur) => `<div style="width:100%;display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #151515;border-top:0;border-radius:0 0 12px 12px;margin-top:-6px;padding:8px 10px;font:600 12.5px var(--fb);color:rgba(21,21,21,.6)"><i style="font-style:normal;flex:none">어디로 옮길까요?</i>${['병명', '소견', '다음 진료'].filter(t => t !== cur).map(t => `<b style="flex:1;text-align:center;background:${TAGC[t === '다음 진료' ? '진료' : t]};color:#fff;border-radius:999px;padding:7px 0;font:800 13px var(--fb)">${t}</b>`).join('')}<b style="flex:none;color:#151515;font:800 13px var(--fb);padding:0 4px">닫기</b></div>`;
+const mv = `<em style="font:700 12px var(--fb);color:#7FA6F5;font-style:normal;margin-left:auto;padding-left:6px;white-space:nowrap">옮기기</em>`;
+const ochip = (txt, code, link = true, open) => `<span class="on" style="${open ? 'width:100%;border-radius:14px 14px 0 0;box-shadow:inset 0 0 0 2px #151515' : ''}">${CK}${code ? `<b>${code}</b>` : ''}${txt}${link ? mv : ''}</span>`;
+if (v === 'i1') body = head + `<p class="rx-legend" style="margin-top:2px"><span><i style="background:#F2B43C"></i>노란 칩 1개만 확인해 주세요</span></p>`
+  + sec(TAGC.병명, '병명', '4개', `<div class="cc">${ochip('합병증을 동반하지 않은 2형 당뇨병', 'E11.9')}${ochip('본태성(원발성) 고혈압', 'I10')}${ochip('발병 후 6개월 경과', '', false, true)}${mvBar('병명')}${ochip('상세불명의 알츠하이머병에서의 치매', 'F00.9')}</div>`)
+  + sec(TAGC.소견, '소견', '2개 · 주의할 점에 들어가요', `<div class="cc">${ochip('기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함.', '')}${ochip('낙상에 주의하고 규칙적인 운동을 권함.', '')}</div>`);
+/* I2 — 구역 머리 '구역 고치기'를 누르면 칩마다 옮길 곳 버튼이 붙음 */
+const dests = (cur) => `<div style="display:flex;gap:4px;width:100%;margin-top:6px">${['병명', '소견', '진료', '빼기'].map(t => `<b style="flex:1;text-align:center;border-radius:8px;padding:6px 0;font:800 12.5px var(--fb);${t === cur ? `background:${TAGC[t]};color:#fff` : 'background:#F1EFEA;color:rgba(21,21,21,.5)'}">${t}</b>`).join('')}</div>`;
+const echip = (txt, code, cur) => `<div style="width:100%;background:#fff;border:1.5px solid rgba(21,21,21,.14);border-radius:14px;padding:8px 10px;font:600 15px/1.35 var(--fb)">${code ? `<b style="font:800 12px var(--fb);background:#EEF2FB;color:#2F5FC4;border-radius:6px;padding:2px 5px;margin-right:6px">${code}</b>` : ''}${txt}${dests(cur)}</div>`;
+if (v === 'i2') body = head + `<div class="sec"><div class="sh"><span class="dot" style="background:${TAGC.병명}"></span>병명<b style="margin-left:auto;font:800 13px var(--fb);background:#151515;color:#F2B43C;border-radius:999px;padding:5px 12px">다 고쳤어요</b></div><div class="cc">${echip('합병증을 동반하지 않은 2형 당뇨병', 'E11.9', '병명')}${echip('본태성(원발성) 고혈압', 'I10', '병명')}${echip('발병 후 6개월 경과', '', '소견')}${echip('상세불명의 알츠하이머병에서의 치매', 'F00.9', '병명')}</div></div>`
+  + sec(TAGC.소견, '소견', '<span style="color:#2F5FC4;font-weight:800">구역 고치기</span>', `<div class="cc">${chip('기억력 저하로 약물 치료 중이며, 혈압과 혈당 관리가 필요함.', true)}${chip('낙상에 주의하고 규칙적인 운동을 권함.', true)}</div>`);
 const L = document.createElement('div'); L.id = 'rxLayer'; Object.assign(L.style, { left: 0, top: 0, width: '393px', height: '852px' }); document.body.appendChild(L);
 L.innerHTML = `<div class="rx-ov"><div class="sc-wrap"><div class="sc-view" style="background:#1B1A18"></div></div><div class="rx-dim"></div><div class="rx-sheet tall">${body}</div>${extra}</div>`;
 const s = +(new URLSearchParams(location.search).get('s') || 0); if (s) setTimeout(() => { document.querySelector('.rx-sheet').scrollTop = s; }, 50);
