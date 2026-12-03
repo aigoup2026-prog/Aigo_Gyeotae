@@ -149,10 +149,16 @@
 .rx-ow.on{background:#151515;color:#fff;border-color:transparent}.rx-ow svg{width:12px;height:12px;color:#F2B43C}
 .rx-ow.dx{background:#EEF2FB;border-color:#2F5FC4;color:#2F5FC4;font-weight:800;opacity:1}
 .rx-osp{display:flex;gap:6px;margin-top:8px}.rx-osp button{flex:1;min-height:42px;border-radius:12px;border:0;padding:4px 6px;font:800 calc(var(--rx-sub) - 1px)/1.25 var(--fb);background:#151515;color:#fff}.rx-osp button.b{background:#2F5FC4}
+/* (12-03 시안 J1) 칩 아래 띠 — 모든 칩을 어느 구역으로든 옮기기 */
+.rx-oc.mv{width:100%;border-radius:14px 14px 0 0;box-shadow:inset 0 0 0 2px #151515}
+.rx-omv{width:100%;background:#fff;border:2px solid #151515;border-top:0;border-radius:0 0 14px 14px;margin-top:-6px;padding:10px}
+.rx-omv p{margin:0 2px 8px;font-size:calc(var(--rx-sub) - 1px);font-weight:700;color:rgba(21,21,21,.55)}
+.rx-omv .b{display:flex;gap:6px}.rx-omv .b button{flex:1;min-height:44px;border:0;border-radius:12px;color:#fff;font:800 var(--rx-sub) var(--fb);padding:0 4px;text-align:center;justify-content:center}
+.rx-omv .f{text-align:right;margin-top:6px}.rx-omv .f button{border:0;background:none;font:700 calc(var(--rx-sub) - 1px) var(--fb);color:#151515;text-decoration:underline;text-underline-offset:3px;min-height:34px;padding:0 2px}
 .rx-ocrop{width:100%;display:flex;gap:8px;align-items:stretch;margin-top:2px}
 .rx-ocrop>i{flex:none;width:62px;border-radius:8px;background:#E8E4DA;font:700 11.5px/1.3 var(--fb);font-style:normal;color:#6E6A63;display:grid;place-items:center;text-align:center;padding:4px 0}
 .rx-ocrop>div{flex:1;min-width:0;background:#fff;border:1px solid #DDD8CC;border-radius:8px;overflow:hidden;display:flex;align-items:center;min-height:40px}
-.rx-ocrop canvas{display:block;width:100%;height:auto}
+.rx-ocrop canvas{display:block;width:auto;max-width:100%;max-height:56px;height:auto}
 .rx-form{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .rx-form label{display:flex;flex-direction:column;gap:6px;font-size:var(--rx-sub);font-weight:700;color:rgba(21,21,21,.6)}.rx-form label span{font-weight:500}
 .rx-form input,.rx-form textarea{border-radius:12px;border:1.5px solid rgba(21,21,21,.18);padding:10px 12px;font:500 var(--rx-body) var(--fb);color:#151515;background:#fff;box-sizing:border-box;width:100%}
@@ -437,11 +443,11 @@
       .map(l => l.replace(/\d{6}\s*-\s*\d{1,7}\**/g, '······-·······').replace(/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/g, '···-····-····')).join('\n').trim();
   }
   /* (12-02 시안 1+3+4) 읽은 줄 → 구역별 문장 칩. 줄의 사진 속 위치(box)는 종이 조각을 보여 주고 구역을 맞춰 보는 데만 써요 */
-  function buildOp(lines) {
-    const p = window.RxParse.parseOp(lines.map(l => l.text).join('\n'), ENG.kcd, today()), q = window.RxParse.opItems(lines, ENG.kcd, today());
-    const items = q.items.map(it => Object.assign(it, { on: it.sec !== 'plan', open: !!(it.flag && it.flag.kind === 'split'), peek: false, words: null }));
+  function buildOp(lines, grid) {
+    const p = window.RxParse.parseOp(lines.map(l => l.text).join('\n'), ENG.kcd, today()), q = window.RxParse.opItems(lines, ENG.kcd, today(), grid);
+    const items = q.items.map(it => Object.assign(it, { on: it.sec !== 'plan', open: !!(it.flag && it.flag.kind === 'split'), mv: false, words: null }));
     /* 구역 제목을 하나도 못 찾았으면 예전처럼 코드만 병명 칩으로 */
-    if (!items.some(i => i.sec === 'dx')) p.codes.forEach((c, i) => { if (!items.some(x => x.code === c.code)) items.unshift({ id: 'k' + i, sec: 'dx', text: c.name, code: c.code, name: c.name, box: null, on: true, open: false, peek: false }); });
+    if (!items.some(i => i.sec === 'dx')) p.codes.forEach((c, i) => { if (!items.some(x => x.code === c.code)) items.unshift({ id: 'k' + i, sec: 'dx', text: c.name, code: c.code, name: c.name, box: null, on: true, open: false, mv: false }); });
     const visits = p.next.map((n, i) => ({ id: 'n' + i, label: n.label, date: n.date, on: i === 0 }));
     const O = { issued: p.issued, issuedFound: p.issuedFound, dept: p.dept, items, visits, diag: '', visit: '', note: '', raw: redact(lines.map(l => l.text).join('\n')), n: items.length + visits.length };
     opSync(O); return O;
@@ -795,11 +801,12 @@
     return '병명이 섞여 있어요 · 나눠 보낼 수 있어요';
   }
   function vOpChip(it) {
-    const f = it.flag, canW = it.sec !== 'dx', cls = ['rx-oc', it.on ? 'on' : '', f ? 'fl' : (it.open ? 'op' : ''), it.sec === 'dx' && !it.code ? 'nocode' : ''].join(' ');
+    const f = it.flag, canW = it.sec !== 'dx', mv = !f && it.mv, cls = ['rx-oc', it.on ? 'on' : '', f ? 'fl' : mv ? 'mv' : (it.open ? 'op' : ''), it.sec === 'dx' && !it.code ? 'nocode' : ''].join(' ');
     const label = it.sec === 'dx' && it.code ? T(it.name) : T(opText(it) || it.text);
-    let h = `<button class="${cls}" data-act="rx-otog" data-id="${it.id}" aria-pressed="${it.on}">${it.on ? IC.ck : ''}${it.code && (it.sec === 'dx' || f) ? `<b>${T(it.code)}</b>` : ''}<span>${label}</span>${canW && !f ? `<em data-act="rx-owords" data-id="${it.id}">${it.open ? '접기' : '낱말로'}</em>` : ''}${!f && it.box && L.warp ? `<em data-act="rx-opeek" data-id="${it.id}">${it.peek ? '종이 닫기' : '종이 보기'}</em>` : ''}</button>`;
+    let h = `<button class="${cls}" data-act="rx-otog" data-id="${it.id}" aria-pressed="${it.on}">${it.on ? IC.ck : ''}${it.code && (it.sec === 'dx' || f) ? `<b>${T(it.code)}</b>` : ''}<span>${label}</span>${canW && !f ? `<em data-act="rx-owords" data-id="${it.id}">${it.open ? '접기' : '낱말로'}</em>` : ''}${!f ? `<em data-act="rx-omv" data-id="${it.id}">${mv ? '닫기' : '옮기기'}</em>` : ''}</button>`;
+    if (mv) h += `<div class="rx-omv"><p>이 칩을 어디로 옮길까요?</p><div class="b">${['dx', 'note', 'plan'].filter(k => k !== it.sec).map(k => `<button data-act="rx-omove" data-id="${it.id}" data-to="${k}" style="background:${OSEC[k][1]}">${OSEC[k][2]}</button>`).join('')}<button data-act="rx-oout" data-id="${it.id}" style="background:#6E6A63">빼기</button></div><div class="f"><button data-act="rx-omv" data-id="${it.id}">그대로 둘게요</button></div></div>`;
     if (f) h += `<div class="rx-ofl"><span>${flagWhy(it)}</span>${f.kind === 'split' ? `<button data-act="rx-owords" data-id="${it.id}" style="background:#6E6A63">${it.open ? '접기' : '나눠 보내기'}</button>` : `<button class="k" data-act="rx-okeep" data-id="${it.id}">그대로</button><button data-act="rx-omove" data-id="${it.id}">${OSEC[f.to][2]} 옮기기</button>`}</div>`;
-    if ((f || it.peek) && it.box && L.warp) h += `<div class="rx-ocrop"><i>${it.paper ? `종이의<br><b style="color:${OSEC[it.paper][1]}">${RxParse.HEADN[it.paper]}</b> 칸` : '종이에서<br>읽은 곳'}</i><div data-crop="${it.id}"></div></div>`;
+    if ((f || mv) && it.box && L.warp) h += `<div class="rx-ocrop"><i>${it.paper ? `종이의<br><b style="color:${OSEC[it.paper][1]}">${RxParse.HEADN[it.paper]}</b> 칸` : '종이에서<br>읽은 곳'}</i><div data-crop="${it.id}"></div></div>`;
     if (it.open && canW) {
       if (!it.words) it.words = it.text.split(' ').map((w, i) => ({ w, on: true, dx: !!(it.dxw && it.dxw[i]) }));
       const mix = it.flag && it.flag.kind === 'split';
@@ -1007,7 +1014,7 @@
       out.rx = buildRx(parsed);
     } else {
       if (!ENG.kcd) { try { ENG.kcd = (await fetch('/data/' + (ENG.kcdFile || 'kcd-sample.json')).then(r => r.json())).codes || {}; } catch (e) { ENG.kcd = {}; } }
-      out.op = buildOp(lines.map(l => ({ text: l.text, box: l.box, words: l.words })));
+      out.op = buildOp(lines.map(l => ({ text: l.text, box: l.box, words: l.words })), rl);
     }
     if (ocr !== warp) ocr.width = ocr.height = 0;
     return out;
@@ -1073,13 +1080,14 @@
     if (act === 'rx-otog') it.on = !it.on;
     else if (act === 'rx-owords') it.open = !it.open;
     else if (act === 'rx-oword') { const w = it.words && it.words[+el.dataset.i]; if (w) w.on = !w.on; it.on = !!(it.words && it.words.some(x => x.on)); }
-    else if (act === 'rx-opeek') it.peek = !it.peek;
+    else if (act === 'rx-omv') { const was = it.mv; O.items.forEach(x => { x.mv = false; }); it.mv = !was; if (it.mv) it.open = false; }   /* 띠는 한 번에 하나만 */
+    else if (act === 'rx-oout') { it.on = false; it.mv = false; }
     else if (act === 'rx-okeep') { it.flag = null; it.open = false; if (it.words && it.words.every(w => w.on)) it.words = null; }
-    else if (act === 'rx-omove') opMove(O, it, it.flag ? it.flag.to : 'note');
+    else if (act === 'rx-omove') { const to = el.dataset.to || (it.flag ? it.flag.to : 'note'); it.mv = false; opMove(O, it, to); }
     else if (act === 'rx-osplit') {
       const ws = it.words || it.text.split(' ').map((w, i) => ({ w, on: true, dx: !!(it.dxw && it.dxw[i]) }));
       const dxT = ws.filter(w => w.dx).map(w => w.w).join(' '), rest = ws.filter(w => !w.dx);
-      const nw = { id: 'o' + (++O.n), sec: 'dx', text: dxT, code: it.dxCode, name: it.dxName, box: it.box, paper: it.paper, on: true, open: false, peek: false, words: null };
+      const nw = { id: 'o' + (++O.n), sec: 'dx', text: dxT, code: it.dxCode, name: it.dxName, box: it.box, paper: it.paper, on: true, open: false, mv: false, words: null };
       const at = O.items.filter(x => x.sec === 'dx').pop(); O.items.splice(at ? O.items.indexOf(at) + 1 : 0, 0, nw);
       it.text = rest.map(w => w.w).join(' '); it.words = rest.some(w => !w.on) ? rest.map(w => ({ w: w.w, on: w.on, dx: false })) : null;
       it.flag = null; it.open = false; it.dxw = null; it.code = null; it.on = !!it.text; if (!it.text) O.items.splice(O.items.indexOf(it), 1);
@@ -1200,7 +1208,7 @@
         redrawSheet(); setTimeout(() => { const i = document.getElementById('rxTypeIn'); if (i) i.focus(); }, 30); break;
       }
       /* 소견서 문장 칩 (12-02 시안 1+3+4) */
-      case 'rx-otog': case 'rx-owords': case 'rx-oword': case 'rx-opeek': case 'rx-okeep': case 'rx-omove': case 'rx-osplit': case 'rx-ovisit': opAct(a, el, id); break;
+      case 'rx-otog': case 'rx-owords': case 'rx-oword': case 'rx-omv': case 'rx-oout': case 'rx-okeep': case 'rx-omove': case 'rx-osplit': case 'rx-ovisit': opAct(a, el, id); break;
       case 'rx-opsave': saveOp(); break;
       case 'rx-undo': L.toastT.forEach(clearTimeout); tst.innerHTML = ''; undo(); break;
       case 'rx-seen': try { localStorage.setItem('rxSeen', el.dataset.v || ''); } catch (x) { } rerender(); break;

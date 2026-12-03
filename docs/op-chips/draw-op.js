@@ -45,4 +45,16 @@ window.drawOp = (kind) => {
   }
   return c;
 };
+/* 앱 흐름 그대로(사진 넣기 → 소견서 → 이대로 읽기, 모서리는 자동) → 확인 시트의 구역별 칩 글 */
+window.uiOp = async (kind) => {
+  const W = (ms) => new Promise(r => setTimeout(r, ms)), x = document.querySelector('#rxLayer [data-act=rx-close]'); if (x) { x.click(); await W(600); }
+  const blob = await new Promise(r => drawOp(kind).toBlob(r, 'image/png'));
+  window.rxTestPhoto(new File([blob], 'op.png', { type: 'image/png' })); await W(1500);
+  document.querySelector('[data-act=rx-type][data-v=op]').click(); await W(300);
+  document.querySelector('[data-act=rx-read]').click();
+  for (let i = 0; i < 60 && !document.getElementById('rxSheet'); i++) await W(500);
+  await W(600); const t = document.getElementById('rxTime'); if (t) t.remove();
+  const sh = document.getElementById('rxSheet');
+  return [...sh.querySelectorAll('.rx-osec')].map(s => s.querySelector('.rx-osh').firstChild.nextSibling.textContent + ' :: ' + [...s.querySelectorAll('.rx-oc')].map(b => (b.classList.contains('fl') ? '[!]' : '') + b.querySelector('span').textContent).join(' | '));
+};
 window.readOp = async (kind) => { const o = await window.RxRead(drawOp(kind), [[0, 0], [1, 0], [1, 1], [0, 1]], 'op'); window._op = o; return { ms: o.ms, raw: o.op.raw.split('\n').filter(Boolean), items: o.op.items.map(i => [i.sec, i.paper, i.code || '', i.text, i.flag ? i.flag.kind + '>' + i.flag.to + ':' + i.flag.why : '']), visits: o.op.visits.map(v => v.label) }; };

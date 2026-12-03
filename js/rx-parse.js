@@ -520,18 +520,19 @@
     [...bands.keys()].sort((a, b) => a - b).forEach(k => {
       const ss = bands.get(k), minC = Math.min(...ss.map(s => s.col)), multi = ss.some(s => s.col > minC);
       const lab = multi ? ss.filter(s => s.col === minC).sort((a, b) => a.box.y0 - b.box.y0 || a.box.x0 - b.box.x0) : [];
-      let sec = lab.length ? labelSec(lab.map(s => s.text).join('')) : null, body = ss.filter(s => !lab.includes(s));
+      let sec = lab.length ? (labelSec(lab.map(s => s.text).join('')) || 'other') : null, body = ss.filter(s => !lab.includes(s));
       /* 제목 칸이 따로 없는 띠(한 칸짜리): 첫 줄이 제목이면 그 구역, 아니면 바로 위 띠를 이어요 */
       if (!lab.length && body.length) { const f = body.sort((a, b) => a.box.y0 - b.box.y0)[0], hd = headOf(f.text); if (hd) { sec = hd.k; f.text = hd.rest; } }
       if (!sec) sec = last; if (lab.length && SKIPL.test(lab.map(s => s.text).join(''))) sec = 'skip';
+      body = body.filter(s => s.text && !(LABELW.test(s.text) && !/\d/.test(s.text) && s.text.replace(/[^가-힣]/g, '').length <= 7) && !SKIPL.test(s.text));
+      /* 제목 칸을 못 읽었거나 모르는 제목(발병일·용도 …): 띠 전체 글이 문장처럼 길면 소견, 아니면 빼요.
+         세로로 쓴 ‘소/견’ 이 ‘A’·‘견’ 처럼 읽혀도 띠 안 글로 판단해요 */
+      if (sec === 'other' || sec == null) { const all = body.map(x => x.text).join(' '), hn = all.replace(/[^가-힣]/g, '').length; sec = hn >= 12 && (/[.。]|(?:함|음|임|됨|바람)(?=[\s.,]|$)/.test(all) || /[,，]/.test(all)) ? 'note' : 'skip'; }
       last = sec;
-      body = body.filter(s => s.text && !(LABELW.test(s.text) && !/d/.test(s.text) && s.text.replace(/[^가-힣]/g, '').length <= 7) && !SKIPL.test(s.text));
       /* 같은 높이의 칸 글은 한 줄로(병명 칸 + 분류기호 칸) */
       const lines2 = []; body.sort((a, b) => yc(a.box) - yc(b.box)).forEach(s => { const h = s.box.y1 - s.box.y0, o = lines2.find(x => Math.abs(yc(x.box) - yc(s.box)) < h * 0.5); if (o) o.parts.push(s); else lines2.push({ box: s.box, parts: [s] }); });
       lines2.forEach(x => { x.parts.sort((a, b) => a.box.x0 - b.box.x0); const text = x.parts.map(s => s.text).join(' ').trim(), box = x.parts.reduce((a, s) => boxU(a, s.box), null);
-        let rs = sec;
-        /* 모르는 제목 칸(발병일·용도 …): 문장처럼 긴 글만 소견으로, 짧은 건 빼요 */
-        if (sec === 'other' || sec == null) rs = text.replace(/[^가-힣]/g, '').length >= 8 && (SENT_END.test(text) || /[,，]/.test(text)) ? 'note' : null;
+        const rs = sec;
         if (rs && rs !== 'skip' && /[가-힣0-9]/.test(text)) rows.push({ text, box, sec: rs, paper: rs, y: yc(box) }); });
     });
     return { rows, heads: bands.size, outside: outT };
