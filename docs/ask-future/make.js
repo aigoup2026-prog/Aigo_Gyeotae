@@ -20,6 +20,7 @@ body.live .phone{width:393px!important;max-width:393px!important;height:793px!im
 .af-d b{font-family:var(--fd,inherit);font-size:22px;font-weight:700}
 .af-d small{font-size:11.5px;color:var(--zsub,#777);font-weight:600}
 .af-in{font-size:12px;font-weight:700;color:#B5562F}
+.af-more{font-size:13.5px;font-weight:700;color:var(--zink,#151515);background:rgba(21,21,21,.07);border-radius:999px;padding:6px 12px}
 .af-wait{font-size:12.5px;color:var(--zsub,#777)}
 /* B안: 달력 일정 줄 오른쪽 버튼 */
 .cal-ev{align-items:center}.cal-ev>div{flex:1}
@@ -99,6 +100,24 @@ const SC={
      const card='<div class="af-card xs-new"><div class="hd"><b>엄마가 부탁했어요</b><span>앞으로 일정 1개</span></div>'+rows+'</div>';
      const at=h.indexOf('<h1 class="z-h');return h.slice(0,at)+card+h.slice(at);};`,
    "render();"],
+ /* A+B 합친 안: 오늘 화면에는 2주 안 일정 묶음(A), 더 먼 날·지난 일은 달력에서(B). 두 곳 다 부탁하기·내가 할게요 */
+ 'ab-carer-home':['A+B · 오늘 화면 다가오는 일정',carer,"const ASK9='open';",
+   `const _h=window.vHome;window.vHome=function(){let h=_h();const rows=soonIdx().map(i=>afRow(i,false)).join('');
+     return h.replace('<div class="z-bento">','<div class="xs-new" style="margin-top:6px"><div class="z-sec"><h2>다가오는 일정</h2><button class=\"af-more\">달력에서 더 보기 ›</button></div><div class="z-list" style="margin-top:6px">'+rows+'</div></div><div class="z-bento">');};`,
+   "render();toView('.xs-new',150);"],
+ 'ab-carer-cal':['A+B · 달력에서도 부탁하기 (2주 넘는 날)',carer,"const ASK9='open';",
+   `const _c=window.vCal||vCal;window.vCal=vCal=function(){let h=_c();const sel=S.calSel;
+     S.tasks.forEach(t=>{if(t.date!==sel)return;const b=!t.ask?'<button class="af-calbtn xs-new">부탁하기</button>':t.ask==='open'?'<button class="af-calbtn line">부탁 취소</button>':'';
+       const key='<b>'+esc(t.l)+'</b>';const at=h.indexOf(key);if(at<0)return;const end=h.indexOf('</div></div>',at)+6;h=h.slice(0,end)+b+h.slice(end);});return h;};`,
+   "S.calSel=isoDay(16);S.sheet='cal';render();calDown();"],
+ 'ab-kid-home':['A+B · 가족 오늘 화면 미리 부탁받은 일',kidS,"const ASK9='open';",
+   `const _h=window.vKidHome;window.vKidHome=function(){let h=_h();const rows=soonIdx().filter(i=>S.tasks[i].ask).map(i=>afRow(i,true)).join('');
+     return h.replace('<div class="z-bento">','<div class="xs-new" style="margin-top:6px"><div class="z-sec"><h2>미리 부탁받은 일</h2><button class=\"af-more\">달력에서 더 보기 ›</button></div><div class="z-list" style="margin-top:6px">'+rows+'</div></div><div class="z-bento">');};`,
+   "render();toView('.xs-new',150);"],
+ 'ab-kid-cal':['A+B · 가족 달력에서도 내가 할게요',kidS,"const ASK9='open';",
+   `S._ab=1;const _c=window.vCal||vCal;window.vCal=vCal=function(){let h=_c();const sel=S.calSel;
+     S.tasks.forEach(t=>{if(t.date!==sel||t.ask!=='open')return;const key='<b>'+esc(t.l)+'</b>';const at=h.indexOf(key);if(at<0)return;const end=h.indexOf('</div></div>',at)+6;h=h.slice(0,end)+'<button class="af-calbtn solid xs-new">내가 할게요</button>'+h.slice(end);});return h;};`,
+   "S.tasks[7].ask='open';S.calSel=isoDay(16);S.sheet='cal';render();calDown();"],
 };
 const R=ROOT.split(path.sep).join('/');
 for(const [k,[name,who,pre,over,act]] of Object.entries(SC)){
