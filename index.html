@@ -1606,6 +1606,16 @@ body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 .z-rt b{font-size:17px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .z-rt .s{font-size:13px;color:var(--zsub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .z-rt em{font-style:normal;font-weight:600;color:var(--zink);margin-right:6px}
+/* 12-05 사용자: 부탁 읽음 동그라미(이름 첫 글자) 모양이 빠져 'm' 이 작게 글자에 붙어 보였어요 → 팀 시연판(gyeote_demo.html 1474~1482) 부탁 진행 모양 그대로 (시안 A, docs/ask-dots) */
+.ak-st{display:inline-flex;align-items:center;gap:7px;color:var(--sub);font-weight:700;transition:opacity .22s}
+.ak-st.ak-in{animation:akIn .4s var(--ease) both}@keyframes akIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ak-st.swap{opacity:0}
+.ak-tx{transition:opacity .18s,transform .18s}.ak-tx.out{opacity:0;transform:translateY(-3px)}
+.ak-dots{display:inline-flex;flex:none}.ak-st>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.task.t3.hasun .t3-txt{min-width:0;overflow:hidden}.ak-st{max-width:100%}
+.ak-dots i{width:19px;height:19px;border-radius:50%;margin-left:-6px;border:2px solid var(--card);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:9.5px;font-weight:900;color:#fff;background:#CFC8BD;transition:background-color .5s ease,transform .5s var(--ease)}
+.ak-dots i:first-child{margin-left:0}
+.ak-dots i.on{animation:akPop .5s var(--ease)}@keyframes akPop{40%{transform:scale(1.18)}}.ak-dots i.on.m{background:#4F6E8C}.ak-dots i.on.j{background:#A06A6A}.ak-dots i.on.h{background:#7C6A93}.ak-dots i.on:not(.m):not(.j):not(.h){background:#6E7D8C}
+.ak-st.taken{color:#8A3F30}.ak-st.taken .av{width:20px!important;height:20px!important;font-size:10px!important}
 .z-rt .ak-st{color:var(--zink)!important;gap:5px!important;font-weight:600}
 .z-rt .ak-st.taken b{font-size:13px!important}.z-rt .ak-st .av{width:16px!important;height:16px!important;font-size:8.5px!important}
 .z-rt .ak-dots i{width:16px!important;height:16px!important;font-size:8.5px!important;border-color:var(--zbg)!important}
