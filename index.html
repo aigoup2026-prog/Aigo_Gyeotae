@@ -553,6 +553,15 @@ nav button.on{color:var(--accent);font-weight:700}
 .cal-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cal-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--accent);flex:none}
 .cal-btn svg{width:18px;height:18px}
+/* 12-05 쉼 '다른 날' 달력 창 */
+.sheet .rc-sub{margin:-6px 0 2px}.rc-hd{display:flex;align-items:center;justify-content:space-between}.rc-hd b{font-size:18px;font-weight:800;color:var(--ink)}
+.rc-hd button{display:flex;align-items:center;justify-content:center;padding:0;width:40px;height:40px;border-radius:50%;background:var(--bg);font-size:20px;font-weight:800;color:var(--ink)}.rc-hd button:disabled{opacity:.3}
+.rc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0;text-align:center;align-items:center}
+.rc-g .w{font-size:12px;font-weight:700;color:var(--sub);padding:4px 0}.rc-g .w:first-child{color:#C9604F}
+.rc-g button{display:flex;align-items:center;justify-content:center;padding:0;width:42px;height:42px;margin:0 auto;border-radius:50%;font-size:16px;font-weight:700;color:var(--ink);background:none}
+.rc-g button:disabled{color:#C9C3B8;font-weight:500}.rc-g button.su:not(:disabled){color:#C9604F}
+.rc-g button.td{box-shadow:inset 0 0 0 1.5px #B5ADA0}.rc-g button.on{background:var(--accent);color:#fff!important}
+.rc-ok{margin-top:6px}.rc-ok:disabled{opacity:.45}
 .sheet.cal{max-height:90%;gap:12px;padding-top:18px;animation:none}.sheet.cal.sin{animation:up .3s ease}
 .cal-h{display:flex;justify-content:space-between;align-items:center}.cal-h b{font-size:20px;font-weight:800}
 .cal-hm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;min-width:0}
@@ -3150,7 +3159,7 @@ function vRestEasy(){
     <div class="tip3"><span class="ti">i</span><div><b>알고 계셨나요?</b><span>가족휴가제는 돌보는 가족이 쉬는 동안 기관이 대신 돌봐 주는 제도예요. 신청은 가족이 대신 할 수 있어요.</span></div></div>
     <div class="white re-card"><span class="re-h">언제 쉴까요?</span>
       <div class="re-days">${DATES.slice(0,3).map((d,i)=>`<button class="${R.date===i?'on':''}" data-act="date" data-v="${i}"><small>${i===0?'내일':d.w}</small><b>${d.d.split('/')[1]}</b></button>`).join('')}<button class="${R.date===4&&R.custom?'on':''}" data-act="date-pick" aria-label="다른 날 고르기">${R.date===4&&R.custom?`<small>${R.custom.w}</small><b>${R.custom.d.split('/')[1]}</b>`:`<small>다른 날</small>${ICON.cal}`}</button></div>
-      <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:isoDay(3)}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}></div>
+      ${DEMO?`<input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:isoDay(3)}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}>`:''}</div>
     <div class="white re-card"><span class="re-h">어떻게 쉴까요?</span>
       ${KINDS.map((k,i)=>`<button class="re-opt ${R.kind===i?'on':''}" data-act="kind" data-v="${i}"><i>${KIND_IC[i]}</i><span><b>${KIND_SHORT[i]}</b><small>${KIND_EASY[i]}</small></span><span class="re-dot"></span></button>`).join('')}</div>
   </div>
@@ -3277,7 +3286,7 @@ function restBody(){const R=S.rest,kid=isKid();return `    ${restStatus()}
       ${KINDS.map((k,i)=>`<button class="opt ${R.kind===i?'on':''}" data-act="kind" data-v="${i}"><b>${kid?k.t:KIND_SHORT[i]}</b><span>${kid?k.d:KIND_EASY[i]}</span></button>`).join('')}</div>
     <div class="rb-sec" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">언제 쉬실래요?</h2>
       <div class="dates">${DATES.map((d,i)=>`<button class="dt ${R.date===i?'on':''}" data-act="date" data-v="${i}"><small>${i===0?'내일':d.w}</small><b>${d.d}</b></button>`).join('')}<button class="dt ${R.date===4&&R.custom?'on':''}" data-act="date-pick" aria-label="다른 날 고르기">${R.date===4&&R.custom?`<small>${R.custom.w}</small><b>${R.custom.d}</b>`:`<small>다른 날</small>${ICON.cal}`}</button></div>
-      <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:isoDay(3)}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}>
+      ${DEMO?`<input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:isoDay(3)}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}>`:''}
       <div class="small">${kid?'기관 자리를 잡는 데 1~2주 걸릴 수 있어요. 여유 있게 고르시면 좋아요.':'여유 있게 고르시면 좋아요.'}</div></div>
     ${!kid&&!(S.restReq&&S.restReq.org)?'<div class="small" style="text-align:center">기관 찾기와 신청은 가족이 도와드려요.</div>':`<div class="rb-sec" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">가족휴가제 기관</h2>
       ${S.restReq&&S.restReq.org?`<div class="org"><div><b>${esc(S.restReq.org)}</b><span>찾아 둔 기관</span></div></div>`:`<div class="empty-note">가족이 우리 동네 기관을 찾아 드려요. 아래 ‘가족에게 신청 부탁하기’를 누르면 시작돼요.</div>`}
@@ -3883,8 +3892,21 @@ function vMeSheet(){return `<div class="me-sh"><span class="me-av big">${esc((S.
     </div>
     ${DEMO?'<button class="demo-link" data-act="sheet-demo">시연 메뉴 열기</button>':''}
     <button class="btn line" data-act="sheet-close">닫기</button>`;}
+/* 12-05 사용자: 쉼 '다른 날' — 아래 날짜 칸 없이 누르면 바로 달력(시안 1 아래에서 올라오는 달력, docs/date-cal). 실사용만 */
+function vRestCal(){const C=S.restCal||{ym:[new Date().getFullYear(),new Date().getMonth()]},lo=isoDay(1),hi=isoDay(60),td=isoDay(0),[y,m]=C.ym;
+  const cur=`${y}-${String(m+1).padStart(2,'0')}`,f=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  let g=['일','월','화','수','목','금','토'].map(w=>`<span class="w">${w}</span>`).join('')+'<span></span>'.repeat(f);
+  for(let d=1;d<=n;d++){const x=new Date(y,m,d),iso=isoOf(x),off=iso<lo||iso>hi;
+    g+=`<button class="${x.getDay()===0?'su':''} ${iso===td?'td':''} ${C.pick===iso?'on':''}" data-act="rc-day" data-v="${iso}" ${off?'disabled':''} aria-label="${m+1}월 ${d}일">${d}</button>`;}
+  let p='';if(C.pick){const [a,b,c]=C.pick.split('-').map(Number);p=`${b}월 ${c}일 ${KD[new Date(a,b-1,c).getDay()]}요일`;}
+  return `<div class="sheet-h"><b style="font-size:20px">쉬는 날 고르기</b><button class="mini" data-act="sheet-close">닫기</button></div>
+    <p class="small rc-sub">내일부터 두 달 안에서 골라요</p>
+    <div class="rc-hd"><button data-act="rc-mon" data-v="-1" ${cur<=lo.slice(0,7)?'disabled':''} aria-label="이전 달">‹</button><b>${y}년 ${m+1}월</b><button data-act="rc-mon" data-v="1" ${cur>=hi.slice(0,7)?'disabled':''} aria-label="다음 달">›</button></div>
+    <div class="rc-g">${g}</div>
+    <button class="btn primary rc-ok" data-act="rc-ok" ${C.pick?'':'disabled'}>${C.pick?p+'로 할게요':'날짜를 골라 주세요'}</button>`;}
 function vSheet(){if(S.sheet==='set')return S.screen==='child'?vKidSetSheet():vSetSheet();if(S.sheet==='share')return vShareSheet();if(S.sheet==='week')return vWeekSheet();if(S.sheet==='me')return vMeSheet();
   if(S.sheet==='cal')return vCal();
+  if(S.sheet==='restcal')return vRestCal();
   if(S.sheet==='contacts')return vFamEdit();
   if(S.sheet==='order'){const ns=Object.keys(FAM),first=S.sosFirst||ns[0];
     return `<h2>‘도와주세요’ 때 먼저 전화할 사람</h2><p class="small">엄마가 ‘도와주세요’를 누르면 이 사람에게 먼저 전화가 걸려요.</p>
@@ -4081,9 +4103,16 @@ document.addEventListener('click',e=>{
       if(!DEMO)DB.addTask(S.tasks[S.tasks.length-1]).then(ok=>{if(!ok)toast('서버에 저장하지 못했어요. 인터넷을 확인해 주세요');});
       toast(rep?rep+' 할 일로 넣었어요. 다시 넣지 않아도 돼요':'오늘 할 일에 넣었어요');break;}
     case 'kind':S.rest.kind=+v;S.rest.sent=false;S._keep=true;break;
-    case 'date-pick':{const el=document.getElementById('restDateIn');let ok=false;
+    case 'date-pick':{if(!DEMO){const c=S.rest.custom&&S.rest.custom.iso>=isoDay(1)?S.rest.custom.iso:null,b=c||isoDay(1);S.restCal={ym:[+b.slice(0,4),+b.slice(5,7)-1],pick:c};S.sheet='restcal';S._keep=true;break;}
+      const el=document.getElementById('restDateIn');let ok=false;
       try{if(el&&el.showPicker){el.hidden=false;el.showPicker();ok=true;}}catch(_){}
       if(!ok){S.rest.showDateIn=true;S._keep=true;break;}return;}
+    case 'rc-mon':if(S.restCal){let [y,m]=S.restCal.ym;m+=+v;if(m<0){m=11;y--;}if(m>11){m=0;y++;}S.restCal.ym=[y,m];}S._keep=true;break;
+    case 'rc-day':if(S.restCal)S.restCal.pick=v;S._keep=true;break;
+    case 'rc-ok':{const C=S.restCal;if(!C||!C.pick)break;const nb=document.querySelectorAll('[data-act="date"]').length;let i=-1;for(let k=0;k<nb;k++)if(isoDay(k+1)===C.pick)i=k;
+      if(i>=0)S.rest.date=i;   /* 위 날짜 버튼에 있는 날이면 그 버튼으로 */
+      else{const [y,m,d]=C.pick.split('-').map(Number),x=new Date(y,m-1,d);x.setHours(0,0,0,0);S.rest.custom={w:KD[x.getDay()],d:`${m}/${d}`,ts:x.getTime(),iso:C.pick};S.rest.date=4;}
+      S.rest.showDateIn=false;S.rest.sent=false;S.rest.asked=false;S.sheet=null;S.restCal=null;S._keep=true;persist();break;}
     case 'date':S.rest.date=+v;S.rest.showDateIn=false;S.rest.sent=false;S.rest.asked=false;S._keep=true;break;
     case 'rest-send':
     case 'rest-start':{const kid=isKid();
