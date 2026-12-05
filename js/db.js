@@ -176,9 +176,10 @@ window.DB = (() => {
     s.done = {};
     snap.done.forEach(d => { const i = idx.get(d.task_id); if (i !== undefined) s.done[i] = true; });
     // 부탁 = fromMom 당번 (할 일에서 파생, slots 행은 없다)
-    const asks = snap.tasks.filter(r => r.ask_status !== 'none' && !s.tasks[idx.get(r.id)].gone).map(r => {  // 끝난 할 일의 부탁은 당번에 안 올린다
-      const i = idx.get(r.id); const doneToday = s.done[i];
-      return { d: TD, t: '오늘', w: r.label, who: r.ask_status === 'taken' ? nameOf(r.ask_by) : null,
+    // 12-05: 며칠 뒤 일의 부탁은 그 요일 당번으로(이번 주 안일 때만), 더 뒤는 달력에서만
+    const asks = snap.tasks.filter(r => r.ask_status !== 'none' && !s.tasks[idx.get(r.id)].gone && (!r.date || r.date <= isoDay(6))).map(r => {  // 끝난 할 일의 부탁은 당번에 안 올린다
+      const i = idx.get(r.id); const doneToday = s.done[i]; const fu = r.date && r.date > today; const [fy, fm, fd] = fu ? r.date.split('-').map(Number) : [];
+      return { d: fu ? KD[new Date(fy, fm - 1, fd).getDay()] : TD, t: fu ? `${fm}/${fd}` : '오늘', w: r.label, who: r.ask_status === 'taken' ? nameOf(r.ask_by) : null,
         mine: r.ask_status === 'taken' && r.ask_by === s.memberId, fromMom: true, taskIdx: i, doneDay: doneToday ? dayKey() : undefined };
     });
     // 이번 주 당번(2-1): slots 행. 요일(dow, 0=월)은 만든 날부터 가장 가까운 그 요일 = 당번 날짜. 지난 날짜는 보이지 않는다(조회 규칙)

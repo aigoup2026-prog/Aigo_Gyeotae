@@ -579,6 +579,9 @@ nav button.on{color:var(--accent);font-weight:700}
 .cal-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub)}.cal-lg span{display:inline-flex;align-items:center;gap:5px}.cal-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .cal-dh{font-size:16px;font-weight:800;color:var(--ink2);margin-top:4px}
 .cal-ev{display:flex;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff}
+.cal-ev>div{flex:1;min-width:0}.cal-ask{flex:none;align-self:center;min-height:38px;padding:0 13px;border-radius:999px;border:0;font-size:13.5px;font-weight:700;background:rgba(21,21,21,.07);color:#151515}
+.cal-ask.solid{background:#151515;color:#fff}.cal-ask.line{background:transparent;border:1.5px solid rgba(21,21,21,.25);font-weight:600}
+.cal-badge{display:inline-block;white-space:nowrap;vertical-align:1px;font-style:normal;background:#E0452B;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:4px}
 .cal-ev .bar{width:5px;border-radius:3px;flex:none}.cal-ev b{display:block;font-size:17px}.cal-ev span{display:block;font-size:14px;color:var(--sub);margin-top:2px}
 /* 시트·토스트 */
 .scrim{position:absolute;inset:0;background:rgba(31,42,46,.4);z-index:8;display:none}
@@ -3840,11 +3843,16 @@ const isHosp=l=>/병원|진료|검진|치과|보건소|한의원/.test(l);
 function calEvents(iso){const kid=S.screen==='child'||FAMV(),ev=[];
   const q=S.restReq;if(q&&q.ts&&isoOf(new Date(q.ts))===iso){const n=q.steps.filter(Boolean).length;ev.push({k:'r',t:kid?'엄마 쉬는 날':'내 쉬는 날',s:`${KIND_SHORT[q.kind]} · ${n>=4?'확정됐어요':`신청 중이에요 (${n}/4)`}`});}
   else if(!q&&S.rest.asked){const r=restDate();if(r&&r.ts&&isoOf(new Date(r.ts))===iso)ev.push({k:'r',t:kid?'엄마 쉬는 날':'내 쉬는 날',s:`${KIND_SHORT[S.rest.kind]} · 가족에게 신청을 부탁했어요`});}
-  S.tasks.forEach(t=>{if(t.date!==iso||(t.gone&&!t.ended))return;
-    ev.push({k:isHosp(t.l)?'h':'o',t:esc(t.l),s:[esc(t.s),t.ask==='open'?'맡을 가족 기다리는 중':t.ask?esc(josa(t.ask))+' 맡았어요':''].filter(Boolean).join(' · ')});});
+  S.tasks.forEach((t,ti)=>{if(t.date!==iso||(t.gone&&!t.ended))return;
+    ev.push({i:ti,k:isHosp(t.l)?'h':'o',t:esc(t.l),s:[esc(t.s),t.ask==='open'?'맡을 가족 기다리는 중':t.ask?esc(josa(t.ask))+' 맡았어요':''].filter(Boolean).join(' · ')});});
   const [y,m,d]=iso.split('-').map(Number),day=new Date(y,m-1,d),off=Math.round((day-startOfToday())/864e5);
-  if(off>=0&&off<7)S.slots.forEach(sl=>{if(sl.gone||sl.d!==KD[day.getDay()])return;ev.push({k:'o',t:esc(kid?sl.w:sl.w.replace(/엄마 /g,'').replace(/아빠/g,'영수 님')),s:`당번 · ${esc(sl.t)} · ${sl.who?esc(josa(sl.who))+' 맡았어요':'맡을 사람 찾는 중'}`});});
+  if(off>=0&&off<7)S.slots.forEach(sl=>{if(sl.gone||sl.d!==KD[day.getDay()]||(sl.fromMom&&S.tasks[sl.taskIdx]&&S.tasks[sl.taskIdx].date))return;ev.push({k:'o',t:esc(kid?sl.w:sl.w.replace(/엄마 /g,'').replace(/아빠/g,'영수 님')),s:`당번 · ${esc(sl.t)} · ${sl.who?esc(josa(sl.who))+' 맡았어요':'맡을 사람 찾는 중'}`});});
   return ev;}
+/* 12-05 사용자(시안 docs/ask-future compare-w 2번): 오늘 화면은 그대로, 달력의 며칠 뒤 일정 줄에만 '부탁하기'(주 간병인) · '내가 할게요'(가족) */
+function calAskBtn(e,iso){if(e.i===undefined||iso<=isoDay(0))return '';const t=S.tasks[e.i];if(!t||t.gone)return '';const kid=S.screen==='child'||FAMV();
+  if(kid)return t.ask==='open'?`<button class="cal-ask solid" data-act="kid-take" data-v="${e.i}">내가 할게요</button>`:'';
+  if(t.r==='매일'||t.self)return '';return !t.ask?`<button class="cal-ask" data-act="ask" data-v="${e.i}">부탁하기</button>`:t.ask==='open'?`<button class="cal-ask line" data-act="ask-cancel" data-v="${e.i}">부탁 취소</button>`:'';}
+function futAskN(){const td=isoDay(0);return S.tasks.filter(t=>!t.gone&&t.date&&t.date>td&&t.ask==='open').length;}
 function vCal(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+(S.calOff||0));
   const y=b.getFullYear(),m=b.getMonth(),first=b.getDay(),days=new Date(y,m+1,0).getDate(),today=isoDay(0),sel=S.calSel||today;
   let g=KD.map((x,i)=>`<span class="cdow ${i===0?'sun':i===6?'sat':''}">${x}</span>`).join('')+'<span></span>'.repeat(first);
@@ -3855,7 +3863,7 @@ function vCal(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+(S.calOf
     <div class="cal-g">${g}</div>
     <div class="cal-lg"><span><i class="k-r"></i>쉬는 날</span><span><i class="k-h"></i>병원·검진</span><span><i class="k-o"></i>그 밖의 일</span></div>
     <b class="cal-dh">${mdOf(sel).replace('/','월 ').replace('(','일 (')}${sel===today?' · 오늘':''}</b>
-    ${list.length?list.map(e=>`<div class="cal-ev"><span class="bar k-${e.k}"></span><div><b>${e.t}</b>${e.s?`<span>${e.s}</span>`:''}</div></div>`).join(''):'<div class="empty-note">이날은 일정이 없어요.</div>'}
+    ${list.length?list.map(e=>`<div class="cal-ev"><span class="bar k-${e.k}"></span><div><b>${e.t}</b>${e.s?`<span>${e.s}</span>`:''}</div>${calAskBtn(e,sel)}</div>`).join(''):'<div class="empty-note">이날은 일정이 없어요.</div>'}
     ${sel>=today?`<button class="add-link" data-act="cal-add" data-v="${sel}">+ 이날 일정 넣기</button>`:''}
     ${!DEMO&&S.calFeed&&S.calFeed.open?vCalFeed():''}
     <button class="btn line" data-act="sheet-close">닫기</button>`;}
@@ -4313,7 +4321,8 @@ document.addEventListener('click',e=>{
       S._keep=true;toast(DEMO?(took?`${took}에게 취소를 알렸어요`:'부탁을 취소했어요'):(took?`${josa(took)} 맡았던 부탁을 취소했어요`:'부탁을 취소했어요'));break;}
     case 'ask':{const t=S.tasks[v];t.ask='open';
       if(!DEMO&&t.id)DB.askTask(t.id).then(ok=>{if(!ok)toast('부탁을 보내지 못했어요. 인터넷을 확인해 주세요');});
-      S.slots.push({d:TD,t:'오늘',w:t.l,who:null,fromMom:true,taskIdx:+v});
+      {const fu=t.date&&t.date>isoDay(0);if(!fu)S.slots.push({d:TD,t:'오늘',w:t.l,who:null,fromMom:true,taskIdx:+v});
+       else if(t.date<=isoDay(6)){const [y,m,d]=t.date.split('-').map(Number);S.slots.push({d:KD[new Date(y,m-1,d).getDay()],t:`${m}/${d}`,w:t.l,who:null,fromMom:true,taskIdx:+v});}}
       const order=WEEK_FROM_TODAY;S.slots.sort((a,b)=>order.indexOf(a.d)-order.indexOf(b.d));
       t.reads=[];t.taking=null;t.askNew=true;setTimeout(()=>{t.askNew=false;},600);S._keep=true;toast(`${famList()}에게 부탁했어요`);if(DEMO)askDemo(+v);break;}
     case 'slot-open':S.slotAdding=true;S.sd={w:'',d:'',t:'',who:'me'};S._keep=true;break;
@@ -4802,7 +4811,7 @@ function zToday(kid){
     </div>
     <div class="z-bento">
       <button class="z-tile mood" ${kid?'data-act="ktab" data-v="mind"':'data-act="tab" data-v="rest"'}><span class="k">${kid?'엄마 마음':'내 마음'}</span><b class="z-dsp">${has?skyShort(r.v):kid?(S.mindShare?'아직':'비공개'):'남기기'}</b><span class="go">${has?skyWord(r.v):kid?(S.mindShare?'오늘은 아직 안 골랐어요':'자세히 보기'):'오늘 날씨는 어때요'}${has||!kid||S.mindShare?`<i class="z-sd ${has?'gr':'am'}" aria-hidden="true"></i>`:''}</span></button>
-      ${nx?`<button class="z-tile next" data-act="cal-open-day" data-v="${nx.iso}"><span class="k">다가오는 일정</span><b class="z-num">${nx.d}<small class="z-dw">(${String(nx.w||'').slice(0,1)})</small></b><span class="go">${nx.w} ${esc(nx.t)}</span></button>`
+      ${nx?`<button class="z-tile next" data-act="cal-open-day" data-v="${nx.iso}"><span class="k">다가오는 일정${kid&&futAskN()?`<em class="cal-badge">부탁 ${futAskN()}</em>`:''}</span><b class="z-num">${nx.d}<small class="z-dw">(${String(nx.w||'').slice(0,1)})</small></b><span class="go">${nx.w} ${esc(nx.t)}</span></button>`
         :`<button class="z-tile next" data-act="cal-open"><span class="k">다가오는 일정</span><b class="z-dsp">없어요</b><span class="go">달력에서 넣기</span></button>`}
     </div>
     ${!kid?(()=>{const items=[];const come=S.slots.filter(x=>!x.gone&&x.d===TD&&x.taskIdx===undefined&&(x.who||x.mine))[0];
