@@ -3256,18 +3256,18 @@ function taskAddBox(label){return `${S.adding?`<div class="white add-box">
 
 /* ───────── 화면: 쉼 예약 (원본) ───────── */
 function restBody(){const R=S.rest,kid=isKid();return `    ${restStatus()}
-    <div class="white" style="gap:6px"><span style="align-self:flex-start;padding:4px 10px;border-radius:999px;background:#D6EBE7;color:#123E3B;font-size:13px;font-weight:700">${kid?`✓ 영수 님은 이용 대상이에요 · ${esc(S.grade)}`:'✓ 쉬는 날을 쓸 수 있어요'}</span><span class="small">${kid?'장기요양 가족휴가제 · 올해 남은 쉼':'올해 쉴 수 있는 날'}</span>
+    <div class="white rb-top" style="gap:6px"><span style="align-self:flex-start;padding:4px 10px;border-radius:999px;background:#D6EBE7;color:#123E3B;font-size:13px;font-weight:700">${kid?`✓ 영수 님은 이용 대상이에요 · ${esc(S.grade)}`:'✓ 쉬는 날을 쓸 수 있어요'}</span><span class="small">${kid?'장기요양 가족휴가제 · 올해 남은 쉼':'올해 쉴 수 있는 날'}</span>
       <span style="font-size:34px;font-weight:800;color:var(--accent)">${12-S.restUsed}일 <span style="font-size:18px;color:var(--sub);font-weight:500">/ 12일</span></span>
       <span class="used"><span class="seg">${[...Array(12)].map((_,i)=>`<i class="${i<S.restUsed?'u':''}"></i>`).join('')}</span>${kid?`<span>올해 <b>${S.restUsed}일</b> 썼어요 · <b>${12-S.restUsed}일</b> 남았어요</span>`:''}</span>
       ${kid?`<span style="font-size:15px;color:var(--ink2)">집으로 부르면 ${(12-S.restUsed)*2}번 (1번에 12시간)</span>
       <span class="small">월 한도와 상관없이 쓸 수 있어요. 매년 12일이 새로 생겨요.</span>`:''}</div>
-    <div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">어떻게 쉴까요?</h2>
+    <div class="rb-sec" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">어떻게 쉴까요?</h2>
       ${KINDS.map((k,i)=>`<button class="opt ${R.kind===i?'on':''}" data-act="kind" data-v="${i}"><b>${kid?k.t:KIND_SHORT[i]}</b><span>${kid?k.d:KIND_EASY[i]}</span></button>`).join('')}</div>
-    <div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">언제 쉬실래요?</h2>
+    <div class="rb-sec" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">언제 쉬실래요?</h2>
       <div class="dates">${DATES.map((d,i)=>`<button class="dt ${R.date===i?'on':''}" data-act="date" data-v="${i}"><small>${i===0?'내일':d.w}</small><b>${d.d}</b></button>`).join('')}<button class="dt ${R.date===4&&R.custom?'on':''}" data-act="date-pick" aria-label="다른 날 고르기">${R.date===4&&R.custom?`<small>${R.custom.w}</small><b>${R.custom.d}</b>`:`<small>다른 날</small>${ICON.cal}`}</button></div>
       <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:''}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}>
       <div class="small">${kid?'기관 자리를 잡는 데 1~2주 걸릴 수 있어요. 여유 있게 고르시면 좋아요.':'여유 있게 고르시면 좋아요.'}</div></div>
-    ${!kid&&!(S.restReq&&S.restReq.org)?'<div class="small" style="text-align:center">기관 찾기와 신청은 가족이 도와드려요.</div>':`<div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">가족휴가제 기관</h2>
+    ${!kid&&!(S.restReq&&S.restReq.org)?'<div class="small" style="text-align:center">기관 찾기와 신청은 가족이 도와드려요.</div>':`<div class="rb-sec" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">가족휴가제 기관</h2>
       ${S.restReq&&S.restReq.org?`<div class="org"><div><b>${esc(S.restReq.org)}</b><span>찾아 둔 기관</span></div></div>`:`<div class="empty-note">가족이 우리 동네 기관을 찾아 드려요. 아래 ‘가족에게 신청 부탁하기’를 누르면 시작돼요.</div>`}
       <div class="acts"><a class="mini" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험에서 기관 찾기 ↗</a></div>
       ${kid?'<div class="small">본인부담금은 소득 기준에 따라 달라요. 실제 이용 가능 여부는 기관이 확인해 드려요.</div>':''}</div>`}
@@ -5460,6 +5460,11 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 #app .z-diary .k em.db-m{color:rgba(21,21,21,.55)!important}
 </style>
 <!-- 2026-12-01 처방전·소견서 찍기 B안 2단계(화면만) — rx-design.md. 앱 화면 함수들이 다 정해진 뒤에 감싸야 해서 맨 끝에 -->
+<style>
+/* 12-05 사용자: 가족 쉬는 날 화면(restBody) — 회색 설명 글씨를 진한 회색(①)으로, '어떻게 쉴까요?'·'언제 쉬실래요?'·'가족휴가제 기관'을 흰 반투명 칸으로 묶기(구역 A, 시안 docs/rest-flow/look.png). 실사용만, ?demo 는 그대로 */
+body.live #app .rb-sec{background:rgba(255,255,255,.55);border-radius:22px;padding:16px 16px 18px}
+body.live #app .rb-sec .small,body.live #app .rb-sec .empty-note,body.live #app .rb-top .small,body.live #app .rb-top .used>span:last-child{color:#3A3F4E}
+</style>
 <script src="/js/rx.js"></script>
 </body>
 </html>
