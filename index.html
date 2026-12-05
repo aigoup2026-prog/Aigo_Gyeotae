@@ -5276,7 +5276,7 @@ window.vScanSoon=function(){const h=vScan(),tp=document.createElement('template'
   else w.insertAdjacentHTML('beforeend',SOON);return tp.innerHTML;};
 /* 돌봄 카드 약 칸 맨 위에 버튼 (고치는 중이 아닐 때) */
 const _c=window.vCard;window.vCard=function(){const h=_c.apply(this,arguments);if(S.cardOpen!=='meds'||S.cardEdit)return h;
-  const tp=document.createElement('template');tp.innerHTML=h;const p=tp.content.querySelector('.z-panel');if(!p)return h;p.insertAdjacentHTML('afterbegin',SC_BTN_SOON);return tp.innerHTML;};
+  const tp=document.createElement('template');tp.innerHTML=h;const p=tp.content.querySelector('.z-panel');if(!p)return h;p.insertAdjacentHTML('afterbegin',SC_BTN);   /* 12-05: 이제 실제로 찍어 읽으니 '구현 예정' 표시 없이(누르면 js/rx.js 가 rx-open 으로) */return tp.innerHTML;};
 /* 겹 화면: 그린 뒤 맨 위에 */
 const _r=window.render;window.render=function(){const x=_r.apply(this,arguments);if(S.scan){document.getElementById('app').insertAdjacentHTML('beforeend',window.vScanSoon());if(S.scan==='cam')scAttach();}return x;};
 function scClose(){clearTimeout(window._scT);S.scan=null;S._keep=true;scCam(false);}
@@ -5394,16 +5394,8 @@ const _c=window.vCard;window.vCard=function(){if(S.ptProf)return vPtProf();const
   const tp=document.createElement('template');tp.innerHTML=h;const z=tp.content.querySelector('.z-h');
   if(z){const h2=z.querySelector('.z-h2');const btn=`<button class="z-pf" data-act="pt-prof" aria-label="${esc(S.pt)} 님 프로필 보기">${pfAv('sm')}<span>프로필</span></button>`;if(h2)h2.insertAdjacentHTML('beforebegin',btn);else z.insertAdjacentHTML('beforeend',btn);}
   return tp.innerHTML;};
-/* 12-01 사용자 그림: 머리 = '돌봄 카드' 제목 + 수정 기록(오른쪽 저장 버튼 그대로), 그 아래 프로필 버튼과 처방전·소견서 버튼.
-   찍기 버튼은 약 칸 맨 위에서 이리로 옮김(누르면 같은 scan-open — 아직 '구현 예정' 화면) */
-const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-const _c2=window.vCard;window.vCard=function(){const h=_c2.apply(this,arguments);if(S.ptProf)return h;
-  const tp=document.createElement('template');tp.innerHTML=h;const c=tp.content,top=c.querySelector('.z-top'),z=c.querySelector('.z-h');if(!top||!z)return h;
-  const sub=top.querySelector('.z-date');top.classList.add('zc-top');
-  if(sub)sub.outerHTML=`<div class="zc-tt"><h1 class="zc-h">돌봄 카드</h1><span class="z-date">${sub.innerHTML}</span></div>`;
-  z.outerHTML=`<div class="zc-row"><button class="zc-pf" data-act="pt-prof" aria-label="${esc(S.pt)} 님 프로필 보기"><span class="zc-k">${pfAv('sm')}눌러서 프로필 보기</span><b><span>${esc(S.pt)} 님</span><i aria-hidden="true">›</i></b></button><button class="zc-sc" data-act="rx-open" aria-label="처방전·소견서 찍기"><span class="zc-si">${CAM}</span><b>처방전<br>소견서</b></button></div>`;
-  c.querySelectorAll('.z-panel .sc-btn').forEach(b=>b.remove());
-  return tp.innerHTML;};
+/* 12-05 사용자: 돌봄 카드 머리를 11-28 ③ 모양으로 되돌림(시안 docs/card-revert) — 제목 옆 큰 프로필 알약, 처방전·소견서 버튼은 다시 약 칸 맨 위.
+   12-01 의 '제목 아래 프로필 버튼 + 처방전 버튼 나란히' 덮어쓰기(_c2)는 뺐어요. 그때 CSS(.zc-*)는 쓰이지 않아요 */
 /* 고치는 중 입력은 그때그때 담아 둬요(실시간으로 화면이 다시 그려져도 안 지워지게) */
 const keep=e=>{const el=e.target;if(el.dataset&&el.dataset.pf&&S.ptDraft)S.ptDraft[el.dataset.pf]=el.value;if(el.id==='pfConsent')S.ptConsent=el.checked;};
 document.addEventListener('input',keep,true);document.addEventListener('change',keep,true);

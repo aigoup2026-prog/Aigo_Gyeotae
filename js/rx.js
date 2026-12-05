@@ -1126,7 +1126,7 @@
   if (_vCard) window.vCard = function () {
     const h = _vCard.apply(this, arguments); const S = AS(); if (!S || S.ptProf) return h;
     const tp = document.createElement('template'); tp.innerHTML = h; const c = tp.content;
-    const btn = c.querySelector('.zc-sc'); if (btn) btn.dataset.act = 'rx-open';
+    c.querySelectorAll('.zc-sc, .sc-btn').forEach(btn => { btn.dataset.act = 'rx-open'; });   /* 12-05 약 칸 맨 위 버튼으로 되돌림 */
     if (L.fresh.includes('@ticket')) { const tk = c.querySelector('.z-ticket'); if (tk) tk.classList.add('rx-fresh'); }
     const p = c.querySelector('.z-panel');
     if (p && S.cardOpen === 'meds' && !S.cardEdit) {
