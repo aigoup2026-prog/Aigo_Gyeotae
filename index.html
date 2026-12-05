@@ -4198,7 +4198,7 @@ document.addEventListener('click',e=>{
       S.cardOpen=S.cardOpen===v?null:v;S._panelNew=!!S.cardOpen;S.cardEdit=null;S._keep=true;
       /* 2026-11-20: 비어 있는 칸을 열면 바로 고치기 상태로, 목록 칸은 빈 줄 하나를 깔아 둬요(어디에 쓰는지 바로 보이게). 저장할 때 빈 줄은 빠지고, 취소하면 원래대로 */
       const C=S.card,empty=S.cardOpen&&(Array.isArray(C[v])?!C[v].length:v==='calm'&&!C.calm);
-      if(empty){S._cardBak=JSON.parse(JSON.stringify(C));S.cardEdit=v;if(Array.isArray(C[v]))C[v].push(['','']);}break;}
+      if(empty&&!(v==='meds'&&window.rxEmpty&&rxEmpty())){S._cardBak=JSON.parse(JSON.stringify(C));S.cardEdit=v;if(Array.isArray(C[v]))C[v].push(['','']);}break;}
     case 'card-share-open':S.cardShare={days:'3'};S._keep=true;break;
     case 'card-share-days':S.cardShare.days=v;S._keep=true;break;
     case 'card-share-make':{const cs=S.cardShare;cs.until=untilLabel(cs.days);
@@ -5202,6 +5202,8 @@ document.addEventListener('click',e=>{
 .sc-btn{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 6px;padding:12px 14px;border:0;border-radius:18px;background:#151515;color:#fff;text-align:left;cursor:pointer;font-family:var(--fb)}
 .sc-bi{width:40px;height:40px;border-radius:12px;background:#F2B43C;color:#151515;display:grid;place-items:center;flex:none}.sc-bi svg{width:22px;height:22px}
 .sc-bt{display:flex;flex-direction:column;gap:2px;flex:1}.sc-bt b{font-size:16px;font-weight:700}.sc-bt small{font-size:13px;color:rgba(255,255,255,.6)}
+.rx-empty{margin:4px 0 2px;font-size:15px;color:#3A3F4E}
+.rx-self{display:block;width:100%;height:50px;margin:4px 0 10px;border-radius:16px;border:1.5px solid #D8D1C5;background:#fff;color:#1F2430;font:700 15px var(--fb);text-align:center;cursor:pointer}
 .sc-ai{font-style:normal;font:700 11px var(--fb);letter-spacing:.04em;color:#F2B43C;border:1px solid rgba(242,180,60,.5);border-radius:999px;padding:3px 7px}
 .sc-wrap{position:fixed;inset:0;z-index:400;background:#0B0B0B;color:#fff;font-family:var(--fb);overflow:hidden}
 .sc-wrap.in{animation:scIn .45s cubic-bezier(.2,.8,.2,1)}
@@ -5277,7 +5279,7 @@ body.live .sc-btns{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 </style>
 <script>
 (function(){
-const SC_BTN=`<button class="sc-btn" data-act="scan-open"><span class="sc-bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="sc-bt"><b>처방전·소견서 찍어서 넣기</b><small>AI가 약 이름과 먹는 때를 읽어 드려요</small></span><i class="sc-ai">AI</i></button>`;
+const SC_BTN=`<button class="sc-btn" data-act="scan-open"><span class="sc-bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="sc-bt"><b>처방전·소견서 찍어서 넣기</b><small>이미지를 찍어주시면 시스템이 읽어드려요</small></span></button>`;   /* 12-05 사용자: AI 가 아니라 글자 인식이라 'AI' 표시를 빼고 문구를 바꿨어요 */
 function scCam(on){const st=window._scStream;if(!on){if(st)st.getTracks().forEach(t=>t.stop());window._scStream=null;window._scShot=null;return;}
   window._scShot=null;try{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(m=>{if(S.scan!=='cam'){m.getTracks().forEach(t=>t.stop());return;}window._scStream=m;scAttach();}).catch(()=>{});}catch(e){}}
 function scAttach(){const v=document.getElementById('scVid');if(v&&window._scStream&&v.srcObject!==window._scStream){v.srcObject=window._scStream;v.play&&v.play().catch(()=>{});v.classList.add('live');}}
@@ -5316,8 +5318,15 @@ window.vScanSoon=function(){const h=vScan(),tp=document.createElement('template'
     const ok=w.querySelector('.sr-ok');if(ok){ok.classList.add('soon');ok.disabled=true;ok.removeAttribute('data-act');ok.innerHTML='구현 예정이라 아직 넣지 않아요<small>지금 보이는 약은 예시예요</small>';}}
   else w.insertAdjacentHTML('beforeend',SOON);return tp.innerHTML;};
 /* 돌봄 카드 약 칸 맨 위에 버튼 (고치는 중이 아닐 때) */
-const _c=window.vCard;window.vCard=function(){const h=_c.apply(this,arguments);if(S.cardOpen!=='meds'||S.cardEdit)return h;
-  const tp=document.createElement('template');tp.innerHTML=h;const p=tp.content.querySelector('.z-panel');if(!p)return h;p.insertAdjacentHTML('afterbegin',SC_BTN);   /* 12-05: 이제 실제로 찍어 읽으니 '구현 예정' 표시 없이(누르면 js/rx.js 가 rx-open 으로) */return tp.innerHTML;};
+/* 12-05 사용자(시안 docs/rx-btn/compare2 — A+B): 약을 고치는 중에도 맨 위에 버튼(A), 실사용에서 약이 하나도 없으면 바로 고치기 대신 '찍어서 넣기 / 직접 적을게요'(B) */
+const _c=window.vCard;window.vCard=function(){const h=_c.apply(this,arguments);if(S.cardOpen!=='meds')return h;
+  const tp=document.createElement('template');tp.innerHTML=h;const p=tp.content.querySelector('.z-panel');if(!p)return h;
+  if(rxEmpty()&&!S.cardEdit){p.innerHTML=`<div class="white"><div class="sec-h"><h2 style="font-size:19px">꼭 드려야 할 약</h2></div><p class="rx-empty">아직 적힌 약이 없어요</p></div>${SC_BTN}<button class="rx-self" data-act="rx-self">직접 적을게요</button>`;return tp.innerHTML;}
+  p.insertAdjacentHTML('afterbegin',SC_BTN);   /* 12-05: 이제 실제로 찍어 읽으니 '구현 예정' 표시 없이(누르면 js/rx.js 가 rx-open 으로) */return tp.innerHTML;};
+function rxEmpty(){const C=S.card||{};return !DEMO&&!(C.meds||[]).some(([a,b])=>String(a||'').trim()||String(b||'').trim())&&!String(C.medNote||'').trim();}
+window.rxEmpty=rxEmpty;
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="rx-self"]');if(!el)return;e.stopPropagation();e.preventDefault();
+  const C=S.card;S._cardBak=JSON.parse(JSON.stringify(C));S.cardEdit='meds';if(Array.isArray(C.meds)&&!C.meds.length)C.meds.push(['','']);S._keep=true;render();},true);
 /* 겹 화면: 그린 뒤 맨 위에 */
 const _r=window.render;window.render=function(){const x=_r.apply(this,arguments);if(S.scan){document.getElementById('app').insertAdjacentHTML('beforeend',window.vScanSoon());if(S.scan==='cam')scAttach();}return x;};
 function scClose(){clearTimeout(window._scT);S.scan=null;S._keep=true;scCam(false);}
