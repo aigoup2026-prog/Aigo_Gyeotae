@@ -581,7 +581,9 @@ nav button.on{color:var(--accent);font-weight:700}
 .cal-ev{display:flex;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff}
 .cal-ev>div{flex:1;min-width:0}.cal-ask{flex:none;align-self:center;min-height:38px;padding:0 13px;border-radius:999px;border:0;font-size:13.5px;font-weight:700;background:rgba(21,21,21,.07);color:#151515}
 .cal-ask.solid{background:#151515;color:#fff}.cal-ask.line{background:transparent;border:1.5px solid rgba(21,21,21,.25);font-weight:600}
-.cal-badge{display:inline-block;white-space:nowrap;vertical-align:1px;font-style:normal;background:#E0452B;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:4px}
+/* 12-05 사용자 시안 docs/ask-badge 2번: 칸 왼쪽 위 빨간 숫자(알림처럼) */
+#app .z-tile.next{position:relative;overflow:visible}
+.cal-badge{position:absolute;left:-6px;top:-8px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#E0452B;color:#fff;font:800 13px var(--fb);font-style:normal;display:flex;align-items:center;justify-content:center;border:2.5px solid var(--zbg,#FAFAF7);z-index:2}
 .cal-ev .bar{width:5px;border-radius:3px;flex:none}.cal-ev b{display:block;font-size:17px}.cal-ev span{display:block;font-size:14px;color:var(--sub);margin-top:2px}
 /* 시트·토스트 */
 .scrim{position:absolute;inset:0;background:rgba(31,42,46,.4);z-index:8;display:none}
@@ -4818,7 +4820,7 @@ function zToday(kid){
     </div>
     <div class="z-bento">
       <button class="z-tile mood" ${kid?'data-act="ktab" data-v="mind"':'data-act="tab" data-v="rest"'}><span class="k">${kid?'엄마 마음':'내 마음'}</span><b class="z-dsp">${has?skyShort(r.v):kid?(S.mindShare?'아직':'비공개'):'남기기'}</b><span class="go">${has?skyWord(r.v):kid?(S.mindShare?'오늘은 아직 안 골랐어요':'자세히 보기'):'오늘 날씨는 어때요'}${has||!kid||S.mindShare?`<i class="z-sd ${has?'gr':'am'}" aria-hidden="true"></i>`:''}</span></button>
-      ${nx?`<button class="z-tile next" data-act="cal-open-day" data-v="${nx.iso}"><span class="k">다가오는 일정${kid&&futAskN()?`<em class="cal-badge">부탁 ${futAskN()}</em>`:''}</span><b class="z-num">${nx.d}<small class="z-dw">(${String(nx.w||'').slice(0,1)})</small></b><span class="go">${nx.w} ${esc(nx.t)}</span></button>`
+      ${nx?`<button class="z-tile next" data-act="cal-open-day" data-v="${nx.iso}"><span class="k">다가오는 일정</span>${kid&&futAskN()?`<em class="cal-badge" aria-label="엄마 부탁 ${futAskN()}개">${futAskN()}</em>`:''}<b class="z-num">${nx.d}<small class="z-dw">(${String(nx.w||'').slice(0,1)})</small></b><span class="go">${nx.w} ${esc(nx.t)}</span></button>`
         :`<button class="z-tile next" data-act="cal-open"><span class="k">다가오는 일정</span><b class="z-dsp">없어요</b><span class="go">달력에서 넣기</span></button>`}
     </div>
     ${!kid?(()=>{const items=[];const come=S.slots.filter(x=>!x.gone&&x.d===TD&&x.taskIdx===undefined&&(x.who||x.mine))[0];
