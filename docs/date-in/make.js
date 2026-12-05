@@ -2,7 +2,8 @@
 const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..','..'),OUT=path.join(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
 const load=f=>fs.readFileSync(f,'utf8').split('env(safe-area-inset-bottom)').join('34px').split('env(safe-area-inset-top)').join('0px');
-const SRC={before:load(null),after:load(path.join(ROOT,'index.html'))};
+const load2=s=>s.split('env(safe-area-inset-bottom)').join('34px').split('env(safe-area-inset-top)').join('0px');
+const SRC={before:load2(require('child_process').execSync('git show 9094b8f~1:index.html',{cwd:ROOT,maxBuffer:1e8}).toString()),after:load(path.join(ROOT,'index.html'))};
 const css=`*{animation:none!important;transition:none!important}#gtSplash{display:none!important}html,body{width:393px!important;height:793px!important;overflow:hidden!important}
 body.live .phone{width:393px!important;max-width:393px!important;height:793px!important;margin:0!important}#app{height:793px!important;max-height:793px!important}
 .xs-tag{position:fixed;left:12px;top:8px;z-index:2147483000;background:#151515;color:#fff;font:800 12px Pretendard,sans-serif;padding:4px 10px;border-radius:9px}`;
