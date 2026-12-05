@@ -390,6 +390,8 @@ nav button.on{color:var(--accent);font-weight:700}
 .dates{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .dt svg{width:20px;height:20px;margin-top:2px}
 .date-in{width:100%;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid #C9C1B3;font:inherit;font-size:17px;background:#fff;color:var(--ink)}
+/* 12-05 아이폰: 날짜 칸이 카드 밖으로 삐져나와요(사파리 날짜 칸의 기본 최소 너비) → 칸 너비에 맞추고 글자는 왼쪽부터 */
+.date-in{display:block;box-sizing:border-box;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}.date-in::-webkit-date-and-time-value{text-align:left;margin:0}
 .dt{display:flex;flex-direction:column;align-items:center;padding:12px 0;border-radius:14px;background:#fff;border:1px solid var(--line)}
 .dt.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .dt small{font-size:14px}.dt b{font-size:19px}
@@ -3138,7 +3140,7 @@ function vRestEasy(){
     <div class="tip3"><span class="ti">i</span><div><b>알고 계셨나요?</b><span>가족휴가제는 돌보는 가족이 쉬는 동안 기관이 대신 돌봐 주는 제도예요. 신청은 가족이 대신 할 수 있어요.</span></div></div>
     <div class="white re-card"><span class="re-h">언제 쉴까요?</span>
       <div class="re-days">${DATES.slice(0,3).map((d,i)=>`<button class="${R.date===i?'on':''}" data-act="date" data-v="${i}"><small>${i===0?'내일':d.w}</small><b>${d.d.split('/')[1]}</b></button>`).join('')}<button class="${R.date===4&&R.custom?'on':''}" data-act="date-pick" aria-label="다른 날 고르기">${R.date===4&&R.custom?`<small>${R.custom.w}</small><b>${R.custom.d.split('/')[1]}</b>`:`<small>다른 날</small>${ICON.cal}`}</button></div>
-      <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:''}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}></div>
+      <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:isoDay(3)}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}></div>
     <div class="white re-card"><span class="re-h">어떻게 쉴까요?</span>
       ${KINDS.map((k,i)=>`<button class="re-opt ${R.kind===i?'on':''}" data-act="kind" data-v="${i}"><i>${KIND_IC[i]}</i><span><b>${KIND_SHORT[i]}</b><small>${KIND_EASY[i]}</small></span><span class="re-dot"></span></button>`).join('')}</div>
   </div>
@@ -3265,7 +3267,7 @@ function restBody(){const R=S.rest,kid=isKid();return `    ${restStatus()}
       ${KINDS.map((k,i)=>`<button class="opt ${R.kind===i?'on':''}" data-act="kind" data-v="${i}"><b>${kid?k.t:KIND_SHORT[i]}</b><span>${kid?k.d:KIND_EASY[i]}</span></button>`).join('')}</div>
     <div class="rb-sec" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">언제 쉬실래요?</h2>
       <div class="dates">${DATES.map((d,i)=>`<button class="dt ${R.date===i?'on':''}" data-act="date" data-v="${i}"><small>${i===0?'내일':d.w}</small><b>${d.d}</b></button>`).join('')}<button class="dt ${R.date===4&&R.custom?'on':''}" data-act="date-pick" aria-label="다른 날 고르기">${R.date===4&&R.custom?`<small>${R.custom.w}</small><b>${R.custom.d}</b>`:`<small>다른 날</small>${ICON.cal}`}</button></div>
-      <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:''}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}>
+      <input class="date-in" id="restDateIn" type="date" min="${isoDay(1)}" max="${isoDay(60)}" value="${R.custom?R.custom.iso:isoDay(3)}" aria-label="쉬는 날 고르기" ${R.showDateIn?'':'hidden'}>
       <div class="small">${kid?'기관 자리를 잡는 데 1~2주 걸릴 수 있어요. 여유 있게 고르시면 좋아요.':'여유 있게 고르시면 좋아요.'}</div></div>
     ${!kid&&!(S.restReq&&S.restReq.org)?'<div class="small" style="text-align:center">기관 찾기와 신청은 가족이 도와드려요.</div>':`<div class="rb-sec" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">가족휴가제 기관</h2>
       ${S.restReq&&S.restReq.org?`<div class="org"><div><b>${esc(S.restReq.org)}</b><span>찾아 둔 기관</span></div></div>`:`<div class="empty-note">가족이 우리 동네 기관을 찾아 드려요. 아래 ‘가족에게 신청 부탁하기’를 누르면 시작돼요.</div>`}
