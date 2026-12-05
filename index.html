@@ -2254,6 +2254,9 @@ body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 #app .z-wk button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;border-radius:14px;min-height:64px}
 #app .z-wk small{font-size:13px;color:var(--zsub)}
 #app .z-wk b{font-size:17px;font-weight:700}
+#app .z-wk button.ak-open b,#app .z-wk button.ak-took b{width:32px;height:32px;margin:-4px 0;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2.5px #E0452B}
+#app .z-wk button.ak-took b{box-shadow:inset 0 0 0 2.5px #3C9A4A}
+#app .cd.ak-open .n{box-shadow:0 0 0 2.5px #E0452B}#app .cd.ak-took .n{box-shadow:0 0 0 2.5px #3C9A4A}
 #app .z-wk i{width:6px;height:6px;border-radius:50%;background:#6E9BF5}#app .z-wk i.no{background:transparent}
 #app .z-wk button.past b{opacity:.45}
 #app .z-wk button.on{background:#151515;color:#fff}#app .z-wk button.on small{color:rgba(255,255,255,.8)}
@@ -3852,12 +3855,16 @@ function calEvents(iso){const kid=S.screen==='child'||FAMV(),ev=[];
 function calAskBtn(e,iso){if(e.i===undefined||iso<=isoDay(0))return '';const t=S.tasks[e.i];if(!t||t.gone)return '';const kid=S.screen==='child'||FAMV();
   if(kid)return t.ask==='open'?`<button class="cal-ask solid" data-act="kid-take" data-v="${e.i}">내가 할게요</button>`:'';
   if(t.r==='매일'||t.self)return '';return !t.ask?`<button class="cal-ask" data-act="ask" data-v="${e.i}">부탁하기</button>`:t.ask==='open'?`<button class="cal-ask line" data-act="ask-cancel" data-v="${e.i}">부탁 취소</button>`:'';}
+/* 12-05 사용자: 부탁한 일이 있는 날은 빨간 원, 가족이 맡은 날은 초록 원 (달력·이번 주 줄). 둘 다 있으면 빨강(아직 맡을 사람이 필요해요) */
+function askMark(iso){const td=isoDay(0);let o=false,k=false;S.tasks.forEach(t=>{if(t.gone||!t.ask)return;
+    if(!(t.date===iso||(!t.date&&iso===td&&(typeof showsToday!=='function'||showsToday(t)))))return;if(t.ask==='open')o=true;else k=true;});
+  return o?'ak-open':k?'ak-took':'';}
 function futAskN(){const td=isoDay(0);return S.tasks.filter(t=>!t.gone&&t.date&&t.date>td&&t.ask==='open').length;}
 function vCal(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+(S.calOff||0));
   const y=b.getFullYear(),m=b.getMonth(),first=b.getDay(),days=new Date(y,m+1,0).getDate(),today=isoDay(0),sel=S.calSel||today;
   let g=KD.map((x,i)=>`<span class="cdow ${i===0?'sun':i===6?'sat':''}">${x}</span>`).join('')+'<span></span>'.repeat(first);
   for(let d=1;d<=days;d++){const iso=isoOf(new Date(y,m,d)),ev=calEvents(iso),wd=(first+d-1)%7;
-    g+=`<button class="cd ${wd===0?'sun':wd===6?'sat':''} ${iso===today?'today':''} ${iso===sel?'sel':''} ${ev.some(e=>e.k==='r')?'rest':''}" data-act="cal-day" data-v="${iso}" aria-label="${m+1}월 ${d}일${ev.length?', 일정 '+ev.length+'개':''}"><span class="n">${d}</span><span class="cdots">${[...new Set(ev.filter(e=>e.k!=='r').map(e=>e.k))].map(k=>`<i class="k-${k}"></i>`).join('')}</span></button>`;}
+    g+=`<button class="cd ${askMark(iso)} ${wd===0?'sun':wd===6?'sat':''} ${iso===today?'today':''} ${iso===sel?'sel':''} ${ev.some(e=>e.k==='r')?'rest':''}" data-act="cal-day" data-v="${iso}" aria-label="${m+1}월 ${d}일${ev.length?', 일정 '+ev.length+'개':''}"><span class="n">${d}</span><span class="cdots">${[...new Set(ev.filter(e=>e.k!=='r').map(e=>e.k))].map(k=>`<i class="k-${k}"></i>`).join('')}</span></button>`;}
   const list=calEvents(sel);
   return `<div class="cal-h"><button class="cal-arr" data-act="cal-mon" data-v="-1" aria-label="지난달">‹</button><span class="cal-hm"><b>${y}년 ${m+1}월</b>${DEMO?'':`<button class="cal-feed-chip" data-act="calfeed-open" aria-label="다른 캘린더에서 보기 · 캘린더 앱에 넣기">${CAL_IC}캘린더 앱에 넣기</button>`}</span><button class="cal-arr" data-act="cal-mon" data-v="1" aria-label="다음 달">›</button></div>
     <div class="cal-g">${g}</div>
@@ -4779,7 +4786,7 @@ function zNext(kid){const today=isoDay(0),soon=[],rq=S.restReq;
 /* ── 오늘 ── */
 function zWeekStrip(){const today=isoDay(0),sun=new Date();sun.setHours(0,0,0,0);sun.setDate(sun.getDate()-sun.getDay());
   return `<div class="z-wk" aria-label="이번 주">${[...Array(7)].map((_,i)=>{const d=new Date(sun);d.setDate(sun.getDate()+i);const iso=isoOf(d),ev=calEvents(iso);
-    return `<button class="${iso===today?'on':''} ${iso<today?'past':''}" data-act="cal-open-day" data-v="${iso}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일${ev.length?', 일정 '+ev.length+'개':''}"><small>${KD[i]}</small><b>${d.getDate()}</b><i class="${ev.length?'':'no'}"></i></button>`;}).join('')}</div>`;}
+    return `<button class="${askMark(iso)} ${iso===today?'on':''} ${iso<today?'past':''}" data-act="cal-open-day" data-v="${iso}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일${ev.length?', 일정 '+ev.length+'개':''}"><small>${KD[i]}</small><b>${d.getDate()}</b><i class="${ev.length?'':'no'}"></i></button>`;}).join('')}</div>`;}
 function zToday(kid){
   const idx=S.tasks.map((t,i)=>i).filter(i=>!S.tasks[i].gone&&showsToday(S.tasks[i]));
   const stay=i=>S._stay===i&&Date.now()-S._stayAt<1500;   /* 11-20: 가족도 체크하니 같은 1.1초 머무름 */
