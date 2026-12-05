@@ -4783,7 +4783,7 @@ function zNext(kid){const today=isoDay(0),soon=[],rq=S.restReq;
   if(!kid&&rq&&rq.ts){const ri=isoOf(new Date(rq.ts));if(ri>today)soon.push({iso:ri,t:'내 쉬는 날'});}
   soon.sort((a,b)=>a.iso<b.iso?-1:1);const nx=soon[0];if(!nx)return null;
   const [y,m,d]=nx.iso.split('-').map(Number),dt=new Date(y,m-1,d),diff=Math.round((dt-startOfToday())/864e5);
-  return {iso:nx.iso,d,w:diff===1?'내일':diff===2?'모레':KD[dt.getDay()]+'요일',t:nx.t.replace(/^영수 님 |^순자 님 /,'')};}
+  return {iso:nx.iso,d,w:KD[dt.getDay()]+'요일',   /* 12-05 사용자: 내일·모레 대신 늘 요일(괄호 안이 '(내)'로 나오던 것) */ t:nx.t.replace(/^영수 님 |^순자 님 /,'')};}
 
 /* ── 오늘 ── */
 function zWeekStrip(){const today=isoDay(0),sun=new Date();sun.setHours(0,0,0,0);sun.setDate(sun.getDate()-sun.getDay());
