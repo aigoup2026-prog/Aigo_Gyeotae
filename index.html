@@ -4042,6 +4042,7 @@ function receiveCheer(name,text,voice){
   const _a=1;
   const c={id:'c'+Date.now(),name,text,voice,when:'방금',at:Date.now()};
   c.anim=true; S.cheers.unshift(c); S.freshCheer=c; S.unread=(S.unread||0)+1;
+  if(window.cheerBanner)setTimeout(()=>window.cheerBanner(c),60); /* 12-08 안부 도착 띠 */
 }
 
 function saveDraft(key){
@@ -5540,5 +5541,64 @@ body.live #app .rb-sec{background:rgba(255,255,255,.55);border-radius:22px;paddi
 body.live #app .rb-sec .small,body.live #app .rb-sec .empty-note,body.live #app .rb-top .small,body.live #app .rb-top .used>span:last-child{color:#3A3F4E}
 </style>
 <script src="/js/rx.js"></script>
+<!-- ═══ 2026-12-08 안부 도착 띠 (팀 v3_5 상단 배너 B: 하트 대신 '보기') — 사용자 시안 결정 ═══
+  주 간병인이 앱을 보고 있을 때 가족 안부가 새로 오면 시계 줄 바로 밑에 띠를 띄워요.
+  대비책: ① 위치 = 그 폰의 시계 줄 높이(safe-area) + 12px (아이폰 아일랜드·갤럭시 카메라 구멍과 안 겹치게)
+          ② 6초 뒤 작은 알약으로 줄지 않고 위로 사라져요 ③ 글 쓰는 중(키보드)·녹음 중엔 안 띄워요 ④ 위로 밀면 바로 사라져요 -->
+<style>
+.gbn{position:absolute;left:50%;top:10px;z-index:90;width:104px;height:32px;margin-left:-52px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 10px;overflow:hidden;color:#fff;
+  background:rgba(30,35,51,.58);-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 28px rgba(20,25,40,.22);
+  opacity:0;transform:translateY(-6px) scale(.7);transition:width .62s cubic-bezier(.3,1.25,.5,1),height .62s cubic-bezier(.3,1.25,.5,1),margin-left .62s cubic-bezier(.3,1.25,.5,1),border-radius .5s var(--ease),opacity .3s,transform .45s var(--ease)}
+.gbn.show{opacity:1;transform:none}
+.gbn.open{width:calc(100% - 24px);margin-left:calc(-50% + 12px);height:72px;border-radius:30px;padding:0 12px}
+.gbn.mini{width:150px;margin-left:-75px}
+.gbn>*{opacity:0;transition:opacity .22s}
+.gbn.open>*:not(.gbn-dot){opacity:1;transition-delay:.22s}
+.gbn.mini .gbn-dot{opacity:1;transition-delay:.3s}
+.gbn-main{flex:1;min-width:0;display:flex;align-items:center;gap:11px;color:#fff;text-align:left}
+.gbn .av{width:42px!important;height:42px!important;font-size:16px!important;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.22)}
+.gbn-tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.gbn-tx b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbn-tx span{font-size:13px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbn-heart{flex:none;width:38px;height:38px;border-radius:50%;background:#F2B43C;display:flex;align-items:center;justify-content:center;transition:transform .3s var(--spring),opacity .22s}
+.gbn-heart:active{transform:scale(.88)}.gbn-heart svg{width:17px;height:17px;fill:#1E2333}
+.gbn-dot{position:absolute;right:12px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#F2B43C}
+@media (prefers-reduced-motion:reduce){.gbn{transition:opacity .2s!important}}
+.gbn{top:calc(env(safe-area-inset-top) + 12px)}
+.gbn-go{flex:none;height:36px;padding:0 14px;border-radius:999px;background:#F2B43C;color:#1E2333;font-size:14px;font-weight:800;display:flex;align-items:center}
+.gbn.leave{transform:translateY(-130%)!important;opacity:0!important;transition:transform .35s ease,opacity .35s!important}
+</style>
+<script>
+(function(){
+  let el=null,t1=0,t2=0,y0=null;
+  const e=s=>esc(s).split('\u0001').join(''); /* esc() 의 호칭 보호 표시는 render 가 지우는데, 띠는 render 밖이라 여기서 지워요 */
+  function bye(){if(!el)return;const e=el;el=null;window._bnEl=null;clearTimeout(t1);clearTimeout(t2);e.classList.add('leave');setTimeout(()=>e.remove(),380);}
+  window.cheerBanner=function(c){
+    if(!c||document.hidden)return;
+    if(S.screen!==null&&S.screen!==undefined)return;            /* 주 간병인 화면에서만 (가족 화면·시작 화면 제외) */
+    if(!DEMO&&S.role!=='carer')return;
+    if(S.tab==='family'&&!S.sheet)return;                       /* 이미 받은 안부 목록을 보고 있으면 띄울 필요 없어요 */
+    const ae=document.activeElement;if(ae&&/^(TEXTAREA|INPUT)$/.test(ae.tagName))return;   /* ③ 글 쓰는 중 */
+    if(S.recId)return;                                          /* ③ 녹음 중 */
+    const app=document.getElementById('app');if(!app)return;
+    if(el){el.remove();el=null;}
+    const sec=c.vsec||c.voice||0,body=c.text?c.text:(sec?'목소리 안부를 보내셨어요 ('+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+')':'안부를 보내셨어요');
+    el=document.createElement('div');el.className='gbn';el.setAttribute('role','status');
+    el.innerHTML='<button class="gbn-main" data-act="tab" data-v="family" aria-label="'+e(c.name)+' 님 안부 보러 가기">'+av(c.name).split('\u0001').join('')+'<span class="gbn-tx"><b>'+e(c.name)+' 님이 안부를 보내셨어요</b><span>'+e(body)+'</span></span></button><button class="gbn-go" data-act="tab" data-v="family">보기</button>';
+    window._bnEl=el;app.appendChild(el);
+    el.addEventListener('click',()=>setTimeout(bye,0));
+    el.addEventListener('pointerdown',e=>{y0=e.clientY;});            /* ④ 위로 밀면 사라져요 */
+    el.addEventListener('pointermove',e=>{if(y0!=null&&e.clientY-y0<-18){y0=null;bye();}});
+    el.addEventListener('pointerup',()=>{y0=null;});
+    el.addEventListener('touchmove',e=>{if(e.touches[0]&&y0!=null&&e.touches[0].clientY-y0<-18){y0=null;bye();}},{passive:true});
+    el.addEventListener('touchstart',e=>{if(e.touches[0])y0=e.touches[0].clientY;},{passive:true});
+    clearTimeout(t1);clearTimeout(t2);
+    setTimeout(()=>{if(!el)return;el.classList.add('show');t1=setTimeout(()=>{if(el)el.classList.add('open');},140);},20); /* rAF 는 화면이 잠깐 가려지면 멈춰서 타이머로 */
+    t2=setTimeout(bye,6000);                                     /* ② 6초 뒤 위로 */
+  };
+  /* 화면을 다시 그려도(실시간 갱신 등) 떠 있는 띠는 그대로 */
+  const _r=window.render;window.render=function(){const o=_r.apply(this,arguments);if(el&&!el.isConnected){const app=document.getElementById('app');if(app)app.appendChild(el);}return o;};
+})();
+</script>
 </body>
 </html>

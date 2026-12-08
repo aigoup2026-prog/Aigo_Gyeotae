@@ -212,3 +212,4 @@
 - [x] 7개 표 저장 그대로 + 알림 기록: moods.insert·sos.insert·sos.ack·tasks.asked·tasks.taken·members.insert·slots.done·cheers.insert·rest.step
 - [x] 권한 회수 뒤 예약 작업(task-alarm·no-news-first·no-news-me1·daily-expiry) succeeded
 - [ ] 알림 연결 함수를 새로 고치면: security definer 유지 확인(prosecdef=t), 새 예약 작업 함수는 anon·authenticated 실행 권한 없음 확인
+- [ ] (12-08) 안부 도착 띠: 주 간병인이 오늘·쉼·돌봄카드를 보는 중 가족 안부가 오면 시계 줄 바로 밑에 띠(아이폰 아일랜드·갤럭시 카메라 구멍과 안 겹침), 6초 뒤 위로 사라짐, 위로 밀면 사라짐, '보기' → 가족 탭, 글 쓰는 중·가족 탭에선 안 뜸, 앱을 처음 열 때는 안 뜸 (12-08 브라우저 통과, 실기기 남음)

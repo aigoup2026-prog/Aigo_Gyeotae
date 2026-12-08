@@ -203,12 +203,13 @@ window.DB = (() => {
       s.restReq = q; s.rest.kind = q.kind; s.rest.asked = !q.self;
     } else if (!s.restReq || s.restReq.id) { s.restReq = null; s.rest.asked = false; }   // 서버에 없으면 비움 (아직 저장 안 된 로컬 신청은 둔다)
     // 안부(2-5): 가족이 남긴 글. 주 간병인 화면은 안 읽은 것(read_at null)을 가족 탭 배지로, 새로 온 것은 강조(fresh)
+    const cheersLoaded = !!s._cheersLoaded; s._cheersLoaded = true;   // 처음 읽어 온 안부는 띠 없이
     const known = new Set((s.cheers || []).map(c => c.id));
     s.cheers = (snap.cheers || []).map(r => ({ id: r.id, name: nameOf(r.from_member) || '가족', text: r.body || '', at: Date.parse(r.created_at), read: !!r.read_at, vpath: r.voice_path || null, vsec: r.voice_sec || 0 }));
     if (s.role === 'carer') {
       s.unread = s.cheers.filter(c => !c.read).length;
       const fresh = s.cheers.find(c => !c.read && !known.has(c.id));
-      if (fresh) { fresh.anim = true; s.freshCheer = fresh; }
+      if (fresh) { fresh.anim = true; s.freshCheer = fresh; if (cheersLoaded && window.cheerBanner) setTimeout(() => window.cheerBanner(fresh), 60); }   // 12-08 안부 도착 띠: 앱을 보는 중에 새로 온 것만
       else if (s.freshCheer && !s.cheers.some(c => c.id === s.freshCheer.id)) s.freshCheer = null;
     }
     // 마음 날씨(minds_shared 뷰 최근 7일). '가족에게 보여 주기'는 가장 최근 기록의 share 가 지금 설정(v3 는 이 스위치 하나로 이번 주 전체를 보여 줌, 2026-11-14).
