@@ -3730,7 +3730,7 @@ function vKidMind(){
     ${S.compose==='text'?`<div class="white" style="gap:10px"><b style="font-size:17px">엄마에게 안부</b>
       <textarea class="ed cheer-ta" id="cheerText" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
       ${voiceBtn('cheerText','말로 남기기')}
-      <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn kakao-btn" style="font-size:16px" data-act="cheer-kakao-send">${!DEMO&&CLIPS.cheerText?'보내기':ICON.kakao+'카톡으로 보내기'}</button></div></div>`
+      <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn kakao-btn" style="font-size:16px" data-act="${DEMO?'cheer-kakao-send':'cheer-text-send'}">${DEMO?ICON.kakao+'카톡으로 보내기':'보내기'}</button>${/* 12-08: 실사용은 카톡 공유창 없이 앱으로만, 누르면 바로 닫혀요 */''}</div></div>`
     :`<div class="kacts">${call}<button class="btn sunbtn" data-act="compose" data-v="text">${ICON.kakao}안부 보내기</button></div>`}
   </div>`;}
 function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
@@ -4284,7 +4284,11 @@ document.addEventListener('click',e=>{
     case 'compose-close':stopVoice();S.compose=false;S._keep=true;break;
     case 'cheer-text-send':{const t=(document.getElementById('cheerText')?.value||'').trim(),clip=!DEMO&&CLIPS.cheerText;if(!t&&!clip){toast('보낼 말을 적어 주세요');S._keep=true;break;}S._keep=true;
       /* 실사용: 서버(cheers)에 남기고 응답을 받은 뒤에만 '보냈어요'. 엄마 폰에는 실시간·푸시로 간다. 목소리 안부 0034 */
-      if(!DEMO){stopVoice();const go=voice=>busy(`${S.me} 님에게 안부를 보내는 중이에요`,async()=>{const ok=await DB.sendCheer(t,voice);if(ok){S.compose=false;S.cheerDraft='';toast(`안부를 보냈어요. ${S.me} 님 앱 가족 탭에 떠요`);}else toast('안부를 보내지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();});if(clip){upClip('cheerText','cheer',go);return;}go(null);return;}
+      if(!DEMO){stopVoice();const was=S.compose;S.cheerDraft=t;S.compose=false;render(); /* 12-08: 누르면 바로 닫혀요 */
+        const fail=m=>{S.compose=was||'text';S._keep=true;toast(m);render();};
+        const go=voice=>DB.sendCheer(t,voice).then(ok=>{if(ok){S.cheerDraft='';S._keep=true;toast(`안부를 보냈어요. ${S.me} 님 앱 가족 탭에 떠요`);render();}else fail('안부를 보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');});
+        if(clip){const c=CLIPS.cheerText;DB.uploadVoice('cheer',c.blob).then(path=>{if(!path){fail('목소리를 올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');return;}const sec=c.sec;clipDrop('cheerText');go({path,sec});});return;}
+        go(null);return;}
       busy('엄마에게 안부를 보내는 중이에요',()=>{receiveCheer(S.viewer,t);S.compose=false;S._keep=true;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');});return;}
     case 'cheer-send':S._keep=true;
       if(!DEMO){busy('엄마에게 안부를 보내는 중이에요',async()=>{const ok=await DB.sendCheer(v);if(ok){S.compose=false;toast('안부를 보냈어요. 엄마 앱 가족 탭에 떠요');}else toast('안부를 보내지 못했어요. 인터넷을 확인해 주세요');S._keep=true;render();});return;}
