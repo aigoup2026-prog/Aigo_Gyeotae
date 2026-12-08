@@ -3730,8 +3730,8 @@ function vKidMind(){
     ${S.compose==='text'?`<div class="white" style="gap:10px"><b style="font-size:17px">엄마에게 안부</b>
       <textarea class="ed cheer-ta" id="cheerText" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
       ${voiceBtn('cheerText','말로 남기기')}
-      <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn kakao-btn" style="font-size:16px" data-act="${DEMO?'cheer-kakao-send':'cheer-text-send'}">${DEMO?ICON.kakao+'카톡으로 보내기':'보내기'}</button>${/* 12-08: 실사용은 카톡 공유창 없이 앱으로만, 누르면 바로 닫혀요 */''}</div></div>`
-    :`<div class="kacts">${call}<button class="btn sunbtn" data-act="compose" data-v="text">${ICON.kakao}안부 보내기</button></div>`}
+      <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px${DEMO?'':';flex:1'}" data-act="compose-close">취소</button>${DEMO?`<button class="btn kakao-btn" style="font-size:16px" data-act="cheer-kakao-send">${ICON.kakao}카톡으로 보내기</button>`:'<button class="btn sunbtn" style="font-size:16px;flex:1.6" data-act="cheer-text-send">보내기</button>'}${/* 12-08: 실사용은 카톡 공유창 없이 앱으로만, 누르면 바로 닫혀요 */''}</div></div>`
+    :`<div class="kacts">${call}<button class="btn sunbtn" data-act="compose" data-v="text">${DEMO?ICON.kakao:''}안부 보내기</button></div>`}
   </div>`;}
 function vKidFam(){const me=S.viewer,ns=Object.keys(FAM);
   return `<div class="scroll kid">
