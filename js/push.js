@@ -49,7 +49,7 @@ window.Push = (() => {
         p.then(s => { if (off) undo(s); }, () => {});   // 시간 제한 뒤에 늦게 만들어져도 '끔'이면 되돌린다
         sub = await limit(p, LIMIT.subscribe);
       }
-    } catch (e) { console.warn('[곁에 push] subscribe', e?.message || e); return { ok: false, reason: off ? 'cancelled' : 'subscribe_failed' }; }
+    } catch (e) { console.warn('[곁에 push] subscribe', e?.message || e); return { ok: false, reason: off ? 'cancelled' : e?.message === 'timeout' ? 'subscribe_timeout' : 'subscribe_failed' }; }
     if (off) return { ok: false, reason: 'cancelled' };
     let ok = false;
     try {
@@ -62,7 +62,7 @@ window.Push = (() => {
   }
 
   /* 사용자가 '받기'를 누름. 돌려주는 값: { ok, reason }
-     reason: 'granted' | 'denied' | 'default' | 'unsupported' | 'not_ready' | 'subscribe_failed' | 'save_failed' | 'cancelled'
+     reason: 'granted' | 'denied' | 'default' | 'unsupported' | 'not_ready' | 'subscribe_timeout' | 'subscribe_failed' | 'save_failed' | 'cancelled'
      onGranted: 폰이 허용된 순간 (화면의 기다림 시계를 이때부터 다시 잰다) */
   async function enable(onGranted) {
     if (!supported()) return { ok: false, reason: 'unsupported' };
