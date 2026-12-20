@@ -697,6 +697,8 @@ window.DB = (() => {
       user_agent: navigator.userAgent.slice(0, 200), dead_at: null,
     }, { onConflict: 'endpoint' });
     if (error) { warn('push subscription', error); return false; }
+    /* 예전 주소로 남은 행 정리 (2026-12-20). 실패해도 알림은 오고, 죽은 주소는 발송 때 걸러진다 */
+    sb().from('push_subscriptions').delete().eq('member_id', s.memberId).neq('endpoint', j.endpoint).then(r => { if (r.error) warn('push old rows', r.error); });
     return true;
   }
 

@@ -17,36 +17,76 @@ window.Push = (() => {
     return Uint8Array.from(raw, c => c.charCodeAt(0));
   }
 
-  async function subscription() {
-    const reg = await navigator.serviceWorker.ready;
-    return reg.pushManager.getSubscription();
+  /* 2026-12-20: 단계마다 시간 제한. 전에는 켜기에 제한이 없어 서비스 워커 준비가 늦은 폰에서 로딩이 끝나지 않았다.
+     폰의 허용 창만은 제한하지 않는다(사람이 고르는 중일 수 있어서) */
+  const LIMIT = { ready: 8000, subscribe: 12000, save: 10000 };
+  const limit = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('timeout')), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
+
+  /* 서비스 워커 준비. 앱을 열 때 등록이 실패했을 수 있어(설치 중 인터넷 끊김) 등록이 없으면 한 번 더 시도한다 */
+  async function registration() {
+    try { if (!(await navigator.serviceWorker.getRegistration())) navigator.serviceWorker.register('/sw.js').catch(() => {}); } catch (_) {}
+    return limit(navigator.serviceWorker.ready, LIMIT.ready);
   }
 
-  /* 돌려주는 값: { ok, reason }  reason: 'granted' | 'denied' | 'default' | 'unsupported' | 'save_failed' | 'subscribe_failed' */
-  async function enable() {
-    if (!supported()) return { ok: false, reason: 'unsupported' };
-    let p = Notification.permission;
-    if (p !== 'granted') { try { p = await Notification.requestPermission(); } catch (_) { p = 'denied'; } }
-    if (p !== 'granted') return { ok: false, reason: p };
-    let sub;
+  /* 사용자가 '끄기'를 누르면 off = true. 진행 중이던 켜기·자동 등록은 늦게 끝나더라도 스스로 되돌린다
+     (전에는 늦게 끝난 자동 등록이 '끔'을 덮어써 서버에 등록이 다시 생겼다) */
+  let off = false, disabling = false;
+  async function undo(sub) {
+    try { await sub.unsubscribe(); } catch (_) {}
+    try { await window.DB.removePushSubscriptions(); } catch (_) {}
+  }
+
+  /* 구독을 찾거나 새로 만들어 서버에 저장. 돌려주는 값: enable 과 같다 */
+  async function register() {
+    let reg, sub;
+    try { reg = await registration(); } catch (e) { console.warn('[곁에 push] ready', e?.message || e); return { ok: false, reason: off ? 'cancelled' : 'not_ready' }; }
+    if (off) return { ok: false, reason: 'cancelled' };
     try {
-      const reg = await navigator.serviceWorker.ready;
-      sub = await reg.pushManager.getSubscription();
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(cfg().VAPID_PUBLIC_KEY) });
-    } catch (e) { console.warn('[곁에 push] subscribe', e?.message || e); return { ok: false, reason: 'subscribe_failed' }; }
-    const ok = await window.DB.savePushSubscription(sub);
+      sub = await limit(reg.pushManager.getSubscription(), LIMIT.ready);
+      if (off) return { ok: false, reason: 'cancelled' };
+      if (!sub) {
+        const p = reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(cfg().VAPID_PUBLIC_KEY) });
+        p.then(s => { if (off) undo(s); }, () => {});   // 시간 제한 뒤에 늦게 만들어져도 '끔'이면 되돌린다
+        sub = await limit(p, LIMIT.subscribe);
+      }
+    } catch (e) { console.warn('[곁에 push] subscribe', e?.message || e); return { ok: false, reason: off ? 'cancelled' : 'subscribe_failed' }; }
+    if (off) return { ok: false, reason: 'cancelled' };
+    let ok = false;
+    try {
+      const p = window.DB.savePushSubscription(sub);
+      p.then(() => { if (off) undo(sub); }, () => {});
+      ok = await limit(p, LIMIT.save);
+    } catch (e) { console.warn('[곁에 push] save', e?.message || e); }
+    if (off) return { ok: false, reason: 'cancelled' };
     return { ok, reason: ok ? 'granted' : 'save_failed' };
   }
 
-  /* 조용히 구독 유지. 허용 전이면 아무것도 하지 않는다 */
+  /* 사용자가 '받기'를 누름. 돌려주는 값: { ok, reason }
+     reason: 'granted' | 'denied' | 'default' | 'unsupported' | 'not_ready' | 'subscribe_failed' | 'save_failed' | 'cancelled'
+     onGranted: 폰이 허용된 순간 (화면의 기다림 시계를 이때부터 다시 잰다) */
+  async function enable(onGranted) {
+    if (!supported()) return { ok: false, reason: 'unsupported' };
+    off = false;
+    let p = Notification.permission;
+    if (p !== 'granted') { try { p = await Notification.requestPermission(); } catch (_) { p = 'denied'; } }
+    if (p !== 'granted') return { ok: false, reason: p };
+    if (off) return { ok: false, reason: 'cancelled' };
+    if (onGranted) onGranted();
+    const r = await register();
+    lastAt = Date.now(); lastOk = r.ok;
+    return r;
+  }
+
+  /* 조용히 구독 유지. 허용 전이거나 끄는 중이면 아무것도 하지 않는다. 돌려주는 값: true/false, 건너뛰면 null */
   let lastAt = 0, lastOk = false;
   async function sync() {
     if (!supported() || Notification.permission !== 'granted') return false;
+    if (disabling) return null;
+    off = false;
     lastAt = Date.now();
-    try {
-      const sub = await subscription();
-      lastOk = sub ? await window.DB.savePushSubscription(sub) : (await enable()).ok;
-    } catch (e) { console.warn('[곁에 push] sync', e?.message || e); lastOk = false; }
+    const r = await register();
+    if (r.reason === 'cancelled') return null;
+    lastOk = r.ok;
     return lastOk;
   }
   /* 앱이 앞으로 올 때: 5분 지났거나 직전 저장이 실패했으면 다시 맞춘다. 돌려주는 값: true/false, 건너뛰면 null */
@@ -55,15 +95,18 @@ window.Push = (() => {
     if (lastOk && Date.now() - lastAt < 5 * 60e3) return null;
     return sync();
   }
-  /* 알림 끄기: 폰의 구독을 해제하고 서버 행을 지운다. 권한 자체는 남아 '켜기'로 바로 되살릴 수 있다 */
+  /* 알림 끄기: 서버 행을 먼저 지우고, 지워졌을 때만 폰의 구독을 해제한다. 실패하면 켜진 그대로라 화면과 실제가 어긋나지 않는다.
+     권한 자체는 남아 '켜기'로 바로 되살릴 수 있다 */
   async function disable() {
-    let ok = true;
-    /* 서비스 워커가 없으면 ready 가 끝나지 않으므로 3초만 기다린다 (끄기 화면이 멈추지 않게) */
-    const soon = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
-    try { const sub = supported() ? await soon(subscription(), 3000) : null; if (sub) await sub.unsubscribe(); } catch (e) { console.warn('[곁에 push] unsubscribe', e?.message || e); }
-    try { ok = await window.DB.removePushSubscriptions(); } catch (_) { ok = false; }
-    lastOk = false;
-    return ok;
+    off = true; disabling = true;
+    try {
+      let ok = false;
+      try { ok = await limit(window.DB.removePushSubscriptions(), LIMIT.save); } catch (e) { console.warn('[곁에 push] remove', e?.message || e); }
+      if (!ok) { off = false; return false; }
+      try { const reg = supported() ? await limit(navigator.serviceWorker.ready, 3000) : null; const sub = reg && await limit(reg.pushManager.getSubscription(), 3000); if (sub) await limit(sub.unsubscribe(), 3000); } catch (e) { console.warn('[곁에 push] unsubscribe', e?.message || e); }
+      lastOk = false;
+      return true;
+    } finally { disabling = false; }
   }
 
   return { supported, permission, enable, sync, resync, disable, iosNeedsInstall };

@@ -1257,9 +1257,11 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 .seg3 button:active{transform:scale(.95)}
 /* 11-20 알림 받기·끄기 기다리는 동안 (시안 B): 누른 버튼에 빙글 표시, 다른 버튼은 흐리게 */
 .seg3.pb-wait button{opacity:.4;pointer-events:none}.seg3.pb-wait button.pb-me{opacity:1}
+.inapp:has(.pb-ask){animation:none} /* 켜는 중 다시 그릴 때 깜빡이지 않게 */
+.pb-ask .pb-sp{display:inline-block;flex:none;width:20px;height:20px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:pbSpin .8s linear infinite}
 .seg3 .pb-sp{display:block;width:22px;height:22px;margin:0 0 3px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:pbSpin .8s linear infinite}
 @keyframes pbSpin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.seg3 .pb-sp{animation-duration:2.4s}}
+@media (prefers-reduced-motion:reduce){.seg3 .pb-sp,.pb-ask .pb-sp{animation-duration:2.4s}}
 /* 쉼 움직임 */
 .wx-scene.flat .fs-rays{animation:fsSpin 40s linear infinite}
 @keyframes fsSpin{to{transform:rotate(360deg)}}
@@ -3773,24 +3775,17 @@ function vRelink(){
 /* ───────── 화면: 알림 받기 (실사용) ─────────
    가족방에 들어온 뒤 한 번 물어봐요. '나중에'는 이번 실행 동안만 조용히, 다음에 열면 다시 물어요.
    허용한 뒤에는 앱을 열 때마다 Push.sync()가 구독을 조용히 유지해요 */
-/* 가족 화면 '알림' 한 줄 (2026-11-10, brd 1차 변경): 지금 상태가 보이고, 끄기/켜기로 직접 다시 등록할 수 있어요.
-   켜기는 사람이 누르는 거라 아이폰에서도 권한 요청이 떠요(자동 저장은 권한을 못 물어요) */
-function vPushRow(){
-  const p=Push.permission();let text='',btn='';
-  if(Push.iosNeedsInstall())text='알림은 홈 화면에 설치한 곁에에서만 받을 수 있어요';
-  else if(p==='unsupported')text='이 브라우저는 알림을 지원하지 않아요';
-  else if(p==='denied')text='알림이 폰 설정에서 꺼져 있어요. 설정 → 알림 → 곁에에서 켜 주세요';
-  else if(S.pushOff||p!=='granted'||S.pushState==='off'){text=S.pushOff?'알림을 꺼 두었어요':S.pushState==='off'?'알림이 등록되지 않았어요. 켜기를 눌러 주세요':'알림이 꺼져 있어요';btn='<button class="mini pri" data-act="push-on">알림 켜기</button>';}
-  else{text='알림 켜짐 · 가족 소식이 이 폰으로 와요';btn='<button class="mini" data-act="push-off">끄기</button>';}
-  return `<div class="small" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><span>${text}</span>${btn}</div>`;}
-/* 설정의 알림 두 칸 (2026-11-16, 시안 B). 예전 알림 줄(vPushRow)이 v3 에서 빠져 한 번 끈 폰이 다시 켤 곳이 없었어요.
+/* 설정의 알림 두 칸 (2026-11-16, 시안 B). 예전 알림 줄이 v3 에서 빠져 한 번 끈 폰이 다시 켤 곳이 없었어요.
    받기: 폰이 물어볼 수 있으면 바로 켜고, 막혀 있으면(폰 설정 차단·아이폰 미설치·지원 안 함) 알림 받기 안내 화면을 열어요 */
 const BELL_IC=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
-function pushWait(k){S._pushBusy=k;clearTimeout(window._pbT);window._pbT=setTimeout(()=>{if(S._pushBusy){S._pushBusy=null;toast('응답이 늦어요. 앱을 닫았다 다시 열고 한 번 더 해 주세요');render();}},40000);}
+function pushWait(k){S._pushBusy=k;clearTimeout(window._pbT);window._pbT=setTimeout(()=>{if(S._pushBusy){S._pushBusy=null;S._keep=true;toast(k==='on'&&Push.permission()==='default'?'폰의 알림 허용 창에서 허용을 눌러 주세요. 안 보이면 다시 눌러 주세요':'응답이 늦어요. 다시 눌러 주세요');render();}},40000);}
+/* 켜지 못한 까닭마다 다른 안내 (2026-12-20). 전에는 모두 '인터넷을 확인하고'였어요 */
+const PUSH_FAIL={unsupported:'이 브라우저는 알림을 지원하지 않아요',default:'알림을 허용하지 않아 켜지 않았어요. 받기를 누르면 다시 물어봐요',not_ready:'앱이 아직 준비 중이에요. 잠시 뒤 받기를 다시 눌러 주세요',subscribe_failed:'폰의 알림 서비스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요',save_failed:'알림 등록을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'};
 function vPushSeg(){
-  const p=Push.permission(),ios=Push.iosNeedsInstall(),on=!ios&&p==='granted'&&!S.pushOff&&S.pushState!=='off';
-  const why=ios?'홈 화면에 설치한 뒤에 받을 수 있어요':p==='unsupported'?'이 브라우저는 알림을 못 받아요':p==='denied'?'폰 설정에서 꺼져 있어요':'꺼져 있어요. 받기를 눌러 주세요';
-  const sub=on?`<small>${S.role==='carer'?'가족':'엄마'} 소식을 이 폰으로 받아요</small>`:`<small class="push-off-t"><i></i>${why}</small>`;
+  const p=Push.permission(),ios=Push.iosNeedsInstall(),can=!ios&&p==='granted'&&!S.pushOff,on=can&&S.pushState!=='off'&&S.pushState!=='fail',
+    fail=can&&S.pushState==='fail',chk=on&&S.pushState!=='on'; /* fail: 등록을 확인 못 함(받기·끄기 둘 다 누를 수 있어요), chk: 아직 확인 중 */
+  const why=fail?'알림 등록을 확인하지 못했어요. 받기를 다시 눌러 주세요':ios?'홈 화면에 설치한 뒤에 받을 수 있어요':p==='unsupported'?'이 브라우저는 알림을 못 받아요':p==='denied'?'폰 설정에서 꺼져 있어요':'꺼져 있어요. 받기를 눌러 주세요';
+  const sub=chk?'<small>알림 등록을 확인하고 있어요</small>':on?`<small>${S.role==='carer'?'가족':'엄마'} 소식을 이 폰으로 받아요</small>`:`<small class="push-off-t"><i></i>${why}</small>`;
   const onAct=on?'':(!ios&&(p==='granted'||p==='default'))?'push-on':'push-ask-open';
   const pb=S._pushBusy,SP='<i class="pb-sp" aria-hidden="true"></i>'; /* 켜는 중·끄는 중 (11-20 시안 B, 화면 전체 로딩 대신) */
   if(pb)return `<div class="white set-font" aria-busy="true"><div><b>알림</b><small>잠깐만 기다려 주세요</small></div><div class="seg3 pb-wait" role="radiogroup" aria-label="알림">
@@ -3798,11 +3793,11 @@ function vPushSeg(){
     <button class="${pb==='off'?'on pb-me':''}" role="radio" aria-checked="${pb==='off'}" disabled>${pb==='off'?SP+'끄는 중':'<span style="font-size:20px;line-height:22px" aria-hidden="true">✕</span>끄기'}</button></div></div>`;
   return `<div class="white set-font"><div><b>알림</b>${sub}</div><div class="seg3" role="radiogroup" aria-label="알림">
     <button class="${on?'on':''}" ${onAct?`data-act="${onAct}"`:''} role="radio" aria-checked="${on}">${BELL_IC}받기</button>
-    <button class="${on?'':'on'}" ${on?'data-act="push-off"':''} role="radio" aria-checked="${!on}"><span style="font-size:20px;line-height:22px" aria-hidden="true">✕</span>끄기</button></div></div>`;}
+    <button class="${on||fail?'':'on'}" ${on||fail?'data-act="push-off"':''} role="radio" aria-checked="${!on&&!fail}"><span style="font-size:20px;line-height:22px" aria-hidden="true">✕</span>끄기</button></div></div>`;}
 /* 개인정보처리방침 — 설정 목록 한 줄 (2026-11-16, 시안 B). 같은 창으로 열어 홈 화면 앱 안에 머물고, 그 페이지의 ‘곁에로 돌아가기’로 돌아와요 */
 const PRIVACY_ROW=`<a href="/privacy.html"><span>개인정보처리방침<small>무엇을 모으고 언제 지우는지</small></span><span class="go">›</span></a>`;
 /* 구독을 다시 맞춘 결과를 화면 상태에 반영 */
-function pushApply(ok){if(ok===null)return;const st=ok?'on':'off';if(S.pushState!==st){S.pushState=st;render();}}
+function pushApply(ok){if(ok===null||S.pushOff)return;const st=ok?'on':Push.permission()==='granted'?'fail':'off';if(S.pushState!==st){S.pushState=st;render();}}
 function vPushAsk(){
   const p=Push.permission(), ios=Push.iosNeedsInstall(), carer=S.role==='carer';
   const title=carer?'가족의 소식을<br>알림으로 받아요':'엄마의 소식을<br>알림으로 받아요';
@@ -3811,10 +3806,10 @@ function vPushAsk(){
   if(ios){body=`<p>${why}</p><div class="inapp-how"><b>아이폰은 홈 화면에 설치한 뒤에만 알림을 받을 수 있어요</b><span>아래 공유 버튼 → <b>홈 화면에 추가</b> → 홈 화면의 곁에에서 다시 열어 주세요.</span></div>`;foot=`<button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
   else if(p==='unsupported'){body=`<p>이 브라우저는 알림을 지원하지 않아요.<br>크롬이나 삼성 인터넷으로 열어 주세요.</p>`;foot=`<button class="link-btn" data-act="push-later">알겠어요</button>`;}
   else if(p==='denied'){body=`<p>알림이 꺼져 있어요. 폰 설정에서 곁에 알림을 켜 주세요.</p><div class="inapp-how"><b>이렇게 해요</b>${IS_IOS?'<ol><li><b>설정</b> → <b>알림</b> → <b>곁에</b></li><li><b>알림 허용</b>을 켜요</li></ol>':'<ol><li>홈 화면의 <b>곁에</b> 아이콘을 길게 눌러 <b>앱 정보</b></li><li><b>알림</b>을 켜요</li><li>브라우저라면 주소창 왼쪽 자물쇠 → <b>알림 허용</b></li></ol>'}</div>`;foot=`<button class="btn primary big" data-act="push-enable">다시 확인하기</button><button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
-  else{body=`<p>${why}</p>`;foot=`<button class="btn primary big" data-act="push-enable">알림 받기</button><button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
+  else{body=`<p>${why}</p>`;foot=`${S._pushBusy==='on'?'<button class="btn primary big pb-ask" disabled aria-busy="true"><i class="pb-sp" aria-hidden="true"></i>켜는 중이에요</button>':'<button class="btn primary big" data-act="push-enable">알림 받기</button>'}<button class="link-btn" data-act="push-later">나중에 할게요</button>`;}
   return `<div class="inapp" role="dialog" aria-labelledby="pushT">${famMark()}<h1 id="pushT">${title}</h1>${body}${foot}</div>`;}
 /* 앱이 앞으로 올 때(홈에서 다시 열기 등): 구성원이고 직접 끄지 않았으면 구독을 다시 맞춘다. Push.resync가 5분 간격·실패 재시도를 맡아요 */
-function pushResync(){if(DEMO||!S.obDone||!S.room||!S.memberId||S.pushOff)return;Push.resync().then(pushApply);}
+function pushResync(now){if(DEMO||!S.obDone||!S.room||!S.memberId||S.pushOff)return;(now===true?Push.sync():Push.resync()).then(pushApply);}
 /* 가족방에 들어온 뒤: 허용됐으면 구독 유지, 아니면 한 번 물어본다 */
 function pushAskMaybe(){
   if(DEMO||!S.obDone||S.pushOff)return; /* 직접 끈 폰은 묻지도, 되살리지도 않아요 */
@@ -4235,16 +4230,18 @@ document.addEventListener('click',e=>{
     case 'inapp-skip':S.inapp=false;S._keep=true;break;
     case 'install-skip':S.install=false;S._keep=true;try{sessionStorage.setItem(INSTALL_SKIP_KEY,'1');}catch(_){}break;
     case 'push-ask-open':S.pushOff=false;Store.save();S.pushAsk=true;S._keep=true;break; /* 막혀 있을 때 받기 → 켜는 법 안내 화면 */
-    case 'push-later':S.pushAsk=false;S._keep=true;try{sessionStorage.setItem('gyeotae.pushLater','1');}catch(_){}break;
-    case 'push-off':{S._keep=true;if(S.sheet==='set')pushWait('off');else S._busy='알림을 끄고 있어요';render();
-      Push.disable().then(ok=>{S._busy=null;S._pushBusy=null;if(ok){S.pushOff=true;S.pushState='off';Store.save();toast('알림을 껐어요. 받기를 누르면 다시 와요');}else toast('알림을 끄지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
+    case 'push-later':S.pushAsk=false;S._pushBusy=null;clearTimeout(window._pbT); /* 켜는 중에도 나갈 수 있어요 */S._keep=true;try{sessionStorage.setItem('gyeotae.pushLater','1');}catch(_){}break;
+    case 'push-off':{S._keep=true;pushWait('off');render();
+      Push.disable().then(ok=>{S._pushBusy=null;clearTimeout(window._pbT);S._keep=true;if(ok){S.pushOff=true;S.pushState='off';Store.save();toast('알림을 껐어요. 받기를 누르면 다시 와요');}else toast('알림을 끄지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
     case 'push-on':S.pushOff=false;Store.save(); /* 아래 '알림 받기'와 같은 처리 */
-    case 'push-enable':{S._keep=true;if(S.sheet==='set')pushWait('on');else S._busy='알림을 켜고 있어요';render();
-      Push.enable().then(r=>{S._busy=null;S._pushBusy=null;
-        S.pushState=r.ok?'on':'off';
+    case 'push-enable':{S._keep=true;pushWait('on');render(); /* 12-20: 화면 전체 로딩 없이 누른 버튼에만 표시 */
+      Push.enable(()=>{if(S._pushBusy==='on')pushWait('on');}).then(r=>{
+        if(r.reason==='cancelled'||S.pushOff)return; /* 켜는 동안 끄기를 누름 */
+        const seen=S.pushAsk||S.sheet==='set'; /* '나중에 할게요'로 나간 뒤 실패하면 조용히 */
+        S._pushBusy=null;clearTimeout(window._pbT);S._keep=true;
+        S.pushState=r.ok?'on':Push.permission()==='granted'?'fail':'off';
         if(r.ok){S.pushAsk=false;toast('알림을 켰어요. 가족 소식이 바로 와요');}
-        else if(r.reason==='denied'){/* 화면이 '꺼져 있어요' 안내로 바뀐다 */}
-        else toast(r.reason==='unsupported'?'이 브라우저는 알림을 지원하지 않아요':'알림을 켜지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');
+        else if(seen&&PUSH_FAIL[r.reason])toast(PUSH_FAIL[r.reason]); /* denied 는 화면이 켜는 법 안내로 바뀌어요 */
         render();});return;}
     case 'install-prompt':{const p=installPrompt;installPrompt=null;S._keep=true;if(p){p.prompt();p.userChoice.then(r=>{if(r.outcome==='accepted'){S.install=false;toast('홈 화면에 넣었어요. 홈 화면의 곁에로 열어 주세요');}render();});}break;}
     case 'jn-role':S.jn.role=v;S.jn.rel='';S._keep=true;break;
@@ -4436,7 +4433,7 @@ document.addEventListener('click',e=>{
         DB.ensureRoom().then(ok=>{S._busy=null;if(ok)S.ob=5;else toast('가족방을 만들지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');render();});return;}
       S.ob=st===2?4:Math.min(6,S.ob+1);break;}
     case 'ob-cons':S.consent[v]=!S.consent[v];S._keep=true;break;
-    case 'set-open':S.sheet='set';S._keep=true;break; /* 가족 탭 오른쪽 위 톱니 → 설정 시트 (2026-11-17 팀 수정본) */
+    case 'set-open':S.sheet='set';S._keep=true;if(S.pushState!=='on')pushResync(true);break; /* 가족 탭 오른쪽 위 톱니 → 설정 시트 (2026-11-17 팀 수정본) */
     case 'voice':startVoice(v);return;
     case 'rec-start':recStart(v);return;
     case 'rec-stop':recStop();return;
@@ -4537,12 +4534,13 @@ function rollDay(){
 /* 시간이 된 할 일 알려 주기 — 앱이 열려 있으면 화면 안내, 알림을 허용했다면 폰 알림도
    TODO(PWA·서버): 앱이 닫혀 있어도 오도록 서버(또는 서비스 워커)에서 예약 알림을 보내 주세요. */
 const hm=t=>{const [h,m]=String(t).split(':').map(Number);const x=new Date();x.setHours(h,m||0,0,0);return x.getTime();};
+/* 설정에서 알림을 끄면(S.pushOff) 폰 알림은 안 띄우고 앱 안 안내 창만 (2026-12-20) */
 function checkAlarms(){
   if(S.role!=='carer'||S.screen!==null||S.alarmTask!=null||S.sos||S.helpAsk)return false;
   const k=dayKey(),now=Date.now();S.alarmSeen=S.alarmSeen||{};
   const i=S.tasks.findIndex((t,j)=>t.alarm&&!t.gone&&showsToday(t)&&!S.done[j]&&S.alarmSeen[j]!==k&&now>=hm(t.alarm)&&now<hm(t.alarm)+3*3600000&&!(t._snooze&&now<t._snooze));
   if(i<0)return false;S.alarmTask=i;S.alarmSeen[i]=k;
-  try{if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.controller)
+  try{if(!S.pushOff&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.controller)
     navigator.serviceWorker.ready.then(r=>r.showNotification('곁에',{body:`${S.tasks[i].l} 시간이에요`,tag:'gyeote-task-'+i}));}catch(_){}
   return true;}
 function vAlarm(){const t=S.tasks[S.alarmTask];if(!t)return '';const med=/약/.test(t.l);

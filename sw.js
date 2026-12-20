@@ -1,17 +1,20 @@
 /* 곁에 서비스 워커
    1단계: 앱 셸 캐시 (인터넷이 약해도 화면이 뜨게)
    5단계: 푸시 수신·알림 클릭 (send-push가 보내는 payload 형식에 맞춰 채워요) */
-const CACHE = 'gyeotae-shell-v94';   // v94: 안부 도착 띠(팀 v3_5 배너 B, 시계 줄 바로 밑)
+const CACHE = 'gyeotae-shell-v95';   // v95: 알림 켜기·끄기 고침, 설치 파일 줄임
 /* 처방전·소견서 글자 읽기 도구(약 5.8MB)·사전은 셸과 따로 캐시해요 — 앱 버전이 바뀌어도 다시 받지 않게.
    설치 때 받지 않고, 처음 찍기 화면을 열 때 받아서 그 뒤로는 인터넷 없이도 읽어요 */
 const RXC = 'gyeotae-rx-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest',
+/* 2026-12-20: 하나라도 못 받으면 설치가 통째로 실패해 알림 켜기가 멈췄어요. CORE 만 설치 조건이고 나머지는 되는 만큼.
+   PDF 도구 2개(560KB)는 설치 때 받지 않고 쓸 때 받아요 */
+const CORE = ['/', '/index.html'];
+const SHELL = [...CORE, '/manifest.webmanifest',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-512-maskable.png', '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png', '/icons/favicon.ico', '/icons/icon-192-maskable.png', '/fonts/noto-sans-kr.css', '/js/vendor/supabase-2.49.1.min.js',
-  '/fonts/pretendard.css', '/fonts/poster.css', '/js/vendor/html2canvas-1.4.1.min.js', '/js/vendor/jspdf-2.5.1.umd.min.js'];
+  '/fonts/pretendard.css', '/fonts/poster.css'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).then(() => Promise.all(SHELL.filter(u => !CORE.includes(u)).map(u => c.add(u).catch(() => {}))))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
