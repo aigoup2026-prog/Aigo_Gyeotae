@@ -621,7 +621,7 @@ nav button.on{color:var(--accent);font-weight:700}
 .sheet .demo-item{flex:none;padding:11px 16px}
 .sheet>*{flex:none}
 .demo-item b{font-size:17px}.demo-item span{font-size:14px;color:var(--sub)}
-.toast{position:absolute;left:20px;right:20px;top:auto;bottom:104px;z-index:20;padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:16px;font-weight:700;text-align:center;z-index:50}
+.toast{position:absolute;left:20px;right:20px;top:auto;bottom:104px;z-index:20;padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:16px;font-weight:700;text-align:center;z-index:70} /* 알림 받기·설치 안내 화면(.inapp 60)보다 위 — 아래면 실패 안내가 가려져요 (12-20) */
 .toast.tin{animation:pop .3s ease}
 .hidden{display:none!important}
 /* ── 실사용 준비: 동의·가입·쉼 진행·카드 공유·카톡 안내 ── */
@@ -3807,7 +3807,7 @@ function vRelink(){
 const BELL_IC=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
 function pushWait(k){S._pushBusy=k;clearTimeout(window._pbT);window._pbT=setTimeout(()=>{if(S._pushBusy){S._pushBusy=null;S._keep=true;toast(k==='on'&&Push.permission()==='default'?'폰의 알림 허용 창에서 허용을 눌러 주세요. 안 보이면 다시 눌러 주세요':'응답이 늦어요. 다시 눌러 주세요');render();}},40000);}
 /* 켜지 못한 까닭마다 다른 안내 (2026-12-20). 전에는 모두 '인터넷을 확인하고'였어요 */
-const PUSH_FAIL={unsupported:'이 브라우저는 알림을 지원하지 않아요',default:'알림을 허용하지 않아 켜지 않았어요. 받기를 누르면 다시 물어봐요',not_ready:'앱이 아직 준비 중이에요. 잠시 뒤 받기를 다시 눌러 주세요',subscribe_failed:'폰의 알림 서비스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요',save_failed:'알림 등록을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'};
+const PUSH_FAIL={unsupported:'이 브라우저는 알림을 지원하지 않아요',default:'알림을 허용하지 않아 켜지 않았어요. 받기를 누르면 다시 물어봐요',not_ready:'앱이 아직 준비 중이에요. 잠시 뒤 받기를 다시 눌러 주세요',subscribe_failed:'폰의 알림 서비스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요',save_failed:'알림 등록을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요',denied:'폰에서 알림이 막혀 있어요. 폰 설정에서 켠 뒤 다시 눌러 주세요'};
 function vPushSeg(){
   const p=Push.permission(),ios=Push.iosNeedsInstall(),can=!ios&&p==='granted'&&!S.pushOff,on=can&&S.pushState!=='off'&&S.pushState!=='fail',
     fail=can&&S.pushState==='fail',chk=on&&S.pushState!=='on'; /* fail: 등록을 확인 못 함(받기·끄기 둘 다 누를 수 있어요), chk: 아직 확인 중 */
@@ -4268,7 +4268,7 @@ document.addEventListener('click',e=>{
         S._pushBusy=null;clearTimeout(window._pbT);S._keep=true;
         S.pushState=r.ok?'on':Push.permission()==='granted'?'fail':'off';
         if(r.ok){S.pushAsk=false;toast('알림을 켰어요. 가족 소식이 바로 와요');}
-        else if(seen&&PUSH_FAIL[r.reason])toast(PUSH_FAIL[r.reason]); /* denied 는 화면이 켜는 법 안내로 바뀌어요 */
+        else if(seen&&PUSH_FAIL[r.reason])toast(PUSH_FAIL[r.reason]); /* denied 는 화면도 켜는 법 안내로 바뀌어요 */
         render();});return;}
     case 'install-prompt':{const p=installPrompt;installPrompt=null;S._keep=true;if(p){p.prompt();p.userChoice.then(r=>{if(r.outcome==='accepted'){S.install=false;toast('홈 화면에 넣었어요. 홈 화면의 곁에로 열어 주세요');}render();});}break;}
     case 'jn-role':S.jn.role=v;S.jn.rel='';S._keep=true;break;
