@@ -68,6 +68,7 @@
 | 공개 앱 키로 예약 작업·알림 함수를 누구나 호출 가능(11-30 점검) | 기본 권한(anon·authenticated EXECUTE) 남음 — push_no_news(2) 로 모든 가족에 가짜 밤 무소식, notify_push 로 가짜 도와주세요 | 0040: 연결 함수 7개 security definer → 8개 함수 권한 회수, 두 계정 시험 |
 | 알림을 껐는데 폰 알림이 옴·첫 설정 '알림 받기'가 안 끝남(12-20) | ① checkAlarms 의 폰 알림이 S.pushOff 를 안 봄 ② Push.enable 이 serviceWorker.ready 를 제한 없이 기다림(sw 설치는 파일 하나만 실패해도 통째로 실패) ③ 자동 등록 중 끄면 늦게 끝난 저장이 '끔'을 덮어씀 | push.js 단계별 시간 제한·off 표시로 되돌림, 끄기는 서버 먼저, sw 는 CORE 만 설치 조건. pushState: on·off·fail(확인 못 함)·undefined(확인 중) |
 | '알림 받기'가 안 되고 문구도 안 보임(12-20, Z플립8·삼성 인터넷) | 멈춘 곳 = 폰의 허용 창(requestPermission 이 창도 안 띄우고 답도 안 함, 사용자 확인). 폰·브라우저 쪽 문제로 보이나 까닭은 미확정. 안 보인 까닭: ① .toast 50 이 .inapp 60 뒤에 가려짐 ② 40초 뒤 3초만 떴다 사라짐 | .toast 70, S.pushWhy 로 까닭을 버튼 옆에 남김, 허용 창은 6초 뒤 안내. 끝의 '안내 1~6' = 허용 창·준비·알림 서비스 무응답·연결 실패·저장·전체 지연 |
+| 삼성 인터넷으로 설치한 앱만 허용 창이 안 뜸(12-20, 유력) | 삼성 인터넷 쪽 결함 보고: requestPermission Promise 가 끝나지 않고 창도 안 뜸, 권한을 손으로 켜도 설치한 앱에는 알림이 안 온다는 보고(One UI 9·Android 17). github.com/SamsungInternet/support/issues/123 의 11-21 댓글. 크롬으로 설치하면 된다고 함. 이 폰에서 크롬 확인은 아직 | push.js askPermission(): 콜백·0.5초 확인·삼성은 3초 뒤 구독 시도. 안내 1 은 크롬 설치로. '켰어요'가 떠도 실제 수신은 따로 확인할 것 |
 | 할 일 시간 안내 창이 모양 없이 작은 글자로 나옴(12-20) | 11-14 v3 화면 이식 때 .hask CSS 기본 규칙이 통째로 빠짐(움직임 규칙만 남음) | 팀 포스터 시안 파일에서 되살림. 팀 파일로 CSS 를 바꿀 때 지워지는 규칙을 쓰는 화면이 남았는지 확인 |
 | 초대 발급 실패 invites_role_check | role 체크 제약에 새 값이 없음 | 값 추가는 제약도 같이 (0023 6번) |
 
@@ -101,7 +102,7 @@
 - **목소리(11-17, ADR-020)**: 실사용 간병일지·안부·마음 날씨 한 마디의 '말로 …' = 녹음(MediaRecorder, mp4 우선, 1분). 버킷 voices(비공개), 칸 voice_path·voice_sec, 정책은 objects.name 으로 적을 것(하위 질의에서 name 이 members.name 으로 읽힌 버그), my_room_ids() 는 `as t(rid)` 로. 마음 날씨 목소리는 minds_shared 뷰·Storage 정책 둘 다 share 로 가림. 90일 정리 voice-cleanup(KST 04:20). ?demo·이름 칸은 받아 적기.
 - **하단 탭 바·가족 탭(11-17, 팀 v3_5 `docs/team/곁에 프로토타입 v3_5 하단 배너 및 설정 수정.html`)**: 탭 바 CSS 는 팀 파일 그대로(유리 캡슐 .22·blur16, 노란 두 겹 동그라미 navSlide, ＋52px, 돌봄카드 흰 글자, 내용 깔기 -102/140). 실사용은 아래 여백 안전 여백+12px, 토스트 114px(실사용 96px+안전 여백). 맨 오른쪽 탭 = **가족**(ICON.fam), 설정은 가족 탭 오른쪽 위 톱니(.set-gear, set-open) → 시트 vSetSheet/vKidSetSheet(글자 크기·알림·사용법/엄마 화면·다시 연결·개인정보·처음부터). 팀 파일의 나머지(유리 토스트·당겨서 새로고침·상단 배너·부탁 취소·구름 흐름)는 미적용.
 
-- **접근성(12-20)**: index.html 맨 끝 블록이 render 를 감싸 초점 되찾기·창 초점 이동·뒤 화면 inert·Esc(backStep)·안내 읽기(#srLive, srSay)를 맡는다. 새 창은 role=dialog 와 이름(aria-label/labelledby)을 달고 backStep 에 닫기를 넣으면 자동으로 적용된다. 새 입력 칸은 aria-label 을 단다. 사용자가 고르지 않은 것: 흐린 글자 대비, 작은 버튼 44px(todo).
+- **접근성(12-20, 되돌림)**: 4d7aee7 의 초점 되찾기·Esc·안내 읽기·입력 칸 이름표·가족 소식 띠 버튼 나눔은 사용자 요청으로 되돌렸다. 다시 넣자는 말이 있기 전에는 넣지 않는다. 고장 수정 3가지는 살림: .hask 모양, .sh-hd span:not(.av), 쓰던 글 유지(입력할 때마다 S.mindNoteDraft·S.diaryDraft 에 담음. 쓰던 자리·키보드는 다시 그리면 닫힐 수 있음).
 
 ## 8. 미결 (사용자 결정 대기)
 - R1 은 R2 로 대체(보류). **주 간병인 홈 도와주세요 버튼 위치**(v2_3 에 없음 — 확인 시트·SOS 화면·가족 카드는 살아 있고 진입만 없음, 시안 필요). 돌봄일기(돌봄 카드 쪽에 작게, 사용자 설명 대기). `?demo` 처리(live만 권장).

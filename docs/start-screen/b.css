@@ -1,0 +1,16 @@
+/* B: 스크롤 없이 한 화면에. 설명 3개를 상자 하나에 모으고, 아래 글자 버튼 2개는 나란히 */
+#app .ob-sticky{position:relative!important;padding:20px 0 4px!important;gap:2px!important;overflow:visible!important}
+#app .ob-sticky .fmark{width:104px!important}
+#app .ob-brand{font-size:36px!important;line-height:1.25}
+#app .ob-tag{font-size:18px!important;line-height:1.4!important}
+#app .ob-hint2{display:none!important}
+#app .ob-body.ob0{gap:0!important;padding-bottom:0!important}
+#app .ob-body.ob0>div:last-child{display:none}
+#app .ob-feat{border-radius:0!important;padding:11px 14px!important;gap:12px!important;box-shadow:none!important;line-height:1.4!important}
+#app .ob-feat.f1{border-radius:20px 20px 0 0!important;margin-top:10px}
+#app .ob-feat.f3{border-radius:0 0 20px 20px!important}
+#app .ob-feat.f2,#app .ob-feat.f3{border-top:1px solid var(--line)!important}
+#app .ob-feat .g-n{width:34px!important;height:34px!important;border-radius:12px!important}
+#app .ob-foot{flex-direction:row!important;flex-wrap:wrap;gap:4px 0!important;padding-top:12px!important;padding-bottom:26px!important}
+#app .ob-foot .btn{flex:1 0 100%}
+#app .ob-later{flex:1 1 0;font-size:15px!important;white-space:nowrap;padding:0 2px;letter-spacing:-.4px}

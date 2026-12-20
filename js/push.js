@@ -61,6 +61,27 @@ window.Push = (() => {
     return { ok, reason: ok ? 'granted' : 'save_failed' };
   }
 
+  /* 허용 묻기 (2026-12-20). 삼성 인터넷으로 설치한 앱은 새 방식(Promise)에 끝까지 답하지 않는 결함이 있다
+     (github.com/SamsungInternet/support/issues/123). 그래서 옛 방식(콜백)으로도 받고, 권한 값이 바뀌는지도 0.5초마다 본다.
+     삼성 인터넷은 3초 동안 답이 없으면 구독을 시도해 본다 — 그때 허용 창을 띄우기도 한다는 보고가 있다 */
+  const SAMSUNG = /SamsungBrowser/i.test(navigator.userAgent);
+  function askPermission() {
+    return new Promise(done => {
+      let over = false, poll, tryT;
+      const fin = v => { if (over) return; over = true; clearInterval(poll); clearTimeout(tryT); done(v || Notification.permission); };
+      poll = setInterval(() => { if (Notification.permission !== 'default') fin(Notification.permission); }, 500);
+      setTimeout(() => clearInterval(poll), 120000);
+      if (SAMSUNG) tryT = setTimeout(async () => {
+        try {
+          const reg = await registration(); if (over || off) return;
+          const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(cfg().VAPID_PUBLIC_KEY) });
+          if (off) undo(sub); else fin('granted');
+        } catch (e) { console.warn('[곁에 push] ask by subscribe', e?.message || e); }
+      }, 3000);
+      try { const p = Notification.requestPermission(fin); if (p && p.then) p.then(fin, () => fin('denied')); } catch (_) { fin('denied'); }
+    });
+  }
+
   /* 사용자가 '받기'를 누름. 돌려주는 값: { ok, reason }
      reason: 'granted' | 'denied' | 'default' | 'unsupported' | 'not_ready' | 'subscribe_timeout' | 'subscribe_failed' | 'save_failed' | 'cancelled'
      onGranted: 폰이 허용된 순간 (화면의 기다림 시계를 이때부터 다시 잰다) */
@@ -68,7 +89,7 @@ window.Push = (() => {
     if (!supported()) return { ok: false, reason: 'unsupported' };
     off = false;
     let p = Notification.permission;
-    if (p !== 'granted') { try { p = await Notification.requestPermission(); } catch (_) { p = 'denied'; } }
+    if (p !== 'granted') p = await askPermission();
     if (p !== 'granted') return { ok: false, reason: p };
     if (off) return { ok: false, reason: 'cancelled' };
     if (onGranted) onGranted();

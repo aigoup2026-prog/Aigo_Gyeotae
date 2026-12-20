@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>시작 화면 시안</title><style>
+body{margin:0;padding:24px;background:#DAD7D1;font-family:"Malgun Gothic",sans-serif;color:#222;width:1560px;box-sizing:border-box}
+.g{display:grid;grid-template-columns:repeat(4,360px);gap:22px}.g h2{font-size:22px;margin:0 0 4px}.g p{font-size:15px;margin:0 0 8px;min-height:44px;line-height:1.45}
+.r{font-size:17px;font-weight:700;margin:20px 0 8px}iframe{display:block;border:0;border-radius:22px;background:#fff}#out{white-space:pre;font-size:12px}</style><body><div id="b"></div><pre id="out"></pre><script>
+const q=new URLSearchParams(location.search),m=q.has('m'),b=document.getElementById('b'),out=document.getElementById('out');
+const V=[['now','지금','위쪽이 붙어 있어서 설명이 가려져요'],['a','A. 함께 올라가기','그림·제목도 같이 올라가서 설명이 안 가려져요'],['b','B. 한 화면에 다','내리지 않아도 3개가 다 보여요. 아래 글자 버튼 2개는 나란히'],['c','C. 그림 옆에 제목','설명 상자는 지금 모양 그대로, 위쪽만 낮게']];
+function fr(p,v,w,h,end){const f=document.createElement('iframe');f.width=w;f.height=h;p.append(f);f.onload=()=>setTimeout(()=>{const c=f.contentWindow,D=c.document;
+ c.eval("S.install=false;S.inapp=false;S.screen='onboard';S.ob=0;S.obGuideOnly=false;render();document.getElementById('gtSplash')?.remove()");
+ setTimeout(()=>{const o=D.getElementById('obBody');if(end){o.scrollTop=1e5;return;}if(!m)return;
+  const max=o.scrollHeight-o.clientHeight,best=[0,0,0];let first='';
+  for(let y=0;y<=max;y+=4){o.scrollTop=y;const br=o.getBoundingClientRect(),st=D.querySelector('.ob-sticky'),sr=st.getBoundingClientRect(),cov=c.getComputedStyle(st).position==='sticky'?sr.bottom:br.top;
+   D.querySelectorAll('.ob-feat').forEach((e,i)=>{const r=e.getBoundingClientRect();const k=Math.max(0,Math.min(r.bottom,br.bottom)-Math.max(r.top,cov))/r.height;best[i]=Math.max(best[i],k);if(!y)first+=Math.round(k*100)+'% ';});}
+  const wide=[...D.querySelectorAll('.ob-foot button,.ob-feat,.ob-tag')].filter(e=>e.scrollWidth>e.clientWidth+1).length;
+  out.textContent+=`${v} ${w}x${h} | 처음 ${first}| 내리면 ${best.map(x=>Math.round(x*100)+'%').join(' ')} | 남은 스크롤 ${max} | 글자 넘침 ${wide}\n`;},2600);},3600);f.src='v-'+v+'.html';}
+if(m){for(const [w,h] of [[320,568],[360,640],[360,700],[393,793],[412,880]])for(const x of V)fr(b,x[0],w,h);}
+else{const g=n=>{const d=document.createElement('div');d.className='g';b.append(d);return d;};let d=g();V.forEach(x=>{const e=document.createElement('div');e.innerHTML=`<h2>${x[1]}</h2><p>${x[2]}</p>`;d.append(e);});
+ for(const end of [0,1]){const t=document.createElement('div');t.className='r';t.textContent=end?'끝까지 내렸을 때':'처음 열었을 때';b.append(t);d=g();V.forEach(x=>{const e=document.createElement('div');d.append(e);fr(e,x[0],360,700,end);});}}
+</script>
