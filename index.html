@@ -356,6 +356,31 @@ nav button{position:relative}
 .used b{color:var(--ink)}
 .seg{display:flex;gap:3px}.seg i{flex:1;height:8px;border-radius:4px;background:var(--accent)}.seg i.u{background:#D9D3C7}
 /* 도와주세요 화면 */
+/* 12-20: 할 일 시간 안내 창 모양 되살림 — 11-14 v3 화면을 옮길 때 빠졌어요. 팀 포스터 시안 파일 그대로 */
+.hask.alarm .hask-ic{background:var(--accent);box-shadow:0 6px 16px rgba(30,107,102,.28)}
+.hask.alarm .hask-ic::before,.hask.alarm .hask-ic::after{border-color:rgba(30,107,102,.45)}
+.hask.alarm h2{color:var(--ink)}
+.hask.alarm .hask-yes{background:var(--accent)}
+.hask-scrim{position:absolute;inset:0;z-index:36;background:rgba(31,42,46,.45);display:flex;align-items:flex-end}
+.hask-scrim.hin{animation:fadeIn .2s ease}
+.hask{width:100%;background:#fff;border-radius:28px 28px 0 0;padding:28px 22px 34px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.hask-scrim.hin .hask{animation:haskUp .28s cubic-bezier(.2,.9,.3,1)}
+.hask .hask-ic{position:relative;align-self:center;width:76px;height:76px;margin:16px 0 10px;border-radius:50%;background:#8E2F1F;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(142,47,31,.28)}
+.hask-ic::before,.hask-ic::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid rgba(200,50,31,.5);animation:haskRing 2.4s cubic-bezier(.2,.6,.4,1) infinite;pointer-events:none}
+.hask-ic::after{animation-delay:1.2s}
+.hask-ic .hask-ph{display:flex;animation:haskShake 2.4s ease-in-out infinite;transform-origin:50% 55%}
+.hask-yes{position:relative;overflow:hidden}
+.hask-yes::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);animation:haskSheen 3.2s ease-in-out 1s infinite}
+.hask small{display:flex;align-items:center;justify-content:center;gap:6px}
+.hask small i{width:6px;height:6px;border-radius:50%;background:#C8321F;opacity:.7}
+.hask h2{font-size:26px;font-weight:900;color:#5E1A0F;line-height:1.3}
+.hask p{font-size:17px;color:var(--ink2);line-height:1.5}
+.hask-yes,.hask-no{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+.hask-yes{min-height:72px;border-radius:20px;background:#8E2F1F;color:#fff;font-size:22px;font-weight:900;width:100%}
+.hask-no{min-height:64px;border-radius:20px;background:var(--chip);color:var(--ink);font-size:20px;font-weight:700;width:100%}
+.hask-yes:active,.hask-no:active{transform:scale(.98)}
+.hask small{font-size:14px;color:var(--faint)}
+.hask{padding-bottom:calc(34px + env(safe-area-inset-bottom))}
 @keyframes haskUp{from{transform:translateY(40px);opacity:.4}}
 @keyframes haskRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.75);opacity:0}}
 @keyframes haskShake{0%,58%,100%{transform:rotate(0)}62%{transform:rotate(-13deg)}66%{transform:rotate(11deg)}70%{transform:rotate(-8deg)}74%{transform:rotate(6deg)}78%{transform:rotate(-2deg)}82%{transform:rotate(0)}}
@@ -1352,7 +1377,7 @@ button.me-av{transition:transform .35s var(--spring)}button.me-av:active{transfo
 .mini-share:active{transform:scale(.94)}.mini-share svg{width:26px;height:26px}
 .sh-list{display:flex;flex-direction:column;gap:8px}
 .sh-p{background:var(--bg);border-radius:18px;padding:12px 14px}
-.sh-hd{display:flex;align-items:center;gap:10px}.sh-hd b{font-size:16px;font-weight:800}.sh-hd span{margin-left:auto;font-size:14px;font-weight:800;color:var(--sub)}
+.sh-hd{display:flex;align-items:center;gap:10px}.sh-hd b{font-size:16px;font-weight:800}.sh-hd span:not(.av){margin-left:auto;font-size:14px;font-weight:800;color:var(--sub)}
 .sh-p ul{margin:8px 0 0 46px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}.sh-p li{font-size:14.5px;color:var(--ink2);line-height:1.45}
 .sh-p li::before{content:"·";margin:0 6px 0 -10px;color:var(--faint)}
 .sheet .donut3{box-shadow:none!important;padding:6px 0!important;background:transparent!important}
@@ -2395,6 +2420,8 @@ body.live .toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 #app .z-tile .go{display:flex;align-items:center}
 #app .z-fold>span:first-child{display:flex;align-items:center}
 #app .z-news .z-keb{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5px;z-index:3;cursor:pointer}
+#app .z-news .nw-open{position:absolute;inset:0;z-index:3;border-radius:inherit;background:none}
+#app .z-news .nw-open:focus-visible{outline:3px solid #151515;outline-offset:-4px}
 #app .z-news .z-keb i{width:4px;height:4px;border-radius:50%;background:#151515}
 #app .z-news .z-keb:focus-visible{outline:2px solid #151515;outline-offset:-4px}
 #app .z-news .it{padding-right:44px}
@@ -3103,7 +3130,7 @@ function vMindPop(){
       <div class="macts"><button class="btn primary" data-act="mind-note-voice">${ICON.mic}말로 하기</button><button class="btn line" data-act="mind-note">글로 쓰기</button></div>
       <button class="mp-x" data-act="mind-pop-close">한 마디 없이 남길게요</button></div>`;
   const note=`<div class="mp-b"><b class="mp-q">오늘 한 마디</b>
-      <textarea class="ed cheer-ta" id="mindNoteIn" rows="3" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(r&&r.note)||'')}</textarea>
+      <textarea class="ed cheer-ta" id="mindNoteIn" aria-label="오늘 한 마디" rows="3" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(r&&r.note)||'')}</textarea>
       ${voiceBtn('mindNoteIn','말로 남기기')}
       <div class="macts"><button class="btn line" data-act="mind-pop-close">닫기</button><button class="btn primary" data-act="mind-note-save">남기기</button></div></div>`;
   const done=`<div class="mp-b">${r&&r.note?`<div class="kquote">“${esc(r.note)}”<small>오늘 남긴 한 마디</small></div>`:''}${r&&r.vpath?vPlayer('v:'+r.vpath,r.vsec):''}<div class="macts"><button class="btn line" data-act="mind-note">한 마디 고치기</button><button class="btn primary" data-act="mind-pop-close">확인</button></div></div>`;
@@ -3116,7 +3143,7 @@ function vMind(){
     :q?`<button class="white mrest" data-act="rest-apply"><span><span class="k">${esc(q.dateLabel)} 쉬는 날</span><span class="v">${qn>=4?'<b>확정됐어요</b>':`신청 중이에요 <b>${qn}/4</b>`}</span></span><span class="mpill">보기</span></button>`
     :`<button class="white mrest" data-act="rest-apply"><span><span class="k">가족휴가제</span><span class="v">올해 <b>${12-S.restUsed}일</b> 쉴 수 있어요</span></span><span class="mpill">신청</span></button>`;
   const note=S.mindNote?`<div class="white wx-note" style="gap:10px"><b style="font-size:17px">오늘 한 마디</b><span class="small">${S.mindShare?'가족도 볼 수 있어요':'지금은 나만 봐요'}</span>
-      <textarea class="ed cheer-ta" id="mindNoteIn" rows="3" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(rec&&rec.note)||'')}</textarea>
+      <textarea class="ed cheer-ta" id="mindNoteIn" aria-label="오늘 한 마디" rows="3" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(rec&&rec.note)||'')}</textarea>
       ${voiceBtn('mindNoteIn','말로 남기기')}
       <div style="display:flex;gap:8px"><button class="btn line" data-act="mind-note-close">취소</button><button class="btn primary" data-act="mind-note-save">남기기</button></div></div>`
     :(rec&&rec.vpath?`<div class="glass mvoice">${vPlayer('v:'+rec.vpath,rec.vsec)}<small>오늘 한 마디 · ${S.mindShare?'가족도 들을 수 있어요':'나만 듣기'}</small></div>`:'')+(rec&&rec.note?`<button class="glass msay" data-act="mind-note"><i>${ICON.mic}</i><span><span class="p">“${esc(rec.note)}”</span><small>오늘 한 마디 · ${S.mindShare?'가족도 볼 수 있어요':'나만 보기'}</small></span></button>`:'');
@@ -3365,7 +3392,7 @@ function cardSec(key,title,view,edit,h=19){
   return `<div class="white ${on?'editing':''}"><div class="sec-h"><h2 style="font-size:${h}px">${title}</h2>${on?'':`<button class="pencil" data-act="card-edit" data-v="${key}" aria-label="${title} 수정">${ICON.pencil}</button>`}</div>
     ${on?`${edit}<div class="edit-btns"><button class="btn line" data-act="card-cancel">취소</button><button class="btn primary" data-act="card-save" data-v="${key}">저장</button></div>`:view}</div>`;
 }
-const pairEdit=(key,rows,ph)=>`<div class="pairs" data-key="${key}">${rows.map(([a,b],i)=>`<div class="pair"><input class="ed" value="${esc(a)}" placeholder="${ph[0]}"><input class="ed" value="${esc(b)}" placeholder="${ph[1]}"><button class="pair-del" data-act="card-row-del" data-v="${key}|${i}" aria-label="이 줄 지우기">×</button></div>`).join('')}</div><button class="add-row" data-act="card-row" data-v="${key}">+ ${({meds:'약 추가',routine:'일과 추가',contacts:'연락처 추가'})[key]||'한 줄 추가'}</button>`;
+const pairEdit=(key,rows,ph)=>`<div class="pairs" data-key="${key}">${rows.map(([a,b],i)=>`<div class="pair"><input class="ed" value="${esc(a)}" placeholder="${ph[0]}" aria-label="${i+1}번째 줄 ${ph[0]}"><input class="ed" value="${esc(b)}" placeholder="${ph[1]}" aria-label="${i+1}번째 줄 ${ph[1]}"><button class="pair-del" data-act="card-row-del" data-v="${key}|${i}" aria-label="${i+1}번째 줄 지우기">×</button></div>`).join('')}</div><button class="add-row" data-act="card-row" data-v="${key}">+ ${({meds:'약 추가',routine:'일과 추가',contacts:'연락처 추가'})[key]||'한 줄 추가'}</button>`;
 const CT_ART={
  meds:'<svg viewBox="0 0 76 46"><rect x="6" y="12" width="44" height="22" rx="11" fill="#F2B43C"/><path d="M28 12h11a11 11 0 0 1 0 22H28z" fill="#fff"/><circle cx="62" cy="30" r="9" fill="#E3A79C"/><circle cx="62" cy="12" r="5" fill="#A9B79C"/></svg>',
  routine:'<svg viewBox="0 0 76 50"><circle cx="38" cy="25" r="20" fill="#fff" stroke="#283149" stroke-width="4"/><path d="M38 14v11l7 5" stroke="#283149" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="66" cy="12" r="6" fill="#F2B43C"/><circle cx="10" cy="38" r="5" fill="#ECC3BB"/></svg>',
@@ -3382,10 +3409,10 @@ function vCard(){
   const C=S.card,open=S.cardOpen;
   const panel=!open?'':open==='meds'?cardSec('meds','꼭 드려야 할 약',
       (cr(C.meds).length?cr(C.meds).map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN)+(C.medNote?`<div class="small">${esc(C.medNote)}</div>`:''),
-      pairEdit('meds',C.meds,['약 이름','시간'])+`<textarea class="ed" id="ed-medNote" rows="2" placeholder="약 보관 위치 등">${esc(C.medNote)}</textarea>`)
+      pairEdit('meds',C.meds,['약 이름','시간'])+`<textarea class="ed" id="ed-medNote" aria-label="약 메모" rows="2" placeholder="약 보관 위치 등">${esc(C.medNote)}</textarea>`)
     :open==='routine'?cardSec('routine','하루 일과',cr(C.routine).length?`<div class="routine">${cr(C.routine).map(([a,b])=>`<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`:EN,pairEdit('routine',C.routine,['시간','할 일']))
-    :open==='calm'?cardSec('calm','불안해하실 때',C.calm?`<div style="font-size:17px;line-height:1.6;color:var(--ink2)">${esc(C.calm)}</div>`:EN,`<textarea class="ed" id="ed-calm" rows="4">${esc(C.calm)}</textarea>`)
-      +(S.cardEdit==='like'||S.cardEdit==='avoid'?cardSec(S.cardEdit,S.cardEdit==='like'?'좋아하세요':'피해 주세요','',`<textarea class="ed" id="ed-${S.cardEdit}" rows="2">${esc(C[S.cardEdit])}</textarea>`,17)
+    :open==='calm'?cardSec('calm','불안해하실 때',C.calm?`<div style="font-size:17px;line-height:1.6;color:var(--ink2)">${esc(C.calm)}</div>`:EN,`<textarea class="ed" id="ed-calm" aria-label="불안해하실 때 도움이 되는 것" rows="4">${esc(C.calm)}</textarea>`)
+      +(S.cardEdit==='like'||S.cardEdit==='avoid'?cardSec(S.cardEdit,S.cardEdit==='like'?'좋아하세요':'피해 주세요','',`<textarea class="ed" id="ed-${S.cardEdit}" aria-label="${S.cardEdit==='like'?'좋아하시는 것':'피해야 할 것'}" rows="2">${esc(C[S.cardEdit])}</textarea>`,17)
         :`<div class="grid2">${cardSec('like','좋아하세요',(C.like?`<span style="font-size:16px">${esc(C.like)}</span>`:'<span class="empty-note">아직 없어요</span>'),'',17)}${cardSec('avoid','피해 주세요',(C.avoid?`<span style="font-size:16px">${esc(C.avoid)}</span>`:'<span class="empty-note">아직 없어요</span>'),'',17)}</div>`)
     :cardSec('contacts','연락처',cr(C.contacts).length?cr(C.contacts).map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join(''):EN,pairEdit('contacts',C.contacts,['이름·기관','전화번호']));
   const nv=nextVisit(),nvd=nv?(()=>{const [y,m,d]=nv.date.split('-').map(Number);return {m,d,w:KD[new Date(y,m-1,d).getDay()],tm:(nv.s.match(/(오전|오후)\s?\d{1,2}시(\s?\d{1,2}분)?|\d{1,2}:\d{2}/)||[''])[0]};})():null;
@@ -3509,7 +3536,7 @@ const PH_IC='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
 /* R2 가족 측 가족 탭: 내가 주 간병인에게 보낸 안부(읽음 표시) + 안부 쓰기. 서버 cheers 는 가족방 전체라 내 것만 골라요 */
 function vSentCheers(){const mine=S.cheers.filter(c=>c.name===S.viewer),me=esc(S.me);
   const box=S.compose==='text'?`<div class="white" style="gap:10px"><b style="font-size:17px">${me} 님에게 안부</b>
-      <textarea class="ed cheer-ta" id="cheerText" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
+      <textarea class="ed cheer-ta" id="cheerText" aria-label="안부 글" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
       ${voiceBtn('cheerText','말로 남기기')}
       <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px" data-act="compose-close">취소</button><button class="btn primary" style="font-size:16px" data-act="cheer-text-send">안부 보내기</button></div>
       <span class="small">${me} 님 앱 가족 탭에 바로 떠요.</span></div>`
@@ -3637,7 +3664,7 @@ function vDiary(){
       <div class="bk-head"><span class="bk-ic">${BOOK_IC}</span><span class="bk-ttl"><small>${esc(S.pt||'')} 님</small>간병일지</span><button class="bk-x" data-act="diary-close" aria-label="일지 닫기">닫기</button></div>
       <div class="bk-body">
         <div class="bk-today"><div class="bk-date"><b>${dayLabel(today)}</b><span>오늘</span></div>
-        ${edit?`<textarea class="bk-ta" id="diaryIn" rows="5" placeholder="오늘 있었던 일을 적어 주세요.\n예: 밤에 잠을 잘 못 주무셨어요.\n예: 병원에서 약을 바꾸자고 하셨어요.">${esc(S.diaryDraft!=null?S.diaryDraft:(mine&&mine.text)||'')}</textarea>
+        ${edit?`<textarea class="bk-ta" id="diaryIn" aria-label="오늘 간병일지" rows="5" placeholder="오늘 있었던 일을 적어 주세요.\n예: 밤에 잠을 잘 못 주무셨어요.\n예: 병원에서 약을 바꾸자고 하셨어요.">${esc(S.diaryDraft!=null?S.diaryDraft:(mine&&mine.text)||'')}</textarea>
           <div class="bk-acts">${voiceBtn('diaryIn','말로 쓰기')}<span style="flex:1"></span>${mine?'<button class="btn line" data-act="diary-cancel">취소</button>':''}<button class="btn primary" data-act="diary-save">남기기</button></div>`
           :`${mine.text?`<p class="bk-text">${esc(mine.text)}</p>`:''}${mine.vpath?vPlayer('v:'+mine.vpath,mine.vsec):''}<div class="bk-meta"><span>${byLabel(me)} · 가족 모두가 같이 봐요</span><button class="bk-edit" data-act="diary-edit">고치기</button></div>`}
         </div>
@@ -3730,7 +3757,7 @@ function vKidMind(){
     ${rq?`<button class="white mrest" data-act="child-rest"><span class="ric">${ICON.moon}</span><span><span class="k">${restLabel(true)}</span><span class="v">${esc(rq.dateLabel)}${rq.ts?`(${KD[new Date(rq.ts).getDay()]})`:''} · ${rn>=4?'<b>확정됐어요</b>':`신청 중 <b>${rn}/4</b>`}</span></span><span class="mpill">${rn>=4?'보기':'이어서 돕기'}</span></button>`
       :`<button class="white mrest" data-act="child-rest"><span class="ric">${ICON.moon}</span><span><span class="k">${restLabel(true)}</span><span class="v">올해 <b>${12-S.restUsed}일</b> 남았어요</span></span><span class="mpill">신청 돕기</span></button>`}
     ${S.compose==='text'?`<div class="white" style="gap:10px"><b style="font-size:17px">엄마에게 안부</b>
-      <textarea class="ed cheer-ta" id="cheerText" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
+      <textarea class="ed cheer-ta" id="cheerText" aria-label="안부 글" rows="3" placeholder="예: 엄마, 오늘 저녁에 전화드릴게요">${esc(S.cheerDraft||'')}</textarea>
       ${voiceBtn('cheerText','말로 남기기')}
       <div style="display:flex;gap:8px"><button class="btn line" style="font-size:16px${DEMO?'':';flex:1'}" data-act="compose-close">취소</button>${DEMO?`<button class="btn kakao-btn" style="font-size:16px" data-act="cheer-kakao-send">${ICON.kakao}카톡으로 보내기</button>`:'<button class="btn sunbtn" style="font-size:16px;flex:1.6" data-act="cheer-text-send">보내기</button>'}${/* 12-08: 실사용은 카톡 공유창 없이 앱으로만, 누르면 바로 닫혀요 */''}</div></div>`
     :`<div class="kacts">${call}<button class="btn sunbtn" data-act="compose" data-v="text">${DEMO?ICON.kakao:''}안부 보내기</button></div>`}
@@ -3981,7 +4008,7 @@ function render(){
   const nav=(S.screen||S.from==='child')?knav:`<nav aria-label="주요 메뉴">${NI(tabs.findIndex(t=>t[0]===S.tab))}${tabs.slice(0,2).map(navBtn).join('')}${FAB}${tabs.slice(2).map(navBtn).join('')}</nav>`;
   const sbar=`<div class="sbar"><span id="sbClock">${clockNow()}</span><span class="sb-ic">${ICON.signal}${ICON.wifi}${ICON.batt}</span></div>`;
   const shNew=!!S.sheet&&(S.sheet!==window._shLast||(S.sheet==='cal'&&S._calNew));window._shLast=S.sheet; /* 아래 창이 새로 열릴 때만 올라오는 움직임 (11-20) */
-  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal':''} ${shNew?'sin':''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}" role="status"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.cardSave?vCardSave():'')+(S.photoView&&window.vPhotoView?vPhotoView():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
+  let html=sbar+body+nav+`<div class="scrim ${S.sheet?'show':''}" data-act="sheet-close"></div><div class="sheet ${S.sheet?'show':''} ${S.sheet==='cal'?'cal':''} ${shNew?'sin':''}">${vSheet()}</div>`+(S._toast?`<div class="toast ${S._toastGo?'has-go':''} ${S._toastNew?'tin':''}"><span>${S._toast}</span>${S._toastGo?`<button class="toast-go" data-act="tab" data-v="${S._toastGo}">보러 가기</button>`:''}</div>`:'')+(S.mindPop&&S.screen===null&&S.tab==='rest'?vMindPop():'')+(S.restPop&&S.screen===null&&S.tab==='rest'?vRestPop():'')+(S.savePop?vSavePop():'')+(S.cardSave?vCardSave():'')+(S.photoView&&window.vPhotoView?vPhotoView():'')+(S.diaryOpen?vDiary():'')+('')+('')+(S.alarmTask!=null&&S.screen===null?vAlarm():'')+(S._busy?`<div class="busy">${famMark('m4')}<div>${S._busy}</div></div>`:'')+(S.screen==='child'&&!S.pick&&S.noNews&&!Object.values(S.done).some(Boolean)&&!(S.mindShare&&todayMind())?`<div class="pop-scrim"><div class="pop" role="alertdialog" aria-labelledby="popT">
       <span class="pop-ic">${ICON.clock}</span>
       <div id="popT" class="pop-t">오늘 아직 엄마 소식이 없어요</div>
       <div class="pop-b">오후 2시까지 소식이 없으면 영주, 지훈에게도 알려요. 먼저 안부 전화를 드려보세요.</div>
@@ -4833,7 +4860,7 @@ function zToday(kid){
       if(come&&come.who)items.push(it(come.who,`오늘 ${esc(come.w.replace(/^엄마 |^아빠 /,''))}`,`${esc(josa(come.who))} ${come.doneDay===dayKey()?'다녀갔어요':'와요'}`));
       S.cheers.slice(0,4).forEach(c=>items.push((c.voice||c.vpath)&&!c.text?it(c.name,`${esc(josa(c.name))} 보낸 목소리`,`눌러서 들어요 ${c.voice||c.vsec||''}초`):it(c.name,`${esc(josa(c.name))} 남긴 글`,esc(c.text))));
       if(!items.length)return '';
-      return `<button class="z-news" data-act="tab" data-v="family" aria-label="가족 소식 ${items.length}개 보기"><span class="nw-hd"><span class="l">가족 소식</span><span class="n"><b>${items.length}</b>개</span></span><span class="z-keb" role="button" tabindex="0" data-act="news-all" aria-label="받은 소식 전부 보기"><i></i><i></i><i></i></span><span class="nw-sl">${items.map((h,i)=>h.replace('class="it"',`class="it ${i?'out':'in'}"`)).join('')}${items.length>1?`<span class="nw-bars">${items.map(()=>'<i></i>').join('')}</span>`:''}</span></button>`;})():''}
+      return `<div class="z-news"><button class="nw-open" data-act="tab" data-v="family" aria-label="가족 소식 ${items.length}개 보기"></button><span class="nw-hd"><span class="l">가족 소식</span><span class="n"><b>${items.length}</b>개</span></span><button class="z-keb" data-act="news-all" aria-label="받은 소식 전부 보기"><i></i><i></i><i></i></button><span class="nw-sl">${items.map((h,i)=>h.replace('class="it"',`class="it ${i?'out':'in'}"`)).join('')}${items.length>1?`<span class="nw-bars">${items.map(()=>'<i></i>').join('')}</span>`:''}</span></div>`;})():''}
   </div>`;}
 window.vHome=function(){return zToday(false);};
 window.vKidHome=function(){return zToday(true);};
@@ -4843,7 +4870,7 @@ window.vMind=function(){
   const rec=todayMind(),ed=!rec||rec.v==null||S.mindEdit,v=ed?(S.mindDraft??.5):rec.v,low=lowDays(),q=S.restReq,qn=q?q.steps.filter(Boolean).length:0;
   const tm=rec&&rec.at?`${new Date(rec.at).getHours()<12?'오전':'오후'} ${new Date(rec.at).getHours()%12||12}:${String(new Date(rec.at).getMinutes()).padStart(2,'0')}`:'아직';
   const rv=elig()!=='yes'?['가족휴가제','등급 먼저','알아보기']:q?[`${q.dateLabel} 쉬는 날`,qn>=4?'확정':`${qn}/4 진행`,'보기']:['쉴 수 있는 날',`${12-S.restUsed}일`,'신청'];
-  const note=S.mindNote?`<div class="z-note"><textarea class="ed cheer-ta" id="mindNoteIn" rows="2" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(rec&&rec.note)||'')}</textarea>
+  const note=S.mindNote?`<div class="z-note"><textarea class="ed cheer-ta" id="mindNoteIn" aria-label="오늘 한 마디" rows="2" placeholder="예: 오늘은 영감이 밤새 잠을 못 잤어">${esc(S.mindNoteDraft!=null?S.mindNoteDraft:(rec&&rec.note)||'')}</textarea>
       <div class="z-note-b">${voiceBtn('mindNoteIn','말로')}<button class="z-btn line" data-act="mind-note-close">취소</button><button class="z-btn" data-act="mind-note-save">남기기</button></div></div>`:'';
   return `<div class="scroll z z-mind">
     ${zTop(dateWord(),`<button class="z-circ ic" data-act="week-open" aria-label="이번 주 마음 보기">${Z_IC.week}</button>`)}
@@ -4901,7 +4928,7 @@ window.vDiary=function(){
     <header class="zbk-h"><div><small>${esc(S.pt||'')} 님과 우리 가족</small><h2>간병일지</h2></div><button class="z-circ ic" data-act="diary-close" aria-label="일지 닫기">${ICON.back?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>':'닫기'}</button></header>
     <div class="zbk-body">
       <section class="zbk-today"><div class="zbk-d"><b class="z-num">${td.d}</b><span>${td.m}월 ${td.w}요일<br>오늘</span></div>
-        ${edit?`<textarea class="zbk-ta" id="diaryIn" rows="4" placeholder="오늘 있었던 일을 적어 주세요">${esc(S.diaryDraft!=null?S.diaryDraft:(mine&&mine.text)||'')}</textarea>
+        ${edit?`<textarea class="zbk-ta" id="diaryIn" aria-label="오늘 간병일지" rows="4" placeholder="오늘 있었던 일을 적어 주세요">${esc(S.diaryDraft!=null?S.diaryDraft:(mine&&mine.text)||'')}</textarea>
           <div class="zbk-acts">${voiceBtn('diaryIn','말로 쓰기')}${mine?'<button class="z-btn line" data-act="diary-cancel">취소</button>':''}<button class="z-btn" data-act="diary-save">남기기</button></div>`
           :`${mine.text?`<p class="hand big">${esc(mine.text)}</p>`:''}${mine.vpath?vPlayer('v:'+mine.vpath,mine.vsec):''}<div class="zbk-meta"><span>${me===mine.by||!mine.by?'내가 썼어요':esc(mine.by)+' 씀'} · ${tm(mine)}</span><button class="z-act" data-act="diary-edit">고치기</button></div>`}
       </section>
@@ -4981,7 +5008,8 @@ function nwShow(h,k,fresh){const its=[...h.querySelectorAll('.it')];if(!its.leng
   h.querySelectorAll('.nw-bars i').forEach((b,i)=>{b.className=i<k?'done':'';});
   const cur=h.querySelectorAll('.nw-bars i')[k];if(cur&&!nwReduce){void cur.offsetWidth;cur.className='on';}else if(cur)cur.className='done';
   S._clK=k;}
-function nwTick(){const h=document.querySelector('.z-news');if(!h||h.querySelectorAll('.it').length<2)return;nwShow(h,(S._clK||0)+1);}
+function nwTick(){const h=document.querySelector('.z-news');if(!h||h.querySelectorAll('.it').length<2||h.querySelector(':focus-visible'))return; /* 키보드로 보고 있으면 저절로 안 넘겨요 */
+  nwShow(h,(S._clK||0)+1);}
 function nwRestart(){clearInterval(window._clTimer);window._clTimer=nwReduce?null:setInterval(nwTick,NW_DUR);}
 nwRestart();
 const _r3=window.render;window.render=function(){const o=_r3.apply(this,arguments);const h=document.querySelector('.z-news');
@@ -5448,15 +5476,15 @@ const PF_ROWS=[['기본 정보',[['birth','생년월일','date'],['sex','성별'
   ['그 밖에',[['ins','건강보험','text'],['note','기억해 둘 점','text']]]];
 function vPtProf(){const P=ptInfo(),ed=!!S.ptProfEdit,D=S.ptDraft||P,g=k=>k==='grade'?(D.grade||S.grade||''):D[k];
   const val=k=>{const v=k==='grade'?(P.grade||S.grade||''):P[k];if(k==='birth'&&v){const [y,m,d]=v.split('-').map(Number);return `${y}년 ${m}월 ${d}일`;}return v?esc(v):'<span class="pf-empty">비어 있어요</span>';};
-  const inp=(k,t)=>{const v=g(k)||'';return Array.isArray(t)?`<select class="pf-in" data-pf="${k}">${t.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o||'고르기'}</option>`).join('')}</select>`
-    :`<input class="pf-in" data-pf="${k}" type="${t}" value="${esc(v)}" ${t==='text'?'placeholder="적어 주세요"':''} ${t==='date'?`max="${isoDay(0)}"`:''}>`;};
+  const inp=(k,t,l)=>{const v=g(k)||'';return Array.isArray(t)?`<select class="pf-in" data-pf="${k}" aria-label="${l}">${t.map(o=>`<option value="${o}" ${o===v?'selected':''}>${o||'고르기'}</option>`).join('')}</select>`
+    :`<input class="pf-in" data-pf="${k}" aria-label="${l}" type="${t}" value="${esc(v)}" ${t==='text'?'placeholder="적어 주세요"':''} ${t==='date'?`max="${isoDay(0)}"`:''}>`;};
   const age=pfAge(P.birth);
   const consent=ed&&!P.consent?`<label class="pf-consent"><input type="checkbox" id="pfConsent" ${S.ptConsent?'checked':''}><span><b>건강 정보 동의</b><br>진단·지병, 알레르기, 혈액형은 민감한 건강 정보예요. 우리 가족방 사람만 보고, 돌봄 카드 공유 링크에는 넣지 않아요. 적지 않아도 프로필은 쓸 수 있어요.</span></label>`:'';
   return `<div class="scroll z z-pfs">
     <header class="z-top"><button class="z-circ ic pf-back" data-act="pt-prof-close" aria-label="돌봄 카드로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${ed?'':'<button class="pf-edit" data-act="pt-prof-edit">수정</button>'}</header>
     <div class="pf-hero"><label class="pf-ph" aria-label="프로필 사진 바꾸기">${pfAv('lg')}<span class="pf-cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><input type="file" id="ptPhotoIn" accept="image/*" hidden></label>
       <h1>${esc(S.pt)} 님</h1><p>${S._ptPhotoBusy?'사진을 올리고 있어요…':[P.birth?P.birth.slice(0,4)+'년생':'',age!==''?'만 '+age+'세':'',P.sex||''].filter(Boolean).join(' · ')}</p></div>
-    ${PF_ROWS.map(([h,rows])=>`<div class="pf-lab">${h}</div><div class="pf-grp">${rows.map(([k,l,t])=>`<div class="pf-row"><span class="l">${l}</span>${ed?inp(k,t):`<span class="v">${val(k)}</span>`}</div>`).join('')}</div>`).join('')}
+    ${PF_ROWS.map(([h,rows])=>`<div class="pf-lab">${h}</div><div class="pf-grp">${rows.map(([k,l,t])=>`<div class="pf-row"><span class="l">${l}</span>${ed?inp(k,t,l):`<span class="v">${val(k)}</span>`}</div>`).join('')}</div>`).join('')}
     ${consent}
     ${ed?`<div class="pf-btns"><button class="z-btn line" data-act="pt-prof-cancel">취소</button><button class="z-btn" data-act="pt-prof-save" ${S._ptBusy?'disabled':''}>${S._ptBusy?'저장하고 있어요…':'저장'}</button></div>`
       :`<p class="pf-meta">우리 가족방 사람만 볼 수 있어요.${P.by?` 마지막으로 ${esc(P.by)} 님이 고쳤어요.`:''}</p>`}
@@ -5581,7 +5609,7 @@ body.live #app .rb-sec .small,body.live #app .rb-sec .empty-note,body.live #app 
     const app=document.getElementById('app');if(!app)return;
     if(el){el.remove();el=null;}
     const sec=c.vsec||c.voice||0,body=c.text?c.text:(sec?'목소리 안부를 보내셨어요 ('+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+')':'안부를 보내셨어요');
-    el=document.createElement('div');el.className='gbn';el.setAttribute('role','status');
+    el=document.createElement('div');el.className='gbn';if(window.srSay)srSay(c.name+' 님이 안부를 보내셨어요. '+(c.text||''));
     el.innerHTML='<button class="gbn-main" data-act="tab" data-v="family" aria-label="'+e(c.name)+' 님 안부 보러 가기">'+av(c.name).split('\u0001').join('')+'<span class="gbn-tx"><b>'+e(c.name)+' 님이 안부를 보내셨어요</b><span>'+e(body)+'</span></span></button><button class="gbn-go" data-act="tab" data-v="family">보기</button>';
     window._bnEl=el;app.appendChild(el);
     el.addEventListener('click',()=>setTimeout(bye,0));
@@ -5596,6 +5624,84 @@ body.live #app .rb-sec .small,body.live #app .rb-sec .empty-note,body.live #app 
   };
   /* 화면을 다시 그려도(실시간 갱신 등) 떠 있는 띠는 그대로 */
   const _r=window.render;window.render=function(){const o=_r.apply(this,arguments);if(el&&!el.isConnected){const app=document.getElementById('app');if(app)app.appendChild(el);}return o;};
+})();
+</script>
+<!-- ═══ 2026-12-20 접근성: 화면 읽기(TalkBack·VoiceOver)·키보드 — 눈에 보이는 모양은 그대로 ═══
+  이 앱은 누를 때마다 화면을 통째로 다시 그려서 읽던 자리(초점)가 사라졌어요. render 뒤에 자리를 되찾고,
+  창이 열리면 창 안으로, 닫히면 열었던 버튼으로 돌려보내요. 처방전 찍기(js/rx.js)·약 사진·프로필은 자기 처리가 있어 건드리지 않아요 -->
+<style>
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#app [tabindex="-1"]:focus{outline:none}
+/* 손가락으로 눌렀을 때는 초점 테두리를 안 보여요. 키보드를 쓰면 보여요 */
+html[data-ptr] #app button:focus-visible{outline:none}
+</style>
+<div id="srLive" class="sr-only" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  const app=document.getElementById('app'),live=document.getElementById('srLive');
+  /* ── 안내 문구 읽어 주기: 계속 남아 있는 칸에 글을 넣어야 확실히 읽혀요 ── */
+  let sayT=0;window.srSay=t=>{clearTimeout(sayT);live.textContent='';sayT=setTimeout(()=>{live.textContent=t;},80);};
+  let newToast=false,busyWas='';
+  const _toast=window.toast;window.toast=function(){newToast=true;return _toast.apply(this,arguments);};
+  /* ── 초점 기억: 다시 그리면 요소가 새로 생기므로 '무엇이었는지'로 찾아요 ── */
+  let tapped=null,tapAt=0;
+  document.addEventListener('pointerdown',()=>{document.documentElement.dataset.ptr='1';},true);
+  document.addEventListener('keydown',()=>{delete document.documentElement.dataset.ptr;},true);
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#app button,#app a');if(b){tapped=mark(b);tapAt=Date.now();}},true);
+  const same=(a,b)=>a.dataset.act===b.act&&(a.dataset.v||'')===b.v;
+  function mark(el){if(!el||el===app||!app.contains(el))return null;const text=/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+    const m={id:el.id,act:el.dataset.act,v:el.dataset.v||'',text,n:0};
+    if(m.act)m.n=[...app.querySelectorAll('[data-act]')].filter(x=>same(x,m)).indexOf(el);
+    if(text){m.value=el.value;try{m.s=el.selectionStart;m.e=el.selectionEnd;}catch(_){}}
+    return m.id||m.act?m:{lost:true};}
+  function find(m){if(!m)return null;if(m.id)return document.getElementById(m.id);
+    if(!m.act)return null;const l=[...app.querySelectorAll('[data-act]')].filter(x=>same(x,m));
+    return l[m.n]||l[0]||null;}
+  const put=el=>{if(!el)return false;if(!el.matches('button,a,input,textarea,select,[tabindex]'))el.tabIndex=-1;el.focus({preventScroll:true});return document.activeElement===el;};
+  /* ── 맨 위에 열린 창 ── */
+  const own=()=>S.rx||S.scan||S.ptProf;
+  const topDlg=()=>[...app.querySelectorAll('.sheet.show,[role=dialog],[role=alertdialog],.mpop')].filter(d=>d.getClientRects().length).pop()||null;
+  const keyOf=d=>!d?'':d.classList.contains('sheet')?'sheet:'+S.sheet:d.className.split(' ')[0]+':'+(d.getAttribute('aria-labelledby')||d.getAttribute('aria-label')||'');
+  let dlgKey='',opener=null,viewWas='';
+  const _r=window.render;window.render=function(){
+    const a=document.activeElement,was=a&&a!==document.body?mark(a):(Date.now()-tapAt<1000?tapped:null);
+    const o=_r.apply(this,arguments);
+    try{after(was);}catch(e){console.warn('[곁에] 접근성',e);}
+    return o;};
+  function after(was){
+    const t=app.querySelector('.toast');if(newToast&&t){newToast=false;srSay((t.querySelector('span')||t).textContent);}
+    const b=app.querySelector('.busy'),bt=b?b.textContent.trim():'';if(bt&&bt!==busyWas)srSay(bt);busyWas=bt;
+    const main=app.querySelector(':scope>.scroll,:scope>.ob,:scope>.splash');if(main&&!app.querySelector('[role=main],main'))main.setAttribute('role','main');
+    const sl=document.getElementById('mindSl');if(sl)sl.setAttribute('aria-valuetext',skyWord(+sl.getAttribute('aria-valuenow')/100));
+    if(own()){dlgKey='';return;}
+    const sh=app.querySelector('.sheet.show');if(sh){sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');const h=sh.querySelector('.sheet-h b,h2,h3,b');if(h)sh.setAttribute('aria-label',h.textContent.trim());}
+    const mp=app.querySelector('.mpop');if(mp&&!mp.getAttribute('role')){mp.setAttribute('role','dialog');mp.setAttribute('aria-modal','true');if(!mp.getAttribute('aria-label'))mp.setAttribute('aria-label','오늘 마음 날씨');}
+    const d=topDlg(),key=keyOf(d),view=[S.screen,S.tab,S.ktab,S.ob].join('|');
+    /* 창 뒤 화면은 읽기·탭 이동에서 빼요. 창 밖을 눌러 닫는 바탕과 안내 띠는 그대로 */
+    if(d)for(const c of app.children){if(c.contains(d)||c.dataset.act||/scrim|mask|toast|gbn|busy/.test(c.className))continue;c.inert=true;}
+    const opened=key&&key!==dlgKey,closed=!key&&dlgKey,moved=view!==viewWas;
+    if(opened&&!dlgKey)opener=was;
+    dlgKey=key;viewWas=view;
+    if(app.contains(document.activeElement)&&document.activeElement!==app)return; /* 다른 코드가 이미 자리를 잡음 */
+    if(opened){put(d);return;}
+    if(!was&&!closed)return;                                  /* 초점을 쓰지 않던 중이면 건드리지 않아요 */
+    const el=find(was);
+    if(el&&!el.closest('[inert]')&&!el.disabled){
+      if(was.text){
+        /* 쓰는 중에 화면이 다시 그려지면(실시간 소식 등) 방금 쓴 글이 사라지던 것: 같은 칸이면 쓴 글을 되돌려요 */
+        if(el.value!==was.value){if(!/^(diaryIn|mindNoteIn|cheerText)$/.test(el.id))return;el.value=was.value;}
+        put(el);try{el.setSelectionRange(was.s,was.e);}catch(_){}return;}
+      if(put(el))return;}
+    if(closed&&put(find(opener)))return;
+    if(d)put(d);else if(!was||!was.text||moved)put(app.querySelector('h1'));   /* 누른 버튼이 사라졌으면 화면 제목부터 */
+  }
+  /* ── Esc: 맨 위 창 닫기 (안드로이드 뒤로 가기와 같은 동작). 마음 날씨 창·처방전은 자기 처리가 있어요 ── */
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||e.defaultPrevented||S.rx||S.mindPop)return;
+    if(!S.scan&&!S.ptProf&&!S.photoView&&!topDlg())return;
+    if(S.install&&!S.inapp){e.preventDefault();backFire('install-skip');return;}
+    if(backStep())e.preventDefault();});
+  const _ms=window.mindSet;window.mindSet=function(v){_ms(v);const s=document.getElementById('mindSl');if(s){s.setAttribute('aria-valuenow',Math.round(S.mindDraft*100));s.setAttribute('aria-valuetext',skyWord(S.mindDraft));}};
+  render();
 })();
 </script>
 </body>
