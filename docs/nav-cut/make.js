@@ -1,5 +1,5 @@
 /* 아이폰 홈 화면 앱 맨 아래 잘림 해결 시안 (2026-11-28). node docs/nav-cut/make.js → out/*.html → 헤드리스
-   측정값 그대로 흉내: 화면 393×793, 안전 여백 위 0·아래 34, 홈 화면 앱(위 여백 +28). 가족 화면, 돌보시는 분 = 부모님(탭 이름 '유은경 님 마음').
+   측정값 그대로 흉내: 화면 393×793, 안전 여백 위 0·아래 34, 홈 화면 앱(위 여백 +28). 가족 화면, 돌보시는 분 = 부모님(탭 이름 '문정란 님 마음').
    지금 / A(스크롤 영역을 화면 끝까지, 탭 바는 위에 떠 있게) / A+C1(탭 이름 '마음') / A+C2(이름 그대로 작게 한 줄). 앱 코드는 바꾸지 않아요 */
 const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..','..'),OUT=path.join(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
@@ -18,7 +18,7 @@ const V={now:['',''],a:[A,''],c1:[A+C1,'c1'],c2:[A+C2,'c2']};
 const NAME={now:'지금',a:'A',c1:'A+C1',c2:'A+C2'};
 const R=ROOT.split(path.sep).join('/');
 for(const [k,[css,c]] of Object.entries(V))for(const tab of ['mind','home']){
-  const js=`document.body.classList.add('live');document.documentElement.classList.add('pwa');S.obDone=true;S.pRel='부모님';S.pt='유은경';S.me='유은경';S.viewer='오승재';S.screen='child';S.ktab='${tab}';S.install=false;S.pushAsk=false;render();
+  const js=`document.body.classList.add('live');document.documentElement.classList.add('pwa');S.obDone=true;S.pRel='부모님';S.pt='문정란';S.me='문정란';S.viewer='정우진';S.screen='child';S.ktab='${tab}';S.install=false;S.pushAsk=false;render();
    setTimeout(()=>{const b=[...document.querySelectorAll('#app nav button')].find(x=>/마음/.test(x.textContent));
      if(b&&'${c}'==='c1'){[...b.childNodes].forEach(n=>{if(n.nodeType===3&&/마음/.test(n.textContent))n.textContent='마음';});}
      if(b&&'${c}'==='c2')b.classList.add('knm');

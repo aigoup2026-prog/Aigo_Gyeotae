@@ -8,7 +8,7 @@ const src=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').split('env(safe-a
 const base=`*{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}#gtSplash{display:none!important}html,body{width:393px!important;height:852px!important;overflow:hidden!important}
 body.live .phone{width:393px!important;max-width:393px!important;height:852px!important;margin:0!important}`;
 const COMMON=`window.addEventListener('error',ev=>document.body.insertAdjacentHTML('afterbegin','<h1 style="position:fixed;z-index:2147483647;top:0;background:red;font-size:13px">'+ev.message+' @'+ev.lineno+'</h1>'));document.body.classList.add('live');S.obDone=true;S.screen=null;S.tab='card';S.install=false;S.pushAsk=false;S.me=S.me||'순자';S.pt='오경희';
-  const now=Date.now();S.card.meds=[['혈압약 암로디핀','아침 8시 · 식후'],['치매약 아리셉트','밤 9시 · 자기 전']];S.card.medNote='';S.card.edited='유은경 님이 11/26 수정했어요';
+  const now=Date.now();S.card.meds=[['혈압약 암로디핀','아침 8시 · 식후'],['치매약 아리셉트','밤 9시 · 자기 전']];S.card.medNote='';S.card.edited='문정란 님이 11/26 수정했어요';
   S.tasks=(S.tasks||[]).filter(t=>!t.date);S.diary=[];S.ptInfo={dx:'고혈압'};S.cardOpen=null;render();
   const Q=s=>document.querySelector(s),C=s=>{const e=Q(s);if(!e)throw new Error('없음 '+s);e.click();};
   const W=(ms,f)=>new Promise(r=>setTimeout(()=>{f&&f();r();},ms));

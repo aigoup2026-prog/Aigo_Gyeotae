@@ -17,7 +17,7 @@ body.live .phone{width:393px!important;max-width:393px!important;height:793px!im
 .v-ban{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:#FFF1C9;font:600 14px var(--fb);color:#151515}.v-ban b{font-weight:800}.v-ban .x{margin-left:auto;font:700 13px var(--fb);background:#151515;color:#fff;border-radius:10px;padding:6px 10px;white-space:nowrap}`;
 const COMMON=`document.body.classList.add('live');S.obDone=true;S.screen=null;S.tab='card';S.install=false;S.pushAsk=false;S.me=S.me||'순자';S.pt='오경희';
   const now=Date.now();S.card.meds=[['혈압약 암로디핀','아침 8시 · 식후'],['치매약 아리셉트','밤 9시 · 자기 전'],['에빅사정 10mg','하루 2번 · 식후 · 28일']];S.card.medNote='';
-  S.card.edited='유은경 님이 12/1 수정했어요';S.tasks=(S.tasks||[]).filter(t=>!t.date);S.diary=[];S.cardOpen='meds';render();`;
+  S.card.edited='문정란 님이 12/1 수정했어요';S.tasks=(S.tasks||[]).filter(t=>!t.date);S.diary=[];S.cardOpen='meds';render();`;
 /* 화면에 줄을 바꿔 끼우는 도우미: 약 패널의 기존 줄(.li)을 지우고 rows HTML 을 넣음 */
 const PUT=rows=>`setTimeout(()=>{const p=document.querySelector('#app .z-panel');p.querySelectorAll('.li').forEach(x=>x.remove());
   const h=[...p.children].find(e=>/꼭 드려야 할 약/.test(e.textContent));(h||p.firstElementChild).insertAdjacentHTML('afterend',${JSON.stringify(rows)});

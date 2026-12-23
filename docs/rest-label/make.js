@@ -9,7 +9,7 @@ body.live .phone{width:393px!important;max-width:393px!important;height:793px!im
 .sheet.cal.show{top:150px!important;bottom:auto!important;height:643px!important;max-height:643px!important;transform:none!important}`;
 function setup(KID){
   window.Push=window.Push||{permission:()=>'granted',iosNeedsInstall:()=>false,sync:()=>{},resync:()=>{}};
-  document.body.classList.add('live');S.obDone=true;S.install=false;S.pushAsk=false;S.me='지성';S.pt='영수';S.grade='3~5등급';S.needs=['치매·기억력','약 챙기기'];
+  document.body.classList.add('live');S.obDone=true;S.install=false;S.pushAsk=false;S.me='서연';S.pt='영수';S.grade='3~5등급';S.needs=['치매·기억력','약 챙기기'];
   S.tasks=[];S.slots=[];S.restUsed=3;S.rest={kind:0,date:1,sent:false,asked:true};S.mindShare=true;
   const now=Date.now();S.minds=[[-3,.6],[-2,.2],[-1,.5]].map(([n,v])=>({d:isoDay(n),v,at:now+n*864e5}));
   const r=restDate();S.restReq={dateLabel:r.d,ts:r.ts,kind:0,by:null,steps:[null,null,null,null],org:'',self:false};

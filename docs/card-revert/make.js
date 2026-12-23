@@ -13,8 +13,8 @@ const base=`*{animation-duration:0s!important;transition:none!important}#gtSplas
 body.live .phone{width:393px!important;max-width:393px!important;height:793px!important;margin:0!important}#app{height:793px!important}
 .xs-tag{position:fixed;left:12px;top:8px;z-index:2147483000;background:#151515;color:#fff;font:800 12px Pretendard,sans-serif;padding:4px 10px;border-radius:9px}`;
 const COMMON=`document.body.classList.add('live');S.obDone=true;S.screen=null;S.tab='card';S.install=false;S.pushAsk=false;S.me=S.me||'순자';S.pt='오경희';
-  const now=Date.now();S.card.meds=[['혈압약','아침 8시 · 식후']];S.card.routine=[];S.card.calm='심장이 두근두근 마구 뛸때';S.card.contacts=[['이웃','010']];S.card.edited='유은경 님이 11/26 수정했어요';
-  S.tasks=(S.tasks||[]).filter(t=>!t.date);S.diary=[{d:isoDay(-5),by:'유은경',at:now-5*864e5,text:'어제 병원 다녀오시고 피곤하신지 일찍 주무신다'}];S.cardOpen=null;`;
+  const now=Date.now();S.card.meds=[['혈압약','아침 8시 · 식후']];S.card.routine=[];S.card.calm='심장이 두근두근 마구 뛸때';S.card.contacts=[['이웃','010']];S.card.edited='문정란 님이 11/26 수정했어요';
+  S.tasks=(S.tasks||[]).filter(t=>!t.date);S.diary=[{d:isoDay(-5),by:'문정란',at:now-5*864e5,text:'어제 병원 다녀오시고 피곤하신지 일찍 주무신다'}];S.cardOpen=null;`;
 const SC={card:'render();',meds:"S.cardOpen='meds';render();setTimeout(()=>{const e=document.querySelector('.scroll');const p=document.querySelector('[data-act=rx-open],.rx-open,.cc-rx');if(e&&p)e.scrollTop=p.getBoundingClientRect().top+e.scrollTop-300;},300);"};
 const R=ROOT.split(path.sep).join('/');
 for(const [v,[c,name]] of Object.entries(VER)){

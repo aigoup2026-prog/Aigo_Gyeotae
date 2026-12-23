@@ -22,7 +22,7 @@ function shot(V){render();
     if(V==='v2'){k.outerHTML=`<span class="xw-eb">${dt.getMonth()+1}월 ${dt.getDate()}일 (${wd})</span><span class="k">${lbl}</span>`;}
     if(V==='v3'){k.innerHTML=`${lbl} · ${rq.dateLabel}`;p.outerHTML='<span class="xw-go">›</span>';}};
   [100,500,1200,2000].forEach(t=>setTimeout(fix,t));}
-const NAMES=[['n1','지성'],['n2','김철수(남편)']];
+const NAMES=[['n1','서연'],['n2','박민호(남편)']];
 const VS=['now','v1','v2','v3'];
 const R=ROOT.split(path.sep).join('/');
 for(const v of VS)for(const [nk,nm] of NAMES)for(const n of [0,2]){

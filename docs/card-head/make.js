@@ -6,8 +6,8 @@ const src=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').split('env(safe-a
 const base=`*{animation-duration:0s!important;transition:none!important}#gtSplash{display:none!important}html,body{width:393px!important;height:852px!important;overflow:hidden!important}
 body.live .phone{width:393px!important;max-width:393px!important;height:852px!important;margin:0!important}`;
 const COMMON=`document.body.classList.add('live');S.obDone=true;S.screen=null;S.tab='card';S.install=false;S.pushAsk=false;S.me=S.me||'순자';S.pt='오경희';
-  const me=whoAmI(),now=Date.now();S.card.meds=[['혈압약','아침 8시 · 식후']];S.card.routine=[];S.card.calm='심장이 두근두근 마구 뛸때';S.card.contacts=[['이웃','010']];S.card.edited='유은경 님이 11/26 수정했어요';
-  S.tasks=(S.tasks||[]).filter(t=>!t.date);S.diary=[{d:isoDay(-5),by:'유은경',at:now-5*864e5,text:'어제 병원 더녀오시고 피곤하신지 일찍 주무신다'}];S.cardOpen=null;`;
+  const me=whoAmI(),now=Date.now();S.card.meds=[['혈압약','아침 8시 · 식후']];S.card.routine=[];S.card.calm='심장이 두근두근 마구 뛸때';S.card.contacts=[['이웃','010']];S.card.edited='문정란 님이 11/26 수정했어요';
+  S.tasks=(S.tasks||[]).filter(t=>!t.date);S.diary=[{d:isoDay(-5),by:'문정란',at:now-5*864e5,text:'어제 병원 더녀오시고 피곤하신지 일찍 주무신다'}];S.cardOpen=null;`;
 const SC={
  normal:`render();`,
  big:`S.big=true;render();`,
