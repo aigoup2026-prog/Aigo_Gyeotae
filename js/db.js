@@ -449,6 +449,26 @@ window.DB = (() => {
     if (error) { warn('saveMind', error); return false; }
     return true;
   }
+  /* ───────── 처방전·소견서 찍기: 동의 기록·읽기 통계 (0041) ───────── */
+  async function rxConsentHas(version) {    // 이 사람이 이 문구 버전에 두 동의(개인정보·건강정보)를 모두 했나
+    const s = S(); if (!sb() || !s.room || !s.memberId) return false;
+    const { data, error } = await sb().from('consents').select('kind').eq('member_id', s.memberId).eq('version', version);
+    if (error) { warn('rxConsentHas', error); return false; }
+    const k = new Set((data || []).map(r => r.kind)); return k.has('rx_privacy') && k.has('rx_health');
+  }
+  async function rxConsentSave(version) {   // 동의하고 시작하기 → 두 줄. 이미 있으면 그대로(고치기 권한 없음)
+    const s = S(); if (!sb() || !s.room || !s.memberId) return false;
+    const rows = ['rx_privacy', 'rx_health'].map(kind => ({ room_id: s.room, member_id: s.memberId, kind, version }));
+    const { error } = await sb().from('consents').upsert(rows, { onConflict: 'room_id,member_id,kind,version', ignoreDuplicates: true });
+    if (error) { warn('rxConsentSave', error); return false; }
+    return true;
+  }
+  async function ocrStat(row) {             // 숫자만(약 이름·글 없음). 앱은 넣기만, 못 읽음. 실패해도 화면엔 영향 없음
+    const s = S(); if (!sb() || !s.room) return false;
+    const { error } = await sb().from('ocr_stats').insert(Object.assign({ room_id: s.room }, row));
+    if (error) { warn('ocrStat', error); return false; }
+    return true;
+  }
   async function deleteDiary(id) {          // 처방전·소견서 되돌리기: 방금 새로 만든 내 일지 한 편만 (care_notes_delete 본인)
     if (!sb() || !id) return false;
     const { error } = await sb().from('care_notes').delete().eq('id', id);
@@ -774,7 +794,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveProfile, uploadProfilePhoto, deleteDiary, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveProfile, uploadProfilePhoto, deleteDiary, rxConsentHas, rxConsentSave, ocrStat, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

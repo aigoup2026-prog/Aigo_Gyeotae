@@ -493,7 +493,7 @@
       <button class="rx-cbox2" data-act="rx-c1" aria-pressed="${c1}">${chk(c1)}<span><b>개인정보 수집·이용 (필수)</b><span class="s">${ptName()} 님 돌봄 카드에 저장한 내용을 가족과 나누는 데 써요. 파일럿이 끝나면 지워요.</span></span></button>
       <button class="rx-cbox2" data-act="rx-c2" aria-pressed="${c2}">${chk(c2)}<span><b>건강정보 처리 (필수, 별도 동의)</b><span class="s">처방전·소견서의 약, 진단, 진료 일정을 카드에 저장해요. 사진과 읽은 글은 저장하지 않아요.</span></span></button>
       <p class="rx-note">동의는 ${ptName()} 님 본인(또는 법정대리인)께 받아요. 동의하지 않아도 앱의 다른 기능은 그대로 쓸 수 있어요.</p>
-      <button class="rx-ok" data-act="rx-consent-ok" ${c1 && c2 ? '' : 'disabled'}>동의하고 시작하기</button>
+      <button class="rx-ok" data-act="rx-consent-ok" ${c1 && c2 && !L.busy ? '' : 'disabled'}>${L.busy ? '동의를 남기는 중이에요…' : '동의하고 시작하기'}</button>
     </div>`;
   }
 
@@ -973,6 +973,7 @@
       const out = await processImg(im, L.pts, L.type, {}, setReadStep, alive, eng); if (!out) return;
       if (L.warp) { L.warp.width = L.warp.height = 0; } L.warp = out.warp; L.dbg = Object.assign(L.dbg || {}, out.dbg);
       if (out.rx) L.rx = out.rx; else L.op = out.op;
+      statStart();
       setReadStep(3); await frame2();
       L.readMs = Date.now() - t0;
       setReadStep(4); await new Promise(r => setTimeout(r, 250)); if (!alive()) return;
@@ -1028,6 +1029,7 @@
   function closeAll() {
     L.readT.forEach(clearTimeout); L.readT = []; L.run = (L.run || 0) + 1; camStop(); dropPhoto();
     if (L.warp) { L.warp.width = L.warp.height = 0; L.warp = null; }
+    if (L.rx || L.op) stat(false);   /* 넣지 않고 닫음 */
     L.rx = null; L.op = null; L.step = null; L.busy = false; draw();
   }
   function back() {
@@ -1045,6 +1047,40 @@
     L.toastT.push(setTimeout(() => { const t = tst.firstChild; if (t) t.classList.add('leaving'); L.toastT.push(setTimeout(() => { tst.innerHTML = ''; if (undo) L.snap = null; }, 400)); }, undo ? 5000 : 3200));
   }
 
+  /* ── 동의 (0041 consents): 사람마다 한 번, 문구 버전이 바뀌면 다시. 실사용은 서버에 남긴 뒤에만 촬영으로 ── */
+  const CONSENT_V = '2026-12-01';   /* 동의 화면 문구를 바꾸면 이 값을 바꿔요 → 모두에게 다시 물어요 */
+  const who_ = () => (AS() && AS().memberId) || 'demo';
+  function goCam() { L.step = 'cam'; draw(); camStart(); engine().catch(() => { }); }   /* 찍는 동안 도구를 미리 받아 둬요 */
+  async function rxOpen() {
+    mount(); L.c1 = L.c2 = false;
+    if (L.consent !== who_() && LIVE()) { try { if (await DB.rxConsentHas(CONSENT_V)) L.consent = who_(); } catch (e) { } }
+    L.step = L.consent === who_() ? 'cam' : 'consent'; draw(); if (L.step === 'cam') { camStart(); engine().catch(() => { }); }
+  }
+  async function consentOk() {
+    if (!(L.c1 && L.c2) || L.busy) return;
+    if (LIVE()) {
+      L.busy = true; ov.innerHTML = vConsent(); ov.querySelectorAll('.rx-sheet,.rx-dim').forEach(x => x.classList.add('still'));
+      const ok = await DB.rxConsentSave(CONSENT_V); L.busy = false;
+      if (!ok) { ov.innerHTML = vConsent(); ov.querySelectorAll('.rx-sheet,.rx-dim').forEach(x => x.classList.add('still')); toast('동의를 남기지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); return; }
+    }
+    L.consent = who_(); closeSheetAnim(goCam);
+  }
+  /* ── 읽기 통계 (0041 ocr_stats): 숫자만. 읽은 직후 값을 적어 두고, 넣을 때·닫을 때 한 번 비교해 남겨요 ── */
+  function statStart() {
+    L.statDone = false;
+    if (L.rx) L.rx.items.forEach(it => { it._n0 = [it.dose, it.freq, it.days].join('|'); });
+    if (L.op) L.op._n0 = L.op.items.length;
+  }
+  function stat(saved) {
+    if (L.statDone || !LIVE()) return; L.statDone = true;
+    const cl = n => Math.max(0, Math.min(50, n | 0)), ms = L.readMs ? Math.min(600000, L.readMs | 0) : null;
+    let row;
+    if (L.rx) { const its = L.rx.items, read = its.filter(i => i._n0 !== undefined);
+      row = { kind: 'rx', items: cl(read.length), name_fixed: cl(its.filter(i => i.kind === 'name' && i.on && !i.removed && (i.choice || i.cat || i.typing)).length),
+        num_fixed: cl(read.filter(i => [i.dose, i.freq, i.days].join('|') !== i._n0).length), dropped: cl(its.filter(i => !i.on || i.removed).length), saved: !!saved, read_ms: ms }; }
+    else if (L.op) row = { kind: 'op', items: cl(L.op._n0 || L.op.items.length), name_fixed: 0, num_fixed: 0, dropped: cl(L.op.items.filter(i => !i.on).length), saved: !!saved, read_ms: ms };
+    if (row) DB.ocrStat(row).catch(() => { });
+  }
   /* ── 넣기 (5단계): 실사용은 서버가 저장했다고 답한 뒤에만 '넣었어요'. 되돌리기는 서버도 같이 되돌려요. ?demo 는 이 폰 화면에만 ── */
   const LIVE = () => typeof DEMO !== 'undefined' && !DEMO && typeof DB !== 'undefined' && !!(AS() && AS().room);
   function snapshot() {
@@ -1098,7 +1134,7 @@
       L.busy = true; redrawSheet(); const v = L.snap.srv;
       if (!(v.card = await DB.saveCard())) return failSave();
       if (task) { if (!(await DB.addTask(task))) return failSave(); v.tasks.push(task.id); }   /* addTask 가 서버 id 로 바꿔요 */
-      L.busy = false;
+      L.busy = false; stat(true);
     }
     S_.cardOpen = 'meds'; S_.cardEdit = null;
     closeSheetAnim(() => { closeAll(); markFresh(fresh); rerender(); toast(`${c.cnt}가지를 돌봄 카드에 넣었어요`, true); });
@@ -1158,7 +1194,7 @@
       if (task) { if (!(await DB.addTask(task))) return failSave(); v.tasks.push(task.id); }
       const r = await DB.saveDiary(rec); if (!r) return failSave();
       rec.id = r.id; v.diary = { made: !old, id: r.id, old };
-      L.busy = false;
+      L.busy = false; stat(true);
     }
     S_.cardOpen = null;
     closeSheetAnim(() => { closeAll(); L.fresh = ['@ticket']; setTimeout(() => { L.fresh = []; rerender(); }, 1600);
@@ -1204,12 +1240,11 @@
     e.stopPropagation(); e.preventDefault(); if (el.disabled) return;
     const id = el.dataset.id, it = id && L.rx ? L.rx.items.find(i => i.id === id) : null;
     switch (a) {
-      case 'rx-open': mount(); L.c1 = L.c2 = false; L.step = L.consent ? 'cam' : 'consent'; draw(); if (L.step === 'cam') { camStart(); engine().catch(() => { }); } break;
+      case 'rx-open': rxOpen(); break;
       case 'rx-close': back(); break;
       case 'rx-c1': L.c1 = !L.c1; ov.innerHTML = vConsent(); ov.querySelector('.rx-sheet').classList.add('still'); ov.querySelector('.rx-dim').classList.add('still'); break;
       case 'rx-c2': L.c2 = !L.c2; ov.innerHTML = vConsent(); ov.querySelector('.rx-sheet').classList.add('still'); ov.querySelector('.rx-dim').classList.add('still'); break;
-      case 'rx-consent-ok': if (!(L.c1 && L.c2)) break; L.consent = true;   /* 【임시】 5단계에서 consents 표에 버전과 함께 기록 */
-        closeSheetAnim(() => { L.step = 'cam'; draw(); camStart(); engine().catch(() => { }); }); break;   /* 찍는 동안 도구를 미리 받아 둬요 */
+      case 'rx-consent-ok': consentOk(); break;
       case 'rx-type': L.type = el.dataset.v; ov.querySelectorAll('.rx-seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === L.type))); break;
       case 'rx-shoot': shoot(); break;
       case 'rx-retake': L.run = (L.run || 0) + 1; dropPhoto(); if (L.warp) { L.warp.width = L.warp.height = 0; L.warp = null; } L.rx = L.op = null; L.step = 'cam'; draw(); camStart(); break;
