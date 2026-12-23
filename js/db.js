@@ -121,10 +121,12 @@ window.DB = (() => {
   /* 돌봄 카드(2-4): 서버 행 ↔ 프로토타입 S.card
      칸은 설계 그대로 두고 모양만 맞춘다: meds jsonb = { items:[[약,시간]], note:'보관 위치' }, routine text = [[시간,할 일]] JSON 문자열,
      when_anxious=calm, likes=like, avoid, contacts jsonb=[[이름,번호]]. 수정자·시각은 updated_by·updated_at */
+  /* 약 줄 셋째 칸: 처방전에서 넣은 약의 숨은 표시({src:'rx', batch, cat …}). 다시 읽을 때 버리지 않아요(처방전 5단계) */
+  const medRows = v => pairs(v).map((r, i) => { const x = (Array.isArray(v) ? v : [])[i]; return x && x[2] && typeof x[2] === 'object' && !Array.isArray(x[2]) ? [r[0], r[1], x[2]] : r; });
   const pairs = v => { try { const a = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(a) ? a.map(x => [String(x[0] ?? ''), String(x[1] ?? '')]) : []; } catch (_) { return []; } };
   function cardIn(row, who) {
     const meds = row.meds && !Array.isArray(row.meds) ? row.meds : { items: row.meds || [], note: '' };
-    return { meds: pairs(meds.items), medNote: meds.note || '', routine: pairs(row.routine), calm: row.when_anxious || '',
+    return { meds: medRows(meds.items), medNote: meds.note || '', routine: pairs(row.routine), calm: row.when_anxious || '',
       like: row.likes || '', avoid: row.avoid || '', contacts: pairs(row.contacts),
       edited: row.updated_at ? `${who || '가족'} 님이 ${ago(Date.parse(row.updated_at))} 수정했어요` : null };
   }
@@ -410,9 +412,9 @@ window.DB = (() => {
   }
 
   /* ───────── 돌봄 카드 (2-4) ───────── */
-  async function saveCard() {                // S.card 전체를 가족방 한 행으로 (room당 1행, upsert)
+  async function saveCard(card) {            // S.card 전체를 가족방 한 행으로 (room당 1행, upsert). card 를 주면 그 값으로(처방전 되돌리기: 기다리는 사이 실시간이 S.card 를 바꿔도 찍어 둔 값을 씀)
     const s = S(); if (!sb() || !s.room) return false;
-    const row = Object.assign({ room_id: s.room, updated_by: s.memberId || null, updated_at: new Date().toISOString() }, cardOut(s.card));
+    const row = Object.assign({ room_id: s.room, updated_by: s.memberId || null, updated_at: new Date().toISOString() }, cardOut(card || s.card));
     const { error } = await sb().from('care_card').upsert(row, { onConflict: 'room_id' });
     if (error) { warn('card save', error); return false; }
     return true;
@@ -445,6 +447,12 @@ window.DB = (() => {
     const s = S(); if (!sb() || !s.room || !rec || rec.v == null) return false;
     const { error } = await sb().from('minds').upsert({ room_id: s.room, member_id: s.memberId, day: rec.d, v: rec.v, note: rec.note || null, share: !!share, voice_path: rec.vpath || null, voice_sec: rec.vpath ? (rec.vsec || null) : null, photo_path: rec.photo || null }, { onConflict: 'room_id,day' });   // 사진 0038: 늘 같이 보내요(빠뜨리면 비워짐)
     if (error) { warn('saveMind', error); return false; }
+    return true;
+  }
+  async function deleteDiary(id) {          // 처방전·소견서 되돌리기: 방금 새로 만든 내 일지 한 편만 (care_notes_delete 본인)
+    if (!sb() || !id) return false;
+    const { error } = await sb().from('care_notes').delete().eq('id', id);
+    if (error) { warn('deleteDiary', error); return false; }
     return true;
   }
   async function saveDiary(rec) {           // 오늘 내 간병일지 한 편: 있으면 고치고 없으면 새로(room·member·day 유니크). 푸시 없음, 실시간만
@@ -766,7 +774,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveProfile, uploadProfilePhoto, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveProfile, uploadProfilePhoto, deleteDiary, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();

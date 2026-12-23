@@ -731,7 +731,7 @@
       ${n ? `<div class="rx-lab">함께 넣을게요</div>
       <div class="rx-grp"><button class="rx-row" data-act="rx-refill" aria-pressed="${R.refill}"><span class="rx-ck ${R.refill ? 'on' : ''}">${IC.ck}</span>
         <span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">${mdTxt(refill)} · ${md_ || 28}일치가 끝나는 날</span></span><i class="rx-tag">일정</i></button></div>` : ''}
-      <button class="rx-ok" id="rxOk" data-act="rx-save" ${!onCount() || counts().pend ? 'disabled' : ''}>${okText()}</button>
+      <button class="rx-ok" id="rxOk" data-act="rx-save" ${!onCount() || counts().pend || L.busy ? 'disabled' : ''}>${L.busy ? '넣는 중이에요…' : okText()}</button>
       <button class="rx-ok" style="background:rgba(21,21,21,.08);color:#151515;margin-top:8px" data-act="rx-retake">다시 찍기</button>
       <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
   }
@@ -757,7 +757,7 @@
       <div class="rx-grp"><button class="rx-row" data-act="rx-refill" aria-pressed="${R.refill}"><span class="rx-ck ${R.refill ? 'on' : ''}">${IC.ck}</span>
         <span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">${mdTxt(refill)} · ${md_ || 28}일치가 끝나는 날</span></span><i class="rx-tag">일정</i></button></div>
       <p class="rx-note"><b>이 폰에서</b> 읽은 내용이에요. 노란 칸·빨간 칸은 원본과 꼭 맞춰 보세요. 사진과 읽은 글은 저장하지 않고, 확인한 내용만 가족과 나눠요.</p>
-      <button class="rx-ok" id="rxOk" data-act="rx-save" ${c.pend ? 'disabled' : ''}>${okText()}</button>
+      <button class="rx-ok" id="rxOk" data-act="rx-save" ${c.pend || L.busy ? 'disabled' : ''}>${L.busy ? '넣는 중이에요…' : okText()}</button>
       <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
   }
   function refreshRxFoot() {
@@ -787,7 +787,7 @@
         <span class="t"><small>다음 병원 가는 날</small><b>${T(deptOf(O.visit) || '진료과를 적어 주세요')}</b></span></div>
       <details class="rx-raw"><summary>읽은 글 원문 보기</summary><p>${T(O.raw)}</p></details>
       <p class="rx-note">환자 이름·주민번호 칸은 읽지 않았어요. 원문은 이 창을 닫으면 지워져요.</p>
-      <button class="rx-ok" id="rxOpOk" data-act="rx-opsave" ${O.diag.trim() || O.visit.trim() ? '' : 'disabled'}>확인했어요, 카드에 넣기</button>
+      <button class="rx-ok" id="rxOpOk" data-act="rx-opsave" ${(O.diag.trim() || O.visit.trim()) && !L.busy ? '' : 'disabled'}>${L.busy ? '넣는 중이에요…' : '확인했어요, 카드에 넣기'}</button>
       <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
   }
   /* 의심 표시 이유(앱 판단 / 종이 위치) */
@@ -1028,7 +1028,7 @@
   function closeAll() {
     L.readT.forEach(clearTimeout); L.readT = []; L.run = (L.run || 0) + 1; camStop(); dropPhoto();
     if (L.warp) { L.warp.width = L.warp.height = 0; L.warp = null; }
-    L.rx = null; L.op = null; L.step = null; draw();
+    L.rx = null; L.op = null; L.step = null; L.busy = false; draw();
   }
   function back() {
     if (!isOpen()) return false;
@@ -1045,16 +1045,39 @@
     L.toastT.push(setTimeout(() => { const t = tst.firstChild; if (t) t.classList.add('leaving'); L.toastT.push(setTimeout(() => { tst.innerHTML = ''; if (undo) L.snap = null; }, 400)); }, undo ? 5000 : 3200));
   }
 
-  /* ── 넣기 (【임시】 2단계: 이 폰 화면에만 반영, 서버 저장 없음. 5단계에서 DB 로) ── */
-  function snapshot() { const S_ = AS(); L.snap = JSON.parse(JSON.stringify({ meds: S_.card.meds, tasks: S_.tasks, dx: S_.ptInfo ? S_.ptInfo.dx : null, diary: S_.diary })); }
-  function undo() {
-    const s = L.snap; if (!s) return; const S_ = AS();
-    S_.card.meds = s.meds; S_.tasks = s.tasks; if (S_.ptInfo) S_.ptInfo.dx = s.dx; S_.diary = s.diary; L.snap = null; L.fresh = [];
-    rerender(); toast('되돌렸어요');
+  /* ── 넣기 (5단계): 실사용은 서버가 저장했다고 답한 뒤에만 '넣었어요'. 되돌리기는 서버도 같이 되돌려요. ?demo 는 이 폰 화면에만 ── */
+  const LIVE = () => typeof DEMO !== 'undefined' && !DEMO && typeof DB !== 'undefined' && !!(AS() && AS().room);
+  function snapshot() {
+    L.toastT.forEach(clearTimeout); L.toastT = []; if (tst) tst.innerHTML = '';   /* 앞 토스트의 되돌리기가 이번 것을 되돌리지 않게 */
+    const S_ = AS(); L.snap = JSON.parse(JSON.stringify({ meds: S_.card.meds, tasks: S_.tasks, pt: S_.ptInfo || null, diary: S_.diary }));
+    L.snap.srv = { card: false, tasks: [], pt: false, diary: null };   /* 서버에 실제로 저장한 것 */
+  }
+  function restoreLocal(s) { const S_ = AS(); S_.card.meds = s.meds; S_.tasks = s.tasks; if (s.pt) S_.ptInfo = s.pt; S_.diary = s.diary; }
+  /* 저장한 것만 거꾸로: 넣은 일정 지우기, 카드·프로필은 예전 값으로, 일지는 새로 만든 편이면 지우고 있던 편이면 예전 글로 */
+  async function undoServer(s) {
+    const v = s.srv; if (!v || !LIVE()) return true; let ok = true;
+    /* 카드는 찍어 둔 약 목록으로 바로 써요 — 기다리는 사이 실시간이 화면 카드를 넣은 뒤 값으로 다시 채울 수 있어요 */
+    if (v.card) ok = (await DB.saveCard(Object.assign({}, AS().card, { meds: s.meds }))) && ok;
+    for (const id of v.tasks) ok = (await DB.deleteTask(id)) && ok;
+    if (v.pt && s.pt) ok = (await DB.saveProfile(s.pt, false)) && ok;
+    if (v.diary) ok = (v.diary.made ? await DB.deleteDiary(v.diary.id) : !!(await DB.saveDiary(v.diary.old))) && ok;
+    return ok;
+  }
+  async function undo() {
+    const s = L.snap; if (!s) return; L.snap = null; L.fresh = [];
+    restoreLocal(s); rerender();
+    const ok = await undoServer(s); restoreLocal(s); rerender();   /* 기다리는 사이 실시간이 덮었으면 다시 */
+    if (ok) toast('되돌렸어요');
+    else { toast('되돌리지 못한 내용이 있어요. 인터넷을 확인해 주세요'); if (DB.reload) DB.reload(); }
+  }
+  /* 저장 실패: 화면을 넣기 전으로, 일부 저장된 것도 되돌리고, 확인 시트는 그대로 두어 다시 누를 수 있게 */
+  async function failSave() {
+    const s = L.snap; L.snap = null; if (s) { restoreLocal(s); await undoServer(s); restoreLocal(s); }
+    L.busy = false; rerender(); redrawSheet(); toast('돌봄 카드에 넣지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');
   }
   function markFresh(names, ms) { L.fresh = names; setTimeout(() => { L.fresh = []; rerender(); }, ms || 1800); }
-  function saveRx() {
-    const R = L.rx, c = counts(); if (c.pend) return; const S_ = AS(); snapshot();
+  async function saveRx() {
+    const R = L.rx, c = counts(); if (c.pend || L.busy) return; const S_ = AS(); snapshot();
     const batch = 'b' + Date.now(), meds = (S_.card.meds || []).slice(), have = n => meds.some(r => r && String(r[0]).trim() === n), fresh = [];
     const meta = (it, extra) => Object.assign({ src: 'rx', isNew: true, batch, rxDate: R.issued }, extra || {});
     for (const it of R.items) {
@@ -1069,7 +1092,14 @@
     }
     S_.card.meds = meds;
     const md_ = maxDays() || 28;
-    if (R.refill) S_.tasks = (S_.tasks || []).concat([{ id: 'rx-' + batch, l: '처방약 타 오기', s: `${md_}일치가 끝나는 날`, date: isoAdd(R.issued, md_), kind: 'med', pt: 1, rxTemp: true }]);
+    let task = null;
+    if (R.refill) { task = { id: 'rx-' + batch, l: '처방약 타 오기', s: `${md_}일치가 끝나는 날`, date: isoAdd(R.issued, md_), kind: 'med', pt: 1 }; S_.tasks = (S_.tasks || []).concat([task]); }
+    if (LIVE()) {
+      L.busy = true; redrawSheet(); const v = L.snap.srv;
+      if (!(v.card = await DB.saveCard())) return failSave();
+      if (task) { if (!(await DB.addTask(task))) return failSave(); v.tasks.push(task.id); }   /* addTask 가 서버 id 로 바꿔요 */
+      L.busy = false;
+    }
     S_.cardOpen = 'meds'; S_.cardEdit = null;
     closeSheetAnim(() => { closeAll(); markFresh(fresh); rerender(); toast(`${c.cnt}가지를 돌봄 카드에 넣었어요`, true); });
   }
@@ -1102,16 +1132,35 @@
     if (to === 'plan') { const nx = RxParse.parseOp(it.text, {}, O.issued).next; nx.forEach(n => { if (!O.visits.some(v => v.label === n.label)) O.visits.push({ id: 'n' + (++O.n), label: n.label, date: n.date, on: false }); });
       if (!O.visits.some(v => v.on) && O.visits.length) O.visits[0].on = true; }
   }
-  function saveOp() {
-    const O = L.op, S_ = AS(); if (!(O.diag.trim() || O.visit.trim())) return; snapshot();
+  async function saveOp() {
+    const O = L.op, S_ = AS(); if (!(O.diag.trim() || O.visit.trim()) || L.busy) return;
     const pv = parseVisit(O.visit), dept = deptOf(O.visit) || '진료';
-    if (O.diag.trim() && S_.ptInfo) S_.ptInfo.dx = [S_.ptInfo.dx, O.diag.trim()].filter(Boolean).join(', ');
-    if (pv) { const iy = Number(O.issued.slice(0, 4)), mk = y => `${y}-${String(pv.m).padStart(2, '0')}-${String(pv.d).padStart(2, '0')}`, date = mk(iy) < O.issued ? mk(iy + 1) : mk(iy);
-      S_.tasks = (S_.tasks || []).concat([{ id: 'rx-op-' + Date.now(), l: dept, s: '소견서에서 옮김', date, kind: 'hosp', pt: 1, rxTemp: true }]); }
     const para = '[소견서 정리] ' + [O.diag.trim() && '진단: ' + O.diag.trim(), O.visit.trim() && '다음 진료: ' + O.visit.trim(), O.note.trim() && '주의할 점: ' + O.note.trim()].filter(Boolean).join(' · ');
-    const who = me(), day = today(), ds = (S_.diary || []).slice(), mine = ds.find(x => x.d === day && x.by === who);
-    if (mine) mine.text = (mine.text ? mine.text + '\n\n' : '') + para; else ds.push({ d: day, by: who, text: para, at: Date.now() });
-    S_.diary = ds; S_.cardOpen = null;
+    const who = me(), day = today(), mine0 = (S_.diary || []).find(x => x.d === day && (x.mine || x.by === who));
+    const body = (mine0 && mine0.text ? mine0.text + '\n\n' : '') + para;
+    const dx = O.diag.trim() && S_.ptInfo ? [S_.ptInfo.dx, O.diag.trim()].filter(Boolean).join(', ') : null;
+    /* 서버 칸 길이(간병일지 500자·프로필 진단 200자)를 넘으면 넣기 전에 알려 드려요 */
+    if (body.length > 500) { toast(`간병일지는 500자까지예요. 주의할 점을 ${body.length - 500}자 줄여 주세요.`); return; }
+    if (dx && dx.length > 200) { toast(`프로필 진단 칸은 200자까지예요. 진단을 ${dx.length - 200}자 줄여 주세요.`); return; }
+    snapshot();
+    const old = mine0 ? JSON.parse(JSON.stringify(mine0)) : null;
+    if (dx) S_.ptInfo.dx = dx;
+    let task = null;
+    if (pv) { const iy = Number(O.issued.slice(0, 4)), mk = y => `${y}-${String(pv.m).padStart(2, '0')}-${String(pv.d).padStart(2, '0')}`, date = mk(iy) < O.issued ? mk(iy + 1) : mk(iy);
+      task = { id: 'rx-op-' + Date.now(), l: dept, s: '소견서에서 옮김', date, kind: 'hosp', pt: 1 }; S_.tasks = (S_.tasks || []).concat([task]); }
+    const ds = (S_.diary || []).slice(); let rec = ds.find(x => x.d === day && (x.mine || x.by === who));
+    if (rec) { rec.text = body; rec.at = Date.now(); } else { rec = { d: day, by: who, text: para, at: Date.now(), mine: true }; ds.push(rec); }
+    S_.diary = ds;
+    if (LIVE()) {
+      L.busy = true; redrawSheet(); const v = L.snap.srv;
+      /* 진단을 프로필에 넣을 때 프로필 건강 칸 동의도 같이 채워요(rx-design §10, 처방전 동의의 건강정보 항목) */
+      if (dx) { const first = !S_.ptInfo.consent; if (!(v.pt = await DB.saveProfile(S_.ptInfo, first))) return failSave(); if (first) S_.ptInfo.consent = true; }
+      if (task) { if (!(await DB.addTask(task))) return failSave(); v.tasks.push(task.id); }
+      const r = await DB.saveDiary(rec); if (!r) return failSave();
+      rec.id = r.id; v.diary = { made: !old, id: r.id, old };
+      L.busy = false;
+    }
+    S_.cardOpen = null;
     closeSheetAnim(() => { closeAll(); L.fresh = ['@ticket']; setTimeout(() => { L.fresh = []; rerender(); }, 1600);
       rerender(); toast('소견서 내용을 카드에 넣었어요', true);
       setTimeout(() => { const s = document.querySelector('#app .scroll'); if (s) s.scrollTo({ top: 9999, behavior: 'smooth' }); }, 60); });

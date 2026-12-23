@@ -4079,7 +4079,7 @@ function receiveCheer(name,text,voice){
 
 function saveDraft(key){
   const box=document.querySelector(`.pairs[data-key="${key}"]`);
-  if(box)S.card[key]=[...box.querySelectorAll('.pair')].map(p=>[...p.querySelectorAll('input')].map(i=>i.value));
+  if(box){const old=S.card[key]||[];S.card[key]=[...box.querySelectorAll('.pair')].map(p=>{const r=[...p.querySelectorAll('input')].map(i=>i.value),o=old.find(x=>x&&x[2]&&String(x[0]).trim()===String(r[0]||'').trim());if(o)r.push(o[2]);return r;});} /* 12-23: 처방전 표시(셋째 칸) 유지 */
   ['medNote','calm','like','avoid'].forEach(k=>{const el=document.getElementById('ed-'+k);if(el)S.card[k]=el.value;});
 }
 document.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;if(phoneInput(e.target))return;
