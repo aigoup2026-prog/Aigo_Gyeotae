@@ -204,6 +204,11 @@
 .rx-big{display:flex;gap:8px;margin-top:12px}
 .rx-big button{flex:1;display:flex;align-items:center;justify-content:center;min-height:calc(var(--rx-btnH) + 4px);border-radius:14px;border:0;font-size:var(--rx-btn);font-weight:700}
 .rx-big .c{background:#EAF0FB;color:#2F5FC4}.rx-big .r{background:rgba(194,74,44,.1);color:#A23B20}
+.rx-dz{display:flex;align-items:stretch;gap:8px;margin-top:12px}.rx-dz>div{flex:1;min-width:0;border-radius:14px;background:#fff;padding:10px 12px;box-shadow:inset 0 0 0 1.5px rgba(21,21,21,.12)}.rx-dz .n{box-shadow:inset 0 0 0 2px #151515}
+.rx-dz small{display:block;font-size:var(--rx-sub);font-weight:600;color:rgba(21,21,21,.6)}.rx-dz b{display:block;font-size:calc(var(--rx-item) + 7px);font-weight:800;margin-top:2px;overflow-wrap:anywhere}.rx-dz i{font-style:normal;align-self:center;font-size:20px;font-weight:800;color:#6B4A12}
+.rx-big .p{background:#151515;color:#fff}.rx-big .p:disabled{background:rgba(21,21,21,.25)}.rx-big .w{background:#fff;color:#151515;box-shadow:inset 0 0 0 1.5px rgba(21,21,21,.18)}
+.rx-dz.nm b{font-size:var(--rx-item);line-height:1.3}
+.rx-dzf{display:flex;justify-content:space-between;gap:8px;margin-top:6px}.rx-tag.chg{background:#F2B43C;color:#151515}
 .rx-cands{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .rx-gone{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin-bottom:10px;border-radius:16px;background:rgba(21,21,21,.05);font-size:var(--rx-sub);font-weight:600;color:rgba(21,21,21,.6)}
 .rx-gone button{border:0;background:none;font-size:var(--rx-sub);font-weight:800;color:#151515;text-decoration:underline;text-underline-offset:3px;min-height:36px}
@@ -309,12 +314,13 @@
     it.sub = subOf(it);
     if (!m.sure) {
       it.kind = 'name'; it.cands = m.cands.length ? m.cands.map(c => ({ v: c.note === '카드에 있던 약' ? c.v : P.pretty(c.v), prod: c.prod ? P.pretty(c.prod) : '', note: c.note })) : [];
+      it.near = !!m.near;   /* 이름은 또렷한데 카드에 비슷한 약이 있어서 묻는 것 */
       /* 가장 비슷한 약이 함량만 다른 제품이 여럿이면(다이아벡스정 250·500·1000mg) 이름 하나 + mg 고르기. 읽은 숫자가 있으면 미리 골라 둬요 */
       const top = it.cands[0];
       if (top && top.note !== '카드에 있던 약' && P.strengths) {
         const opts = P.strengths(top.v, ENG.dict);
         if (opts.length >= 2) {
-          const st = P.stem(top.v), rm = P.norm(P.mgByDict ? P.mgByDict(r.read, ENG.dict) : r.read).match(/(\d+(?:\.\d+)?)(mcg|mg)?$/), rn = rm ? rm[1] + (rm[2] || 'mg') : '';
+          const st = P.stem(top.v), rm = P.pretty(P.mgByDict ? P.mgByDict(r.read, ENG.dict) : r.read).toLowerCase().match(/(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*)\s*(mcg|mg)?$/)   /* norm 은 소수점을 지워요(2.5 → 25) */, rn = rm ? rm[1] + (rm[2] || 'mg') : '';
           it.mg = { name: st, opts: opts.slice(0, 6), sel: opts.includes(rn) ? rn : '', num: rm ? rm[1] : '' };
           it.cands = [top].concat(it.cands.slice(1).filter(c => P.stem(c.v) !== st));
         }
@@ -322,12 +328,117 @@
       return it;
     }
     it.name = m.existing ? m.value : P.pretty(m.value); it.prod = P.pretty(m.prod || m.value); it.existing = m.existing;
+    if (m.existing) { linkRow(it, m.value, r.read); it.name = it.famName; }
     it.kind = m.existing && !badOf(it).length ? 'ok' : 'num';
     return it;
+  }
+  /* ── 있던 약의 함량·먹는 횟수가 달라졌나 (12-25 시안 A, docs/rx-dose) ──
+     예전엔 이름만 같으면 '있던 약'으로 보고 카드에 옛 함량을 조용히 남겼어요. 이제 다르면 사람이 고를 때까지 넣기가 안 눌려요 */
+  const STRG = /(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*)\s*(mcg|mg|g)(?![a-z])/gi;
+  const unitTxt = (n) => String(n || '').replace(/밀리그램|밀리그람|미리그람|㎎/g, 'mg').replace(/마이크로그램|㎍/g, 'mcg');
+  /* 이름에 적힌 함량(없으면 ''). 물약 양(ml)은 병 크기라 함량으로 보지 않아요 */
+  function strOf(name) {
+    const P = window.RxParse, t = unitTxt(name).replace(/\([^)]*\)/g, '').trim(), m = [...(P ? P.mgByDict(t, ENG.dict) : t).matchAll(STRG)].pop();
+    if (m) return m[1] + m[2].toLowerCase();
+    /* mg 가 안 읽힌 '노바스크정 10': 사전에 그 함량이 있을 때만 */
+    const e = t.match(/^(.*[가-힣])\s*(\d+(?:\.\d+)?)$/); return (e && P && P.strengths(e[1], ENG.dict).find(o => parseFloat(o) === parseFloat(e[2]))) || '';
+  }
+  const strKey = (v) => { const m = String(v).match(/^([\d.\/]+)(mcg|mg|g)$/); return m ? m[1].split('/').map(n => +(parseFloat(n) * (m[2] === 'g' ? 1000 : m[2] === 'mcg' ? 0.001 : 1)).toFixed(4)).join('/') : ''; };
+  const plainName = (n) => unitTxt(n).replace(STRG, '').replace(/\s+/g, ' ').trim();
+  /* 이 줄이 돌봄 카드의 어느 약인지 적어 둬요. 같은 약이 함량별로 여러 줄이면 함량까지 같은 줄로 */
+  function linkRow(it, famName, src) {
+    const k = strKey(strOf(src)), pn = plainName(famName), same = k && cardMeds().find(r => plainName(r[0]) === pn && strKey(strOf(r[0])) === k);
+    it.famName = String(same ? same[0] : famName).trim(); it.src = src; it.chg = ''; it.chgSel = ''; it.chgUse = false;
+  }
+  /* 사람이 사전 이름을 골랐는데 카드에 함량만 다른 같은 약이 있으면 새 줄로 겹쳐 넣지 말고 물어봐요 */
+  function linkPicked(it) {
+    const nm = it.choice, P = window.RxParse, k = nm && strKey(strOf(nm)); if (!k || !P || it.existing) return;
+    const rows = cardMeds().filter(r => P.relName(r[0], nm) === 'same' && strOf(r[0]));
+    if (rows.length) { linkRow(it, rows[0][0], nm); it.existing = true; }
+  }
+  /* 이름이 더 긴 다른 제품(코자 ↔ 코자플러스)은 함량 비교를 하지 않아요 */
+  function sameProduct(fam, src) { const P = window.RxParse; return P.relName(fam, src) !== 'near' && (P.isCombo(fam) === P.isCombo(src) || !strOf(fam) || !strOf(src)); }
+  const cardFreq = (sub) => { const m = String(sub || '').match(/하루\s*(\d+)\s*[번회]/); return m ? +m[1] : 0; };
+  /* 달라진 것: { s0, s1, opts, f0, f1 } 또는 null */
+  function chgOf(it) {
+    if (!it.existing || !it.famName || it.removed || !it.on) return null;
+    const row = cardMeds().find(r => String(r[0]).trim() === it.famName), P = window.RxParse; if (!row || !P || !sameProduct(it.famName, it.src)) return null;
+    const s0 = strOf(it.famName), read = strOf(it.src), out = { row, s0: '', s1: '', opts: null, f0: 0, f1: 0 };
+    if (s0 && read && strKey(read) !== strKey(s0)) {
+      /* 사전에 없는 함량이면 잘못 읽었을 수 있어요 → 몇 mg인지 사람이 골라요 */
+      const all = P.strengths(P.stem(it.src), ENG.dict), known = !all.length || read.includes('/') || all.some(o => strKey(o) === strKey(read));
+      out.s0 = s0; out.s1 = it.chgSel || (known ? read : ''); out.opts = known ? null : all.slice(0, 6);
+    }
+    const f0 = cardFreq(row[1]), f1 = okNum('freq', it.freq) ? num(it.freq) : 0;
+    if (f0 && f1 && f0 !== f1) { out.f0 = f0; out.f1 = f1; }
+    return out.s0 || out.f0 ? out : null;
+  }
+  const chgKey = (c) => [c.s0, c.s1, c.f0, c.f1].join('|');
+  /* 아직 안 고른 것만. '그대로'를 고른 뒤 숫자를 고쳐 또 달라지면 다시 물어요 */
+  function chgPend(it) { if (it.chg === 'new' || it.chg === 'both') return null; const c = chgOf(it); return c && !(it.chg === 'keep' && it.chgK === chgKey(c)) ? c : null; }
+  const newName = (it) => { const v = it.chgS1; return v ? unitTxt(it.famName).replace(STRG, v) : it.famName; };
+  /* '둘 다'는 카드 이름이 별명일 수도 있어요: 함량만 바꾼 이름으로 새 줄 */
+  function chgPick(it, v) {
+    const c = chgPend(it); if (!c || (c.s0 && !c.s1 && v !== 'keep')) return;
+    if (v === 'both' && !c.s0) return;
+    it.chg = v; it.chgK = chgKey(c); it.chgS0 = c.s0; it.chgS1 = c.s1; it.chgF0 = c.f0; it.chgUse = v === 'both' || !!c.f0; it.sub = subOf(it);
+  }
+  /* 바꾼 약의 카드 글: 함량만 바뀌면 적어 둔 먹는 때는 그대로, 횟수가 바뀌면 처방전 글로 + 어디서 바뀌었는지 */
+  function chgSub(it, old, R) {
+    const base = String(old || '').replace(/\s*·?\s*[^·]*에서 바뀜(?:\s*\([^)]*\))?/g, '').trim(), x = md(R.issued);
+    return [it.chgUse || !base ? subOf(it) : base, `${[it.chgS0, it.chgF0 ? `하루 ${it.chgF0}번` : ''].filter(Boolean).join('·')}에서 바뀜 (${R.issuedFound ? `${x.m}월 ${x.d}일 ` : ''}처방전)`].filter(Boolean).join(' · ');
+  }
+  function chgHTML(it, c) {
+    const nm = c.s0 ? plainName(it.famName) : it.famName, both = c.s0 && c.f0, f = (n) => `하루 ${n}번`, wait = c.s0 && !c.s1;
+    return `<div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${T(nm)} ${both ? '함량과 먹는 횟수가' : c.s0 ? '함량이' : '먹는 횟수가'} 바뀌었나요?</b><span class="s">${T(subOf(it))}</span></span></div>
+      <div class="rx-dz"><div><small>지금 돌봄 카드</small><b>${T(c.s0 || f(c.f0))}</b>${both ? `<small>${f(c.f0)}</small>` : ''}</div><i aria-hidden="true">→</i><div class="n"><small>이번 처방전</small><b>${wait ? '?' : T(c.s1 || f(c.f1))}</b>${both ? `<small>${f(c.f1)}</small>` : ''}</div></div>
+      ${c.opts ? `<div class="rx-q2">몇 mg인가요? <span class="dim">읽은 숫자 ${T(strOf(it.src))}</span></div><div class="rx-mg">${c.opts.map(o => `<button class="${it.chgSel === o ? 'on' : ''}" data-act="rx-chgmg" data-id="${it.id}" data-v="${T(o)}" aria-pressed="${it.chgSel === o}">${T(o)}</button>`).join('')}</div>` : ''}
+      <div class="rx-big"><button class="p" data-act="rx-chg" data-id="${it.id}" data-v="new" ${wait ? 'disabled' : ''}>${wait ? '함량을 골라 주세요' : both ? '처방전대로 바꾸기' : c.s0 ? T(c.s1) + '으로 바꾸기' : f(c.f1) + '으로 바꾸기'}</button><button class="w" data-act="rx-chg" data-id="${it.id}" data-v="keep">${both ? '카드 그대로' : (c.s0 ? T(c.s0) : f(c.f0)) + ' 그대로'}</button></div>
+      <div class="rx-dzf">${c.s0 && !wait ? `<button class="rx-link" data-act="rx-chg" data-id="${it.id}" data-v="both">둘 다 드세요</button>` : '<span></span>'}${it.box ? `<button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button>` : ''}</div>`;
+  }
+  /* 고른 뒤: 무엇으로 했는지 + 다시 고르기 */
+  function chgDoneHTML(it) {
+    if (!it.chg) return '';
+    const a = [it.chgS0, it.chgF0 ? `하루 ${it.chgF0}번` : ''].filter(Boolean).join('·');
+    return `<div class="rx-picked">${it.chg === 'new' ? `카드의 ${T(a)}에서 바꿔요` : it.chg === 'both' ? `카드의 ${T(a)}도 그대로 둬요` : `카드의 ${T(a)} 그대로 둬요`}<button class="undo" data-act="rx-chg" data-id="${it.id}" data-v="">다시 고르기</button></div>`;
+  }
+  /* ── 새 약이 카드의 옛 약을 대신하나 (12-25 시안 B, docs/rx-swap) ──
+     코자정 → 코자플러스정처럼 이름이 겹치는 다른 약이 카드에 있으면 물어봐요. 옛 약도 이번 처방전에 있으면 둘 다 드시는 약이라 안 물어요 */
+  const relMemo = new Map();
+  function relOf(f, n) { const k = f + '|' + n + '|' + !!ENG.dict; if (!relMemo.has(k)) relMemo.set(k, window.RxParse.relOf(f, n, ENG.dict)); return relMemo.get(k); }
+  function swapRow(it) {
+    if (!it.on || it.removed || it.existing || !window.RxParse) return null;
+    const nm = it.kind === 'name' ? it.choice : it.name; if (!nm || String(nm).trim().length < 2 || /약$/.test(String(nm).trim())) return null;
+    const others = L.rx ? L.rx.items.filter(o => o !== it && o.on && !o.removed) : [];
+    return cardMeds().find(r => { const f = String(r[0]).trim();
+      return relOf(f, nm) === 'near' && !others.some(o => (o.existing && (o.famName || o.name) === f) || (o.swap === 'yes' && o.swapOld === f && o.swapK === swapKey(o, f))); }) || null;
+  }
+  const swapKey = (it, f) => (it.kind === 'name' ? it.choice : it.name) + '|' + f;
+  /* 고른 뒤 이름을 고치면 고른 것은 무효 → 다시 물어요 */
+  const swapOn = (it) => { if (!it.swap) return ''; const r = swapRow(it); return r && it.swapK === swapKey(it, String(r[0]).trim()) ? it.swap : ''; };
+  const swapPend = (it) => swapOn(it) ? null : swapRow(it);
+  function swapPick(it, v) {
+    if (!v) { if (it.swapCat) { it.cat = ''; it.catText = ''; } it.swap = ''; it.swapCat = false; return; }
+    const r = swapPend(it); if (!r) return; const m = r[2] || {};
+    it.swap = v; it.swapOld = String(r[0]).trim(); it.swapK = swapKey(it, it.swapOld);
+    if (v === 'yes' && !it.cat && m.cat) { it.cat = m.cat; it.catText = m.catText || ''; it.swapCat = true; }   /* 옛 약의 종류를 골라 둬요(바꿀 수 있어요) */
+  }
+  const twoLine = (n) => { const s = strOf(n), p = plainName(n); return s && p ? `${T(p)}<br>${T(s)}` : T(n); };
+  function swapHTML(it, r) {
+    const f = String(r[0]).trim();
+    return `<div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${T(plainName(f) || f)} 대신 드시는 약인가요?</b><span class="s">${T(subOf(it))}</span></span></div>
+      <div class="rx-dz nm"><div><small>지금 돌봄 카드</small><b>${twoLine(f)}</b></div><i aria-hidden="true">→</i><div class="n"><small>이번 처방전</small><b>${twoLine(dispName(it))}</b></div></div>
+      <div class="rx-big"><button class="p" data-act="rx-swap" data-id="${it.id}" data-v="yes">바꾸기</button><button class="w" data-act="rx-swap" data-id="${it.id}" data-v="both">둘 다 드세요</button></div>
+      <div class="rx-dzf"><button class="rx-link" data-act="rx-swap" data-id="${it.id}" data-v="unsure">잘 모르겠어요</button>${it.box ? `<button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button>` : ''}</div>`;
+  }
+  function swapDoneHTML(it) {
+    const v = swapOn(it); if (!v) return ''; const o = T(it.swapOld);
+    return `<div class="rx-picked"><span>${v === 'yes' ? `카드의 ${o}에서 바꿔요` : v === 'both' ? `카드의 ${o}도 그대로 둬요` : `둘 다 카드에 둘게요. ${o}도 드시는지 약국이나 병원에 확인해 주세요`}</span><button class="undo" data-act="rx-swap" data-id="${it.id}" data-v="">다시 고르기</button></div>`;
   }
   function buildRx(parsed) {
     const issued = parsed.issued || today();
     const items = parsed.rows.slice(0, 20).map((r, i) => rowToItem(r, 'r' + (i + 1)));
+    items.forEach(it => { const c = chgOf(it); if (c && c.s1 && items.some(o => o !== it && o.existing && o.famName === it.famName && strKey(strOf(o.src)) === strKey(c.s0))) chgPick(it, 'both'); });
     const R = { issued, issuedFound: !!parsed.issued, refill: items.length > 0, items, chips: parsed.chips || [], n: items.length };
     /* 3번 화면: 약 줄을 못 찾았거나, 목록에 없는 약 같은 낱말이 찾은 줄보다 훨씬 많을 때 */
     const extra = R.chips.filter(c => !chipInList(R, c)).length;
@@ -476,10 +587,10 @@
     return k === 'freq' ? `하루 ${v}번은 흔하지 않아요. 원본과 맞춰 보세요.` : k === 'dose' ? `1회 ${v}은 흔하지 않아요. 원본과 맞춰 보세요.` : `${v}일은 흔하지 않아요. 원본과 맞춰 보세요.`;
   }
   function counts() {
-    const R = L.rx; let name = 0, nums = 0;
+    const R = L.rx; let name = 0, nums = 0, chg = 0;
     /* 이름이 흐린 약은 후보를 고르거나 종류만 골라도 풀려요(F-3) · 뺀 약은 세지 않아요 */
-    for (const it of R.items) { if (!it.on || it.removed) continue; if (it.kind === 'name' && !it.choice && !it.cat) name++; if (badOf(it).length) nums++; }
-    return { name, nums, pend: name + nums, cnt: R.items.filter(i => i.on && !i.removed).length + (R.refill ? 1 : 0) };
+    for (const it of R.items) { if (!it.on || it.removed) continue; if (it.kind === 'name' && !it.choice && !it.cat) name++; if (badOf(it).length) nums++; if (chgPend(it) || swapPend(it)) chg++; }
+    return { name: name + chg, nums, pend: name + nums + chg, cnt: R.items.filter(i => i.on && !i.removed).length + (R.refill ? 1 : 0) };
   }
 
   /* ── 화면: 동의 ── */
@@ -609,7 +720,7 @@
   const CATS = ['혈압', '당뇨', '치매', '영양제', '고지혈', '기타'];
   const CATC = { 혈압: '#C24A2C', 당뇨: '#2F5FC4', 치매: '#6B66A6', 영양제: '#3E8A4F', 고지혈: '#9A7B2F', 기타: '#6E6A63' };
   const catName = (it) => it.cat === '기타' ? (String(it.catText || '').trim() || '기타 약') : it.cat + '약';
-  const dispName = (it) => it.kind === 'name' ? (it.choice || (it.cat ? catName(it) : '')) : it.name;
+  const dispName = (it) => it.chg === 'new' || it.chg === 'both' ? newName(it) : it.chg === 'keep' ? it.famName : it.kind === 'name' ? (it.choice || (it.cat ? catName(it) : '')) : it.name;
   const unresolved = (it) => it.kind === 'name' && !it.choice && !it.cat;
   function catChips(it, label) {
     return `<div class="rx-klab">${label}</div><div class="rx-kc">${CATS.map(c => `<button class="${it.cat === c ? 'on' : ''}" data-act="rx-cat" data-id="${it.id}" data-v="${c}" aria-pressed="${it.cat === c}" style="${it.cat === c ? 'background:' + CATC[c] : ''}">${c}</button>`).join('')}</div>
@@ -661,7 +772,8 @@
     it.freq0 = it.freq;
   }
   /* 있던 약은 돌봄 카드의 먹는 때를 그대로 둬요(넣을 때 종류만 더해요) → 칩 안 보임 */
-  const useOn = (it) => !(it.kind === 'ok' || it.existing);
+  const isOld = (it) => (it.kind === 'ok' || it.existing) && it.chg !== 'both';
+  const useOn = (it) => !isOld(it) || (it.chg === 'new' && it.chgUse);   /* 횟수를 바꾸기로 했으면 먹는 때도 다시 골라요 */
   const bedOnly = (it) => it.times.length === 1 && it.times[0] === '자기 전';
   const useText = (it) => [it.times.join('·'), bedOnly(it) ? '' : it.meal].filter(Boolean).join(' ');
   function syncFreq(it) {
@@ -684,11 +796,15 @@
   }
   function itemCard(it) {
     if (it.removed) return `<div class="rx-gone"><span>${T(dispName(it) || it.read || '약')}을(를) 뺐어요</span><button data-act="rx-restore" data-id="${it.id}">되돌리기</button></div>`;
+    const ch = chgPend(it), nums_ = badOf(it).length ? `<div class="rx-num" style="padding:10px 0 0">${numsHTML(it)}</div>` : '';
+    if (ch && !it.open) return `<div class="rx-card flag ${it.flash ? 'fresh' : ''}" id="rxCard_${it.id}">${chgHTML(it, ch)}${nums_}</div>`;
+    const sw = swapPend(it);
+    if (sw && !it.open) return `<div class="rx-card flag ${it.flash ? 'fresh' : ''}" id="rxCard_${it.id}">${swapHTML(it, sw)}${nums_}</div>`;
     const un = unresolved(it), nm = dispName(it);
-    const tag = un ? '' : `<i class="rx-tag ${it.existing ? '' : 'new'}">${it.existing ? '있던 약' : '새 약'}</i>`;
+    const tag = un ? '' : it.chg === 'new' || swapOn(it) === 'yes' ? '<i class="rx-tag chg">바뀐 약</i>' : `<i class="rx-tag ${isOld(it) ? '' : 'new'}">${isOld(it) ? '있던 약' : '새 약'}</i>`;
     const sub = un ? (it.read ? `읽은 글: <span class="rx-mono">${T(it.read)}</span>` : '사진에서 못 찾은 약을 직접 넣어요')
-      : [it.prod && it.prod !== nm ? T(it.prod) : '', it.freqHot ? T(subOf(it)).replace(/하루 \d+번/, (x) => `<span class="rx-hot">${x}</span>`) : T(subOf(it))].filter(Boolean).join(' · ');
-    const title = un ? (it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
+      : [!it.chg && it.prod && it.prod !== nm ? T(it.prod) : '', it.freqHot ? T(subOf(it)).replace(/하루 \d+번/, (x) => `<span class="rx-hot">${x}</span>`) : T(subOf(it))].filter(Boolean).join(' · ');
+    const title = un ? (it.near ? '카드에 비슷한 약이 있어요. 어떤 약인가요?' : it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
     let body = '';
     if (it.open) {
       body = `<div class="rx-kf"><label>약 이름<input data-edit="name" data-id="${it.id}" value="${T(nm || '')}" placeholder="약 이름 (몰라도 돼요)" autocomplete="off"></label></div>
@@ -697,8 +813,9 @@
         ${useOn(it) ? usageHTML(it) : ""}
         <div class="rx-big"><button class="c" data-act="rx-edit" data-id="${it.id}">접기</button><button class="r" data-act="rx-del" data-id="${it.id}">이 약 빼기</button></div>`;
     } else {
+      body += chgDoneHTML(it) + swapDoneHTML(it);
       if (un && it.cands && it.cands.length) body += candHTML(it);
-      if (!un && it.kind === 'name' && it.choice && it.read) body += pickedHTML(it);
+      if (!un && !it.chg && it.kind === 'name' && it.choice && it.read) body += pickedHTML(it);
       body += catChips(it, un ? '종류만 골라도 돼요' : '종류');
       if (useOn(it)) body += usageHTML(it);
       if (badOf(it).length) body += `<div class="rx-num" style="padding:10px 0 0">${numsHTML(it)}</div>`;
@@ -1120,11 +1237,22 @@
       if (!it.on || it.removed) continue;
       const nm = dispName(it); if (!nm) continue;
       /* 있던 약: 줄은 늘리지 않고, 종류를 골랐으면 그 줄 숨은 정보에 종류만 더해요 */
-      if (it.kind === 'ok' || it.existing) {
-        if (it.cat) { const i = meds.findIndex(r => r && String(r[0]).trim() === String(it.name || nm).trim()); if (i >= 0) { const r = meds[i].slice(); r[2] = Object.assign({}, r[2] || {}, { cat: it.cat, catText: it.catText || '' }); meds[i] = r; } }
+      if (it.chg === 'new') {
+        const i = meds.findIndex(r => r && String(r[0]).trim() === it.famName);
+        if (i >= 0) {
+          const r = meds[i].slice(); r[0] = nm; r[1] = chgSub(it, r[1], R);
+          r[2] = Object.assign({}, r[2] || {}, { dose: it.dose, unit: it.unit || '', freq: num(it.freq), days: num(it.days), chgDate: R.issued }, it.cat ? { cat: it.cat, catText: it.catText || '' } : {});
+          meds[i] = r; fresh.push(nm); continue;
+        }   /* 그 줄이 앞에서 이미 바뀌었으면 아래에서 새 줄로 */
+      }
+      if (isOld(it) && it.chg !== 'new') {
+        if (it.cat) { const i = meds.findIndex(r => r && String(r[0]).trim() === String(it.famName || it.name || nm).trim()); if (i >= 0) { const r = meds[i].slice(); r[2] = Object.assign({}, r[2] || {}, { cat: it.cat, catText: it.catText || '' }); meds[i] = r; } }
         continue;
       }
-      if (!have(nm)) { meds.push([nm, subOf(it), meta(it, { dose: it.dose, unit: it.unit || '', freq: num(it.freq), days: num(it.days), cat: it.cat || '', catText: it.catText || '' })]); fresh.push(nm); }
+      const swapI = swapOn(it) === 'yes' ? meds.findIndex(r => r && String(r[0]).trim() === it.swapOld) : -1;
+      if (!have(nm)) { const x = md(R.issued), was = swapI >= 0 ? ` · ${it.swapOld}에서 바뀜 (${R.issuedFound ? `${x.m}월 ${x.d}일 ` : ''}처방전)` : '';
+        const nr = [nm, subOf(it) + was, meta(it, { dose: it.dose, unit: it.unit || '', freq: num(it.freq), days: num(it.days), cat: it.cat || '', catText: it.catText || '' })];
+        if (swapI >= 0) meds[swapI] = nr; else meds.push(nr); fresh.push(nm); }
     }
     S_.card.meds = meds;
     const md_ = maxDays() || 28;
@@ -1251,12 +1379,15 @@
       case 'rx-read': startRead(); break;
       case 'rx-tog': if (it) { it.on = !it.on; redrawSheet(); } break;
       case 'rx-refill': L.rx.refill = !L.rx.refill; redrawSheet(); break;
-      case 'rx-pick': if (it && el.dataset.v) { it.choice = el.dataset.v; it.typing = false; it.existing = el.dataset.fam === '1'; redrawSheet(); } break;
+      case 'rx-pick': if (it && el.dataset.v) { it.choice = el.dataset.v; it.typing = false; it.existing = el.dataset.fam === '1'; it.famName = ''; it.chg = ''; if (it.existing) { linkRow(it, it.choice, it.read); it.choice = it.famName; } else linkPicked(it); redrawSheet(); } break;
       case 'rx-mg': if (it && it.mg) { it.mg.sel = el.dataset.v; redrawSheet(); } break;
-      case 'rx-mgset': if (it && it.mg) { it.mg.sel = el.dataset.v; it.choice = it.mg.name + ' ' + el.dataset.v; redrawSheet(); } break;
-      case 'rx-unpick': if (it) { it.choice = null; it.existing = false; redrawSheet(); } break;
+      case 'rx-mgset': if (it && it.mg) { it.mg.sel = el.dataset.v; it.choice = it.mg.name + ' ' + el.dataset.v; it.existing = false; it.famName = ''; it.chg = ''; linkPicked(it); redrawSheet(); } break;
+      case 'rx-unpick': if (it) { it.choice = null; it.existing = false; it.famName = ''; it.chg = ''; redrawSheet(); } break;
       case 'rx-time': if (it) { ensureUse(it); const v = el.dataset.v; it.times = it.times.includes(v) ? it.times.filter(x => x !== v) : TIMES.filter(t => it.times.includes(t) || t === v); syncFreq(it); it.usage = useText(it); it.useRx = false; it.sub = subOf(it); redrawSheet(); } break;
       case 'rx-meal': if (it) { ensureUse(it); const v = el.dataset.v; it.meal = it.meal === v ? '' : v; it.usage = useText(it); it.useRx = false; it.sub = subOf(it); redrawSheet(); } break;
+      case 'rx-chg': if (it) { if (el.dataset.v) chgPick(it, el.dataset.v); else { it.chg = ''; it.chgUse = false; } redrawSheet(); } break;
+      case 'rx-swap': if (it) { swapPick(it, el.dataset.v || ''); redrawSheet(); } break;
+      case 'rx-chgmg': if (it) { it.chgSel = el.dataset.v; redrawSheet(); } break;
       case 'rx-typeon': if (it) { it.typing = !it.typing; if (it.typing) it.choice = null; redrawSheet(); setTimeout(() => { const i = document.getElementById('rxTypeIn'); if (i) i.focus(); }, 30); } break;
       case 'rx-zoom': if (!ov.querySelector('.rx-zoom')) { ov.insertAdjacentHTML('beforeend', vZoom(it)); fillStrip(it); focusFirst(); } break;
       case 'rx-zoomclose': { const z = ov.querySelector('.rx-zoom'); if (z) z.remove(); break; }
@@ -1319,7 +1450,7 @@
       if (t.dataset.edit === 'name') {
         if (it.kind === 'name') { it.choice = v.trim() || null; } else it.name = v;
         const P = window.RxParse, fam = cardMeds().map(x => String(x[0]).trim());
-        if (P && v.trim().length >= 2) { const m = P.matchName(v, fam, ENG.dict, 95); it.existing = !!(m.sure && m.existing); if (m.sure && !m.existing) it.prod = P.pretty(m.prod || v); }
+        if (P && v.trim().length >= 2) { const m = P.matchName(v, fam, ENG.dict, 95); it.existing = !!(m.sure && m.existing); it.famName = ''; it.chg = ''; if (it.existing) linkRow(it, m.value, v); if (m.sure && !m.existing) it.prod = P.pretty(m.prod || v); }
         const tt = document.getElementById('rxCT_' + it.id); if (tt) tt.textContent = dispName(it) || '약 이름을 써 주세요';
       } else if (t.dataset.edit === 'usage') { it.usage = v; it.sub = subOf(it); }
       else if (t.dataset.edit === 'cattext') { it.catText = v; const tt = document.getElementById('rxCT_' + it.id); if (tt && it.kind === 'name' && !it.choice) tt.textContent = dispName(it); }
@@ -1330,7 +1461,7 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && isOpen()) { e.preventDefault(); e.stopPropagation(); back(); return; }
     const t = e.target; if (t && t.id === 'rxTypeIn' && e.key === 'Enter' && t.value.trim().length >= 2) {
-      const it = L.rx.items.find(i => i.id === t.dataset.id); if (it) { it.choice = t.value.trim(); it.typing = false; redrawSheet(); }
+      const it = L.rx.items.find(i => i.id === t.dataset.id); if (it) { it.choice = t.value.trim(); it.typing = false; it.existing = false; it.famName = ''; it.chg = ''; linkPicked(it); redrawSheet(); }
     }
   }, true);
   document.addEventListener('change', e => { if (e.target && e.target.id === 'rxFile') { pickFile(e.target.files && e.target.files[0]); e.target.value = ''; } }, true);

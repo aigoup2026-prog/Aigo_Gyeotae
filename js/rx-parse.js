@@ -48,13 +48,38 @@
       if (!m.has(c)) m.set(c, []); m.get(c).push(it); if (!byJ.has(j)) byJ.set(j, []); byJ.get(j).push(it); }
     m.byJ = byJ; Object.defineProperty(dict, '_idx', { value: m, enumerable: false }); return m;
   }
-  /* 가족이 적은 이름(‘혈압약 암로디핀’, ‘아리셉트’)과 사전 약이 같은 약인가: 제품 기본 이름 또는 성분 이름의 앞부분이 겹치면 */
-  function sameMed(fam, d) {
-    const fn = norm(fam), fb = base(fam), db = base(d.v), ig = norm(d.ingr || '');
-    if (db.length >= 2 && (fn.includes(db) || (fb.length >= 2 && db.includes(fb)))) return true;
-    const words = String(fam).split(/\s+/).map(norm).filter(w => w.length >= 3);
-    return ig.length >= 3 && (fn.includes(ig) || words.some(w => ig.startsWith(w) || ig.includes(w)));
+  /* 제품 이름만(함량·제형 ‘정·캡슐’ 떼고). 이름 속 숫자(타이레놀8시간…)와 ‘플러스·에비스·엑스알’은 남겨요 — 다른 약이니까 */
+  function pkey(s) {
+    return mgfix(String(s || '')).replace(/\([^)]*\)/g, '').replace(/밀리그람|밀리그램|미리그람|㎎/g, 'mg').replace(/마이크로그램|㎍/g, 'mcg')
+      .replace(/\s*\d[\d.,\/]*\s*(mg|mcg|ml|g|그램|밀리리터|단위|%|퍼센트).*$/i, '').replace(/[\s·.,_\-]/g, '').replace(/([가-힣])\d[\d.\/]*$/, '$1').toLowerCase().replace(/(필름코팅정|연질캡슐|경질캡슐|캡슐|정)$/, '');
   }
+  /* 돌봄 카드에 적힌 글에서 약 이름일 수 있는 것들: 전체, 낱말마다(괄호 안도), ‘혈압약노바스크’의 뒤쪽 */
+  function famKeys(f) {
+    const out = [pkey(f)]; for (const w of String(f).replace(/\s+(?=\d+시간)/g, '').split(/[\s()·,]+/)) { const k = pkey(w); if (k) out.push(k, k.replace(/^[가-힣]{1,4}약(?=[가-힣]{2})/, '')); }
+    return [...new Set(out)].filter(k => k.length >= 2 && !/^\d/.test(k) && !/약$/.test(k));
+  }
+  /* 카드 글과 제품 이름의 관계 (12-25): 'same' 같은 제품 · 'near' 한쪽 이름이 다른 쪽 앞부분(코자 ↔ 코자플러스 = 다른 약일 수 있음) · ''
+     예전엔 이름이 들어 있기만 하면 같은 약으로 봐서, 새 약이 카드에 안 들어갔어요 */
+  function relName(fam, prod) {
+    const k = pkey(prod); if (k.length < 2) return ''; const ks = famKeys(fam);
+    return ks.includes(k) ? 'same' : ks.some(x => k.startsWith(x) || x.startsWith(k)) ? 'near' : '';
+  }
+  const isCombo = (s) => /\d\s*(mg)?\s*\/\s*\d/i.test(String(s || ''));
+  /* 가족이 성분 이름으로 적은 것(‘혈압약 암로디핀’)까지. 성분이 둘 이상인 약(5/80mg)은 사전에 첫 성분만 있어서 같은 약이라고 하지 않아요 */
+  function relMed(fam, d) {
+    const r = relName(fam, d.v); if (r) return r;
+    const fn = norm(fam), ig = norm(d.ingr || ''), words = String(fam).split(/[\s()]+/).map(norm).filter(w => w.length >= 3);
+    return ig.length >= 3 && (fn.includes(ig) || words.some(w => ig.startsWith(w) || ig.includes(w))) ? (isCombo(d.v) ? 'near' : 'same') : '';
+  }
+  /* 고른 이름으로 견주기: 사전에서 성분을 찾아 relMed 로(‘혈압약 암로디핀’ ↔ ‘엑스포지정 5/80mg’) */
+  function relOf(fam, name, dict) {
+    const k = pkey(name), idx = dictIndex(dict), hit = k.length >= 2 && ((idx && idx.get(k[0])) || dict || []).find(it => pkey(it[0]) === k);
+    return relMed(fam, { v: name, ingr: hit ? hit[1] : '' });
+  }
+  /* 카드 글이 사전에 있는 제품 이름 그대로인가(‘코자정 50mg’ 은 별명이 아니라 정확한 제품) */
+  function isProduct(f, dict) { const k = pkey(f), idx = dictIndex(dict); return /정|캡슐|시럽|주/.test(f) && k.length >= 2 && ((idx && idx.get(k[0])) || dict || []).some(it => pkey(it[0]) === k); }
+  /* 이름 끝 함량(소수점 그대로): 읽은 함량과 고른 약의 함량이 다르면 확정하지 않으려고 */
+  const strNum = (s) => { const m = pretty(s).match(/(\d[\d.\/]*)\s*(mg|mcg|ml|g)$/i); return m ? m[1] + m[2].toLowerCase() : ''; };
   /**
    * 약 이름 맞추기. family: 돌봄 카드 약 이름 [..], dict: [[표시 이름, 성분]..]
    * → { sure, value, existing, cands:[{v, prod, note, d}] }
@@ -88,8 +113,9 @@
     const r = norm(read); if (r.length < 2) return { sure: false, value: '', existing: false, cands: [] };
     const rb = base(read);
     /* ① 돌봄 카드 약: 기본 이름이 들어 있거나(‘치매약 아리셉트’ ⊃ ‘아리셉트’) 아주 가까우면 */
-    const fam = (family || []).map(f => { const fb = base(f), fn = norm(f); let d = dJ(read, f);
-      if (rb.length >= 2 && (fn.includes(rb) || (fb.length >= 2 && rb.includes(fb)))) d = Math.min(d, 0.05);
+    const fam = (family || []).map(f => { let d = dJ(read, f);
+      const rel = relName(f, read);
+      if (rel === 'same') d = Math.min(d, 0.05); else if (rel === 'near') d = Math.max(d, 0.2);
       else if (rb.length >= 3) { const parts = String(f).split(/\s+/).filter(p => p.length >= 2); for (const p of parts) d = Math.min(d, dJ(rb, p) + 0.05); }
       return { v: f, d, note: '카드에 있던 약', fam: true }; }).sort((a, b) => a.d - b.d);
     /* ② 사전 */
@@ -110,31 +136,35 @@
     /* 사전에 용량 없이 이름만 있는 약(‘에빅사정’ — 10mg 이 기본, 20mg 은 따로)은 기본 이름이 똑같으면 확정하고 읽은 용량을 붙여요
        (그대로 두면 ‘에빅사정 20mg’처럼 용량만 다른 약이 가장 가까워 보여요) */
     {
-      const rb = base(read), rs = (norm(read).match(/(\d+(?:\.\d+)?(?:mg|mcg|ml|g))$/) || [, ''])[1];
+      const rb = base(read), rs = strNum(read);   /* norm 은 소수점을 지워서 ‘2.5mg’가 ‘25mg’로 붙었어요(12-25) */
       if (rb.length >= 2 && !top.some(t => t.d === 0)) {
         const pool = (idx && idx.get(r[0])) || dict || [];
-        const gen = pool.find(it => !/\d/.test(norm(it[0])) && base(it[0]) === rb && norm(it[0]).replace(/(정|캡슐|시럽|액|산)$/, '') === rb);
-        if (gen) { const nm = pretty(gen[0]) + (rs ? ' ' + rs : ''); top = [{ v: nm, prod: nm, d: 0.02, ingr: gen[1] || '' }].concat(top.filter(t => base(t.v) !== rb)); }
+        const rk = pkey(read), gen = pool.find(it => (!/\d/.test(norm(it[0])) && base(it[0]) === rb && norm(it[0]).replace(/(정|캡슐|시럽|액|산)$/, '') === rb) || (rk.length >= 2 && !strNum(it[0]) && pkey(it[0]) === rk));
+        if (gen) { const nm = pretty(gen[0]) + (rs ? ' ' + rs : ''); top = [{ v: nm, prod: nm, d: 0.02, ingr: gen[1] || '' }].concat(top.filter(t => pkey(t.v) !== rk)); }
       }
     }
     const f0 = fam[0], d0 = top[0], d1 = top[1];
     /* 확정 규칙: 가족 약과 거의 같음, 또는 사전 1등이 충분히 가깝고 2등과 차이가 남 */
-    if (f0 && f0.d <= 0.12) { const prod = d0 && d0.d <= 0.2 ? d0.v : read; return { sure: true, value: f0.v, prod, existing: true, cands: [] }; }
+    /* 사전에 더 가까운 다른 제품이 있고 카드에 적힌 것도 정확한 제품이면, 비슷해 보여도 다른 약이에요 */
+    const other = f0 && d0 && d0.d < f0.d && !relMed(f0.v, d0) && isProduct(f0.v, dict);
+    if (f0 && f0.d <= 0.12 && !other) { const prod = d0 && d0.d <= 0.2 ? d0.v : read; return { sure: true, value: f0.v, prod, existing: true, cands: [] }; }
     /* 글자 읽기 확신이 낮은 줄은 사전과 완전히 같을 때만 확정 */
     const lim = conf != null && conf < 60 ? 0 : 0.1;
-    if (d0 && d0.d <= lim && (!d1 || d1.d - d0.d >= 0.06)) {
+    const s0 = strNum(read), s1 = d0 ? strNum(d0.v) : '', sameStr = !s0 || !s1 || s0 === s1, rels = d0 ? (family || []).map(f => [f, relMed(f, d0)]) : [];
+    const fx = (rels.find(x => x[1] === 'same') || [])[0], near = (rels.find(x => x[1] === 'near') || [])[0];
+    if (d0 && d0.d <= lim && (!d1 || d1.d - d0.d >= 0.06) && (fx || (sameStr && (!near || isProduct(near, dict))))) {
       /* 사전으로 확정된 이름이 가족 약과 같은 약이면 있던 약 (제품 이름 또는 성분 이름이 가족이 적은 이름에 들어 있음) */
-      const fx = (family || []).find(f => sameMed(f, d0));
       return { sure: true, value: fx || d0.v, prod: d0.v, existing: !!fx, cands: [] };
     }
     const cands = [];
     /* 사전 1등의 성분이 가족이 적은 이름에 들어 있으면 그 약을 맨 위 후보로 */
-    const igF = d0 ? (family || []).find(f => sameMed(f, d0)) : null;
-    if (igF) cands.push({ v: igF, prod: d0.v, note: '카드에 있던 약', d: d0.d });
+    if (fx) cands.push({ v: fx, prod: d0.v, note: '카드에 있던 약', d: d0.d });
+    /* 이름이 겹치기만 한 약은 처방전에서 읽은 약을 먼저, 카드 약은 그다음 */
+    else if (near) { cands.push({ v: d0.v, prod: d0.v, note: '약 이름 사전', d: d0.d }, { v: near, prod: d0.v, note: '카드에 있던 약', d: d0.d }); }
     else if (f0 && f0.d <= 0.45) cands.push({ v: f0.v, prod: d0 ? d0.v : '', note: '카드에 있던 약', d: f0.d });
     /* 후보는 최대 4개(큰 줄 1 + 칩 3). 너무 안 비슷한 이름(0.4 넘음)은 엉뚱한 약을 고르지 않게 빼요 */
     for (const t of top) { if (cands.length >= 4) break; if (t.d > 0.4) continue; if (!cands.some(c => norm(c.v) === norm(t.v))) cands.push({ v: t.v, prod: t.v, note: '약 이름 사전', d: t.d }); }
-    return { sure: false, value: '', existing: false, cands };
+    return { sure: false, value: '', existing: false, cands, near: !fx && !!near && d0.d <= lim };
   }
 
   /* ── 숫자 줄 다듬기: 글자 읽기에서 흔한 혼동(O→0, l/I/|→1) ── */
@@ -601,7 +631,7 @@
     return mgfix(String(nm || '').replace(/\([^)]*\)/g, '').trim()).replace(/(\d)\s*(0?79|019|m9|rng|mq)(?![0-9])/g, '$1mg').replace(/밀리그람|밀리그램/g, 'mg').replace(/마이크로그램/g, 'mcg').replace(/([가-힣])(\d)/, '$1 $2').replace(/\s+/g, ' ').trim();
   }
   /* 같은 이름의 함량 여럿(‘다이아벡스정’ → 250mg·500mg·1000mg) — 확인 시트에서 mg 를 따로 골라요 */
-  const STR = /\s*(\d+(?:\.\d+)?)\s*(mg|mcg|ml|g)$/i;
+  const STR = /\s*(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*)\s*(mg|mcg|ml|g)$/i;   /* 5/80mg 는 통째로 한 함량 */
   function stem(nm) { return pretty(nm).replace(STR, '').trim(); }
   function strengths(name, dict) {
     const st = stem(name); if (st.length < 2) return [];
@@ -609,6 +639,6 @@
     for (const it of pool) { const p = pretty(it[0]), m = p.match(STR); if (m && p.replace(STR, '').trim() === st) out.add(m[1] + m[2].toLowerCase()); }
     return [...out].sort((a, b) => parseFloat(a) - parseFloat(b));
   }
-  const api = { jamo, norm, base, lev, dJ, matchName, stem, strengths, mgByDict, opSections, kcdByName, kcdInLine, opItems, HEADN, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
+  const api = { relOf, relName, isCombo, jamo, norm, base, lev, dJ, matchName, stem, strengths, mgByDict, opSections, kcdByName, kcdInLine, opItems, HEADN, parseRx, labelVals, parseRxWords, groupRows, parseOp, dateIn, pretty, addDays, FORM, drugSegs, nameLike, collapse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RxParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

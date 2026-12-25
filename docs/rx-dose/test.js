@@ -1,0 +1,74 @@
+/* 함량·횟수가 바뀐 약(시안 A) 시험: 진짜 index.html + js/rx.js 를 헤드리스 크롬에서 눌러 봐요. 서버는 흉내(DB 가짜).
+   node docs/rx-dose/test.js → 결과 줄, out/t-*.png */
+const fs=require('fs'),path=require('path'),os=require('os'),{execFile}=require('child_process');
+const ROOT=path.resolve(__dirname,'..','..'),OUT=path.join(__dirname,'out'),R=ROOT.split(path.sep).join('/'),O=OUT.split(path.sep).join('/');fs.mkdirSync(OUT,{recursive:true});
+const SRC=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').split('env(safe-area-inset-bottom)').join('34px').split('env(safe-area-inset-top)').join('0px');
+const RX=fs.readFileSync(path.join(ROOT,'js/rx.js'),'utf8').split('env(safe-area-inset-bottom)').join('34px').split('env(safe-area-inset-top)').join('0px');
+const idx=JSON.parse(fs.readFileSync(path.join(ROOT,'data/index.json'),'utf8'));
+fs.writeFileSync(path.join(OUT,'t-dict.js'),'window.__D='+JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT,'data',idx.drugs),'utf8')).items));
+const at=RX.lastIndexOf('})();');
+fs.writeFileSync(path.join(OUT,'t-rx.js'),RX.slice(0,at)+`;window.__T={L,open(meds,rows){ENG.dict=window.__D;AS().card.meds=JSON.parse(JSON.stringify(meds));AS().tasks=[];L.type='rx';L.step='read';draw();L.busy=false;L.rx=buildRx({issued:'2026-12-24',chips:[],rows});L.step='rx';showSheet();return L.rx.items},meds:()=>AS().card.meds,save:saveRx,undo,redraw:redrawSheet,close:closeAll,counts};})();`);
+function run(shot){
+  const T=__T,out=[],ok=(n,c,x)=>out.push((c?'통과 ':'실패 ')+n+(c?'':' → '+JSON.stringify(x))),W=ms=>new Promise(r=>setTimeout(r,ms));
+  const row=(read,freq,usage,o)=>Object.assign({read,dose:'1',freq:String(freq),days:'28',usage:usage||'아침 식후',conf:95,box:{x0:0,y0:0,x1:9,y1:9}},o||{});
+  const card=i=>document.getElementById('rxCard_r'+(i||1)),hit=(q,root)=>{const b=(root||document).querySelector(q);if(!b)throw Error('버튼 없음 '+q);b.click()},btn=()=>document.getElementById('rxOk');
+  const pick=(v,i)=>hit('[data-act="rx-chg"][data-v="'+v+'"]',card(i));
+  window.Push=window.Push||{permission:()=>'granted',iosNeedsInstall:()=>false,sync(){},resync(){}};
+  document.body.classList.add('live');S.obDone=true;S.install=false;S.pushAsk=false;S.role='carer';S.screen=null;S.tab='card';render();
+  window.DB=typeof DB==='undefined'?{}:DB;let calls=[],fail=false;S.room='r1';S.memberId='m1';
+  Object.assign(DB,{saveCard:async c=>{calls.push(JSON.parse(JSON.stringify((c||S.card).meds)));return !fail},addTask:async()=>true,deleteTask:async()=>true,ocrStat:async()=>true,reload(){}});
+  const nb=['노바스크정 5mg','하루 1번 · 아침 식후',{cat:'혈압'}];
+  return (async()=>{
+    T.open([nb],[row('노바스크정 10mg',1)]);
+    if(shot==='A')return;
+    ok('함량 바뀜: 묻고 넣기 막힘',/함량이 바뀌었나요/.test(card().textContent)&&btn().disabled&&T.counts().pend===1,card().textContent);
+    pick('new');ok('바꾸기 뒤 넣기 열림·바뀐 약 표시',!btn().disabled&&/바뀐 약/.test(card().textContent)&&/노바스크정 10mg/.test(card().textContent),card().textContent);
+    if(shot==='done')return;
+    pick('');ok('다시 고르기',btn().disabled);pick('new');
+    calls=[];await T.save();await W(500);
+    ok('저장: 줄은 하나, 10mg, 종류·먹는 때 유지, 기록 남음',T.meds().length===1&&T.meds()[0][0]==='노바스크정 10mg'&&T.meds()[0][1]==='하루 1번 · 아침 식후 · 5mg에서 바뀜 (12월 24일 처방전)'&&T.meds()[0][2].cat==='혈압'&&calls.length===1,T.meds());
+    await T.undo();ok('되돌리기: 화면·서버 모두 5mg',JSON.stringify(T.meds())===JSON.stringify([nb])&&JSON.stringify(calls.pop())===JSON.stringify([nb]),[T.meds(),calls]);
+    T.open([nb],[row('노바스크정 10mg',1)]);pick('new');fail=true;await T.save();await W(100);ok('저장 실패: 5mg 로 돌아가고 고른 것은 유지',T.meds()[0][0]==='노바스크정 5mg'&&T.L.rx.items[0].chg==='new'&&!btn().disabled,T.meds());fail=false;T.close();
+    T.open([nb],[row('노바스크정 10mg',1)]);pick('keep');await T.save();await W(500);ok('그대로: 5mg 안 바뀜',JSON.stringify(T.meds())===JSON.stringify([nb]),T.meds());
+    T.open([nb],[row('노바스크정 10mg',1)]);pick('both');await T.save();await W(500);ok('둘 다: 두 줄',T.meds().length===2&&T.meds()[1][0]==='노바스크정 10mg'&&T.meds()[1][2].isNew,T.meds());
+    T.open([nb],[row('노바스크정 5mg',1),row('노바스크정 10mg',1)]);ok('처방전에 둘 다 있으면 저절로 둘 다',T.counts().pend===0&&T.L.rx.items[1].chg==='both',T.L.rx.items.map(i=>i.chg));T.close();
+    T.open([nb,['노바스크정 10mg','하루 1번']],[row('노바스크정 10mg',1)]);ok('카드에 두 함량이 있으면 안 물음',T.counts().pend===0&&T.L.rx.items[0].famName==='노바스크정 10mg',T.L.rx.items[0].famName);T.close();
+    T.open([nb],[row('노바스크정 5mg',1)]);ok('똑같으면 안 물음',T.counts().pend===0&&/있던 약/.test(card().textContent));T.close();
+    T.open([nb],[row('노바스크정5밀리그램',1)]);ok('5밀리그램 = 5mg',T.counts().pend===0);T.close();
+    T.open([['혈압약 암로디핀','아침 8시 · 식후']],[row('노바스크정 10mg',1)]);ok('카드에 함량이 없으면 안 물음',T.counts().pend===0,card().textContent);T.close();
+    T.open([nb],[row('노바스크정 5mg',2,'아침 저녁 식후')]);
+    if(shot==='freq')return;
+    ok('횟수 바뀜: 물음, 둘 다 없음',/먹는 횟수가 바뀌었나요/.test(card().textContent)&&!/둘 다/.test(card().textContent)&&btn().disabled,card().textContent);
+    pick('new');ok('횟수 바꾸면 먹는 때 칩 나옴',!!card().querySelector('[data-act="rx-time"]'));await T.save();await W(500);ok('횟수 저장',T.meds()[0][1].startsWith('하루 2번 · 아침 저녁 식후 · 28일')&&/하루 1번에서 바뀜/.test(T.meds()[0][1]),T.meds());
+    T.open(T.meds(),[row('노바스크정 10mg',2,'아침 저녁 식후')]);pick('new');await T.save();await W(500);ok('두 번째 바뀜: 옛 기록은 지우고 새 기록만',(T.meds()[0][1].match(/에서 바뀜/g)||[]).length===1&&/5mg에서 바뀜/.test(T.meds()[0][1]),T.meds());
+    T.open([nb],[row('노바스크정 10mg',2,'아침 저녁 식후')]);ok('둘 다 바뀜',/함량과 먹는 횟수가/.test(card().textContent),card().textContent);T.close();
+    T.open([nb],[row('노바스크정 19mg',1)]);
+    if(shot==='mg')return;
+    ok('사전에 없는 함량: 바꾸기 막고 mg 고르기',/몇 mg인가요/.test(card().textContent)&&card().querySelector('[data-v="new"]').disabled,card().textContent);
+    hit('[data-act="rx-chgmg"][data-v="10mg"]',card());pick('new');ok('고른 mg 로',/노바스크정 10mg/.test(card().textContent)&&!btn().disabled,card().textContent);T.close();
+    T.open([['노바스크정 2.5mg','하루 1번']],[row('노바스크정 5mg',1)]);ok('소수점 함량',/2\.5mg/.test(card().textContent)&&/바뀌었나요/.test(card().textContent),card().textContent);T.close();
+    T.open([['치매약 아리셉트 5mg','하루 1번']],[row('아리셉트정 10mg',1)]);pick('new');ok('적어 둔 별명 유지',/치매약 아리셉트 10mg/.test(card().textContent),card().textContent);T.close();
+    T.open([['코자정 50mg','하루 1번']],[row('코자플러스정 50/12.5mg',1)]);ok('다른 제품엔 함량을 안 물음',!/바뀌었나요/.test(card().textContent),card().textContent);if(shot==='swap')return;const sp=v=>hit('[data-act="rx-swap"][data-v="'+v+'"]',card());ok('대신 드시는 약인지 묻고 막힘',/코자정 대신 드시는 약인가요/.test(card().textContent)&&btn().disabled,card().textContent);sp('unsure');ok('잘 모르겠어요: 안내하고 둘 다 둠',/약국이나 병원에 확인/.test(card().textContent)&&!btn().disabled,card().textContent);sp('');ok('다시 고르기로 되돌아감',btn().disabled);sp('both');await T.save();await W(500);ok('코자플러스가 카드에 들어가고 코자정은 그대로',T.meds().length===2&&T.meds()[0][0]==='코자정 50mg'&&/^코자플러스정 50\/12\.5mg$/.test(T.meds()[1][0]),T.meds());
+    const kz=[['코자정 50mg','하루 1번 · 아침 식후',{cat:'혈압'}],['아리셉트정 5mg','하루 1번 · 자기 전']];T.open(kz,[row('코자플러스정 50/12.5mg',1)]);hit('[data-act="rx-swap"][data-v="yes"]',card());if(shot==='swapdone')return;ok('바꾸기: 바뀐 약 표시·옛 종류 골라 둠',/바뀐 약/.test(card().textContent)&&T.L.rx.items[0].cat==='혈압',card().textContent);calls=[];await T.save();await W(500);
+    ok('바꾸기 저장: 옛 약 자리에 새 약, 기록, 다른 약 그대로',T.meds().length===2&&T.meds()[0][0]==='코자플러스정 50/12.5mg'&&T.meds()[0][1]==='하루 1번 · 아침 식후 · 28일 · 코자정 50mg에서 바뀜 (12월 24일 처방전)'&&T.meds()[0][2].cat==='혈압'&&T.meds()[1][0]==='아리셉트정 5mg',T.meds());
+    await T.undo();ok('바꾸기 되돌리기: 화면·서버 모두 옛 약',JSON.stringify(T.meds())===JSON.stringify(kz)&&JSON.stringify(calls.pop())===JSON.stringify(kz),T.meds());
+    T.open(kz,[row('코자플러스정 50/12.5mg',1)]);hit('[data-act="rx-swap"][data-v="yes"]',card());fail=true;await T.save();await W(100);ok('바꾸기 저장 실패: 옛 약 그대로',JSON.stringify(T.meds())===JSON.stringify(kz)&&!btn().disabled,T.meds());fail=false;T.close();
+    T.open(kz,[row('코자정 50mg',1),row('코자플러스정 50/12.5mg',1)]);ok('처방전에 옛 약도 있으면 안 물음',T.counts().pend===0,T.L.rx.items);T.close();
+    T.open(kz,[row('코자플러스정 50/12.5mg',1)]);hit('[data-act="rx-swap"][data-v="yes"]',card());hit('[data-act="rx-del"]',card());ok('새 약을 빼면 옛 약도 안 빠짐',T.counts().pend===0&&!btn()?.textContent.includes('1가지 넣기')||btn().disabled);T.close();
+    T.open(kz,[row('노바스크정 5mg',1)]);ok('안 겹치는 새 약은 안 물음',T.counts().pend===0,card().textContent);T.close();
+    T.open([['혈압약 암로디핀','아침 8시']],[row('엑스포지정 5/80mg',1)]);if(shot==='combo')return;ok('성분만 겹치는 복합제: 묻고 막힘',btn().disabled&&/카드에 비슷한 약이 있어요/.test(card().textContent)&&/카드에 있던 약/.test(card().textContent),card().textContent);hit('.rx-best .y, [data-act="rx-pick"]',card());ok('고른 뒤 대신 드시는지 물음',/혈압약 암로디핀 대신/.test(card().textContent)&&btn().disabled,card().textContent);hit('[data-act="rx-swap"][data-v="both"]',card());await T.save();await W(500);ok('고르면 새 약으로 들어감',T.meds().length===2&&T.meds()[1][0]==='엑스포지정 5/80mg',T.meds());
+    T.open([nb],[row('노바스크정 10mg',9)]);ok('횟수가 이상하면 숫자 칸도 같이',!!card().querySelector('.rx-nums')&&T.counts().pend===2,T.counts());T.close();
+    T.open([nb],[row('노바스크정 5mg',1)]);hit('[data-act="rx-edit"]',card());{const i=card().querySelector('[data-edit="name"]');i.value='노바스크정 10mg';i.dispatchEvent(new Event('input',{bubbles:true}));}ok('이름을 손으로 고쳐도 막힘',btn().disabled);hit('[data-act="rx-edit"]',card());ok('접으면 물음',/바뀌었나요/.test(card().textContent));T.close();
+    T.open([nb],[row('노바스크정 10mg',1)]);hit('[data-act="rx-chg"][data-v="keep"]',card());T.L.rx.items[0].freq='2';T.redraw();ok('그대로 뒤 횟수가 또 달라지면 다시 물음',/바뀌었나요/.test(card().textContent));T.close();
+    T.open([],[row('자누메트정 50/50Omg',1,'',{conf:50}),row('노바스크정 2.5mg',1)]);ok('소수점 함량 새 약 2.5mg',/노바스크정 2\.5mg/.test(card(2)?card(2).textContent:document.getElementById('rxSheet').textContent),document.getElementById('rxSheet').textContent);T.close();
+    T.open([],[row('노바스크정 10mg',1)]);await T.save();await W(500);ok('새 약은 예전 그대로',T.meds().length===1&&T.meds()[0][2].isNew&&T.meds()[0][1]==='하루 1번 · 아침 식후 · 28일',T.meds());
+  })().catch(e=>out.push('실패 멈춤 → '+e.stack)).then(()=>{if(!shot){const p=document.createElement('pre');p.id='T_OUT';p.textContent=out.join('\n')+'\n끝';document.body.appendChild(p);}});
+}
+const css='*{animation:none!important;transition:none!important}#gtSplash{display:none!important}html,body{width:393px!important;height:793px!important;overflow:hidden!important}body.live .phone{width:393px!important;max-width:393px!important;height:793px!important;margin:0!important}#app{height:793px!important;max-height:793px!important}';
+const CH='C:/Program Files/Google/Chrome/Application/chrome.exe';
+const go=k=>new Promise(res=>{const f=path.join(OUT,`t-${k||'run'}.html`);
+  fs.writeFileSync(f,SRC.replace('<head>',`<head><base href="file:///${R}/">`).replace('</head>',`<style>${css}</style></head>`).replace('<script src="/js/rx.js"></script>',`<script src="file:///${R}/js/rx-parse.js"></script><script src="file:///${R}/js/rx-warp.js"></script><script src="file:///${O}/t-dict.js"></script><script src="file:///${O}/t-rx.js"></script>`)
+    .replace('</body>',`<script>window.addEventListener('error',e=>{document.title='ERR '+e.message});setTimeout(()=>(${run})(${JSON.stringify(k)}),1300)</script></body>`));
+  const a=['--headless=new','--disable-gpu','--hide-scrollbars','--no-first-run','--allow-file-access-from-files','--user-data-dir='+path.join(os.tmpdir(),'rxdt-'+(k||'run')),'--virtual-time-budget=25000','--window-size=393,793'];
+  execFile(CH,a.concat(k?['--screenshot='+path.join(OUT,`t-${k}.png`)]:['--dump-dom'],'file:///'+f.split(path.sep).join('/')),{maxBuffer:1e8,timeout:50000},(e,o)=>res(k?'':(String(o).match(/<pre id="T_OUT">([\s\S]*?)<\/pre>/)||[,'결과 없음 '+(e||'')+(String(o).match(/<title>.*?<\/title>/)||'')])[1]));});
+Promise.all([go(''),go('A'),go('done'),go('freq'),go('mg'),go('combo'),go('swap'),go('swapdone')]).then(r=>console.log(r[0].replace(/&gt;/g,'>')));
