@@ -19,10 +19,17 @@ function page(shot){
     const open=async()=>{T.rxOpen();await till(()=>L.step==='cam');await W(80);rxTestPhoto(blob);await till(()=>L.step==='crop')};
     const read=async()=>{hit('[data-act="rx-read"]');await till(()=>L.step!=='read',55000)};
     const txt=()=>q('#rxLayer').textContent,ls=()=>localStorage.clear();
-    if(shot&&shot!=='merge'&&!/^\d$/.test(shot)){st.agreed=shot!=='ask';ans={ok:true,rows:g0,more:false};if(shot==='wait')ans=()=>new Promise(()=>{});
+    if(shot&&shot!=='merge'&&shot!=='fit'&&!/^\d$/.test(shot)){st.agreed=shot!=='ask';ans={ok:true,rows:g0,more:false};if(shot==='wait')ans=()=>new Promise(()=>{});
       await open();if(shot==='crop')return done([]);await read();if(shot==='ask'||shot==='send')return done([]);
       if(shot==='fix'){hit('[data-act="rx-ai-fix"]');return done([])}
       hit('[data-v="k1"]');hit('[data-v="k2"]');hit('[data-act="rx-ai-send"]');if(shot==='wait')return done([]);await till(()=>L.step==='rx');return done(L.rx.items.map(i=>'  결과 '+[i.id,i.ask||'',i.kind,i.name||i.read,i.read,JSON.stringify(i.diff||''),i.box?Math.round(i.box.y0)+'-'+Math.round(i.box.y1):''].join(' | ')));}
+    if(shot==='fit'){   /* 모서리 점이 위아래 글·버튼과 안 겹치는지: 폰 크기·큰 글자·AI 줄·사진 모양마다 */
+      const lay=q('#rxLayer')||(T.rxOpen(),await till(()=>L.step==='cam'),q('#rxLayer')),pic=(w,h)=>new Promise(r=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').fillRect(0,0,w,h);c.toBlob(r,'image/jpeg')});
+      const chk=(n)=>{const H=[...document.querySelectorAll('.rx-hdl')].map(e=>e.getBoundingClientRect()),X=[...document.querySelectorAll('.sc-head,.rx-seg,.rx-cfoot .sc-tip,.rx-cfoot .rx-lock,.rx-cfoot button')].filter(e=>e.offsetHeight).map(e=>[e.className||e.textContent,e.getBoundingClientRect()]);const bad=[];H.forEach((a,i)=>X.forEach(([k,b])=>{if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)bad.push(i+1+' '+k)}));const im=q('.rx-crop').getBoundingClientRect(),hit4=H.every((a,i)=>{const e=document.elementFromPoint(a.left+22,a.top+22);return e&&e.classList.contains('rx-hdl')});ok(n+' ('+Math.round(im.width)+'×'+Math.round(im.height)+')',H.length===4&&!bad.length&&hit4&&im.height>=110,[bad,hit4])};
+      const {place}=T;for(const [pw,ph] of [[1200,1700],[1700,1200]]){const b=await pic(pw,ph);for(const [w,h] of [[360,640],[393,793],[412,915]])for(const big of [0,1])for(const ai of [0,1]){
+        rxBack&&L.step&&T.closeAll();st=ai?{agreed:true,version:'ai-1'}:null;T.rxOpen();await till(()=>L.step==='cam');await W(60);rxTestPhoto(b);await till(()=>L.step==='crop');const l=q('#rxLayer');l.style.cssText+=';width:'+w+'px!important;height:'+h+'px!important;left:0;top:0';l.classList.toggle('big',!!big);await W(90);L.pts=[[0,0],[1,0],[1,1],[0,1]];T.fitCrop();
+        chk([w+'×'+h,big?'큰 글자':'',ai?'AI 켜짐':'',pw>ph?'가로 사진':''].filter(Boolean).join(' '))}}
+      return done(out)}
     if(/^\d$/.test(shot)){await rxSetModel('fast');   /* 흐름만 보는 시험이라 빠른 글자 모델로 */
       let phN=0;if(shot==='1'){
       /* 1) 서버가 꺼져 있으면 예전 그대로 */
@@ -91,16 +98,16 @@ function page(shot){
     done(out);
   })().catch(e=>done(out.concat('실패 멈춤 → '+e.stack)));
 }
-const res={},want=process.argv[2]?process.argv[2].split(','):['1','2','3','merge','ask','send','fix','wait','result','crop'],procs=[];
+const res={},want=process.argv[2]?process.argv[2].split(','):['1','2','3','fit','merge','ask','send','fix','wait','result','crop'],procs=[];
 const cam="Object.defineProperty(navigator,'mediaDevices',{value:undefined,configurable:true});";
 const s=http.createServer((rq,r)=>{const u=new URL(rq.url,'http://x');
-  if(rq.method==='POST'){let b='';rq.on('data',d=>b+=d).on('end',()=>{r.end('ok');const k=u.searchParams.get('k');res[k]=b;const p=procs.find(x=>x.k===k);if(!/^(\d|merge)$/.test(k))shoot(p).catch(e=>console.log('그림 실패',k,e.message)).then(()=>end(k));else end(k)});return}
+  if(rq.method==='POST'){let b='';rq.on('data',d=>b+=d).on('end',()=>{r.end('ok');const k=u.searchParams.get('k');res[k]=b;const p=procs.find(x=>x.k===k);if(!/^(\d|merge|fit)$/.test(k))shoot(p).catch(e=>console.log('그림 실패',k,e.message)).then(()=>end(k));else end(k)});return}
   const f=path.join(ROOT,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));
   if(/^\/js\/(config|supabase|push)/.test(u.pathname)||/supabase/.test(u.pathname)){r.setHeader('Content-Type',M['.js']);return r.end('')}   /* 진짜 서버에 연결하지 않아요 */
   if(!f.startsWith(ROOT)||/[\\/]\./.test(f.slice(ROOT.length))||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}
   r.setHeader('Content-Type',M[path.extname(f)]||'application/octet-stream');
   if(u.pathname==='/')return r.end(fs.readFileSync(f,'utf8').replace('<head>',`<head><script>${cam}</script><style>*{animation:none!important;transition:none!important}#gtSplash{display:none!important}html,body{width:393px!important;height:793px!important;overflow:hidden!important}body.live .phone{width:393px!important;max-width:393px!important;height:793px!important;margin:0!important}#app{height:793px!important;max-height:793px!important}</style>`).replace('</body>',`<script>addEventListener('load',()=>setTimeout(()=>(${page})(${JSON.stringify(u.searchParams.get('t')||'')}),900))</script></body>`));
-  if(u.pathname==='/js/rx.js'){const t=fs.readFileSync(f,'utf8'),i=t.lastIndexOf('})();');return r.end(t.slice(0,i)+';window.__T={L,rxOpen,counts,engine,merge:aiMerge,build:buildRx,diffKeys,hide:aiHide,show(){L.step="read";draw();L.step="rx";showSheet()}};'+t.slice(i))}
+  if(u.pathname==='/js/rx.js'){const t=fs.readFileSync(f,'utf8').split('env(safe-area-inset-bottom)').join('34px').split('env(safe-area-inset-top)').join('47px'),i=t.lastIndexOf('})();');return r.end(t.slice(0,i)+';window.__T={L,rxOpen,place,closeAll,fitCrop,counts,engine,merge:aiMerge,build:buildRx,diffKeys,hide:aiHide,show(){L.step="read";draw();L.step="rx";showSheet()}};'+t.slice(i))}
   r.end(fs.readFileSync(f))});
 let left=want.length;const end=k=>{const p=procs.find(x=>x.k===k);if(p)p.p.kill();if(--left===0)fin();else next()};
 const fin=()=>{procs.forEach(p=>p.p.kill());for(const k of want)if(res[k])console.log(res[k]);const all=Object.values(res).join('\n');console.log('통과',(all.match(/^통과/gm)||[]).length,'실패',(all.match(/^실패/gm)||[]).length,'· 안 끝난 것',want.filter(k=>!(k in res)).join(',')||'없음');s.close();process.exit()};

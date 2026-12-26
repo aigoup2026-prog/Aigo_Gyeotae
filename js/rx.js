@@ -182,6 +182,7 @@
 .rx-uc button.on{background:#151515;color:#fff;border-color:transparent}.rx-uc button.on svg{width:13px;height:13px;color:#F2B43C;flex:none}
 .rx-uc.rx-uc3 button.on{background:#1E6B66}.rx-uc.dim button{opacity:.4}
 .rx-uh{font-size:calc(var(--rx-sub) - 1px);font-weight:600;color:rgba(21,21,21,.55);margin:6px 2px 0;line-height:1.45}.rx-uh b{color:#1E6B66}.rx-uh.warn{color:#A23B20}
+.rx-am{background:#F2B43C;color:#151515;border-radius:7px;padding:1px 7px;font-weight:800;white-space:nowrap}
 .rx-hot{background:#E3F1EE;color:#1E6B66;border-radius:6px;padding:0 4px;font-weight:700}
 .rx-q2{font-size:var(--rx-sub);font-weight:700;color:#6B4A12;margin:12px 0 6px}.rx-q2.dim,.rx-q2 .dim{color:rgba(21,21,21,.55);font-weight:600}
 .rx-best{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 12px 12px 14px;margin-top:10px;border:1.5px solid rgba(21,21,21,.1)}.rx-best.col{display:block}
@@ -318,7 +319,30 @@
   const mdTxt = (iso) => { const x = md(iso); return `${x.m}월 ${x.d}일(${x.w})`; };
   function cardMeds() { const s_ = AS(); return ((s_ && s_.card && s_.card.meds) || []).filter(r => r && String(r[0] || '').trim()); }
   /* ── 읽은 결과 → 확인 시트 칸 ── */
-  const subOf = (r) => [String(r.freq || '').trim() ? `하루 ${num(r.freq) || r.freq}번` : '', r.usage, String(r.days || '').trim() ? `${num(r.days) || r.days}일` : ''].filter(Boolean).join(' · ');
+  /* 한 번에 먹는 양 (12-27 시안 A, docs/rx-amt): 확인 화면·돌봄 카드·바뀌었나요 질문이 모두 이 글을 써요.
+     단위는 종이에 적힌 것 → 약 이름(정·캡슐 = 알) 순서로 정하고, 모르면 짐작하지 않고 '1회 0.5' 로 적어요 */
+  const UNIT_KO = { 정: '알', 캡슐: '알', 캅셀: '알', 알: '알', t: '알', c: '알', 포: '포', 매: '장', ml: 'ml', g: 'g' };
+  function doseUnit(r) {
+    const u = UNIT_KO[String(r.unit || '').toLowerCase()]; if (u) return u;
+    for (const n of [r.choice, r.prod, r.name, r.src, r.read]) {
+      const t = unitTxt(n).replace(/\([^)]*\)/g, ' '); if (!t.trim()) continue;
+      if (/시럽|현탁/.test(t)) return num(r.dose) >= 2.5 ? 'ml' : '';
+      if (/(정|캡슐|캅셀)(?=$|[^가-힣])/.test(t)) return '알';
+      if (/(액|산|과립|세립|패취|패치|연고|크림|겔|주)(?=$|[^가-힣])/.test(t)) return '';
+    }
+    return '';
+  }
+  const amtShort = (n, u) => u ? (n === 0.5 && (u === '알' || u === '포') ? '반 ' + u : n + u) : '1회 ' + n;
+  const amtFull = (n, u) => (u ? '한 번에 ' : '') + amtShort(n, u);
+  const amtOf = (r) => { if (!okNum('dose', r.dose, r.unit)) return null; const n = num(r.dose), u = doseUnit(r); return { n, u, short: amtShort(n, u), full: amtFull(n, u), hot: n !== 1 && u !== 'ml' && u !== 'g' }; };
+  const subRest = (r) => [String(r.freq || '').trim() ? `하루 ${num(r.freq) || r.freq}번` : '', r.usage, String(r.days || '').trim() ? `${num(r.days) || r.days}일` : ''];
+  const subOf = (r) => [(amtOf(r) || {}).full].concat(subRest(r)).filter(Boolean).join(' · ');
+  /* 화면용: 1알이 아니면 노랗게 */
+  function subIn(it) {
+    const a = amtOf(it), rest = T(subRest(it).filter(Boolean).join(' · '));
+    return [a ? (a.hot ? `<span class="rx-am">${T(a.full)}</span>` : T(a.full)) : '', it.freqHot ? rest.replace(/하루 \d+번/, (x) => `<span class="rx-hot">${x}</span>`) : rest].filter(Boolean).join(' · ');
+  }
+  const subHTML = (it) => `<span data-sub="${it.id}">${subIn(it)}</span>`;
   function rowToItem(r, id) {
     const fam = cardMeds().map(x => String(x[0]).trim()), P = window.RxParse;
     const m = P.matchName(r.read, fam, ENG.dict, r.conf), it = { id, on: true, read: r.read, dose: r.dose || '', freq: r.freq || '', days: r.days || '', unit: r.unit || '', usage: r.usage || '', box: r.box, choice: null, typing: false, typed: '' };
@@ -370,11 +394,19 @@
   /* 이름이 더 긴 다른 제품(코자 ↔ 코자플러스)은 함량 비교를 하지 않아요 */
   function sameProduct(fam, src) { const P = window.RxParse; return P.relName(fam, src) !== 'near' && (P.isCombo(fam) === P.isCombo(src) || !strOf(fam) || !strOf(src)); }
   const cardFreq = (sub) => { const m = String(sub || '').match(/하루\s*(\d+)\s*[번회]/); return m ? +m[1] : 0; };
-  /* 달라진 것: { s0, s1, opts, f0, f1 } 또는 null */
+  /* 카드 글에 적힌 한 번에 먹는 양('한 번에 반 알'·'1회 0.5'·손으로 적은 '2알'). 안 적혀 있거나 여러 가지면 null → 견주지 않아요 */
+  const WAS = /\s*·?\s*[^·]*에서 바뀜(?:\s*\([^)]*\))?/g, KO_N = { 반: 0.5, 한: 1, 두: 2, 세: 3, 네: 4 };
+  function cardAmt(sub) {
+    const t = String(sub || '').replace(WAS, ''), val = (x) => KO_N[x] || parseFloat(x);
+    const m = [...t.matchAll(/(?:한\s*번에\s*|1회\s*)?(반|한|두|세|네|\d+(?:\.\d+)?)\s*(알|정|캡슐|포|장|ml)(?![가-힣]*\s*(?:병|통))/gi)], out = m.map(x => ({ n: val(x[1]), u: UNIT_KO[x[2].toLowerCase()] || x[2], text: x[0] }));
+    if (!out.length) { const e = t.match(/(?:^|·)\s*(1회\s+(\d+(?:\.\d+)?))\s*(?=$|·)/); if (e) out.push({ n: parseFloat(e[2]), u: '', text: e[1] }); }
+    return out.length && out.every(o => o.n === out[0].n && o.u === out[0].u) ? Object.assign(out[0], { short: amtShort(out[0].n, out[0].u) }) : null;
+  }
+  /* 달라진 것: { s0, s1, opts, d0, d1, f0, f1 } 또는 null */
   function chgOf(it) {
     if (!it.existing || !it.famName || it.removed || !it.on) return null;
     const row = cardMeds().find(r => String(r[0]).trim() === it.famName), P = window.RxParse; if (!row || !P || !sameProduct(it.famName, it.src)) return null;
-    const s0 = strOf(it.famName), read = strOf(it.src), out = { row, s0: '', s1: '', opts: null, f0: 0, f1: 0 };
+    const s0 = strOf(it.famName), read = strOf(it.src), out = { row, s0: '', s1: '', opts: null, d0: null, d1: null, f0: 0, f1: 0 };
     if (s0 && read && strKey(read) !== strKey(s0)) {
       /* 사전에 없는 함량이면 잘못 읽었을 수 있어요 → 몇 mg인지 사람이 골라요 */
       const all = P.strengths(P.stem(it.src), ENG.dict), known = !all.length || read.includes('/') || all.some(o => strKey(o) === strKey(read));
@@ -382,9 +414,11 @@
     }
     const f0 = cardFreq(row[1]), f1 = okNum('freq', it.freq) ? num(it.freq) : 0;
     if (f0 && f1 && f0 !== f1) { out.f0 = f0; out.f1 = f1; }
-    return out.s0 || out.f0 ? out : null;
+    const d0 = cardAmt(row[1]), d1 = amtOf(it);
+    if (d0 && d1 && (d0.n !== d1.n || (d0.u && d1.u && d0.u !== d1.u))) { out.d0 = d0; out.d1 = d1; }
+    return out.s0 || out.d0 || out.f0 ? out : null;
   }
-  const chgKey = (c) => [c.s0, c.s1, c.f0, c.f1].join('|');
+  const chgKey = (c) => [c.s0, c.s1, c.d0 ? c.d0.short + '>' + c.d1.short : '', c.f0, c.f1].join('|');
   /* 아직 안 고른 것만. '그대로'를 고른 뒤 숫자를 고쳐 또 달라지면 다시 물어요 */
   function chgPend(it) { if (it.chg === 'new' || it.chg === 'both') return null; const c = chgOf(it); return c && !(it.chg === 'keep' && it.chgK === chgKey(c)) ? c : null; }
   const newName = (it) => { const v = it.chgS1; return v ? unitTxt(it.famName).replace(STRG, v) : it.famName; };
@@ -392,25 +426,30 @@
   function chgPick(it, v) {
     const c = chgPend(it); if (!c || (c.s0 && !c.s1 && v !== 'keep')) return;
     if (v === 'both' && !c.s0) return;
-    it.chg = v; it.chgK = chgKey(c); it.chgS0 = c.s0; it.chgS1 = c.s1; it.chgF0 = c.f0; it.chgUse = v === 'both' || !!c.f0; it.sub = subOf(it);
+    it.chg = v; it.chgK = chgKey(c); it.chgS0 = c.s0; it.chgS1 = c.s1; it.chgF0 = c.f0; it.chgD0 = c.d0 ? c.d0.short : ''; it.chgUse = v === 'both' || !!c.f0; it.sub = subOf(it);
   }
-  /* 바꾼 약의 카드 글: 함량만 바뀌면 적어 둔 먹는 때는 그대로, 횟수가 바뀌면 처방전 글로 + 어디서 바뀌었는지 */
+  const chgFrom = (it) => [it.chgS0, it.chgD0, it.chgF0 ? `하루 ${it.chgF0}번` : ''].filter(Boolean).join(', ');
+  /* 바꾼 약의 카드 글: 횟수가 바뀌면 처방전 글로, 아니면 적어 둔 먹는 때는 그대로 두고 한 번에 먹는 양만 처방전대로(안 적혀 있었으면 앞에 붙여요) + 어디서 바뀌었는지 */
   function chgSub(it, old, R) {
-    const base = String(old || '').replace(/\s*·?\s*[^·]*에서 바뀜(?:\s*\([^)]*\))?/g, '').trim(), x = md(R.issued);
-    return [it.chgUse || !base ? subOf(it) : base, `${[it.chgS0, it.chgF0 ? `하루 ${it.chgF0}번` : ''].filter(Boolean).join('·')}에서 바뀜 (${R.issuedFound ? `${x.m}월 ${x.d}일 ` : ''}처방전)`].filter(Boolean).join(' · ');
+    const x = md(R.issued), a = amtOf(it), c0 = cardAmt(old); let base = String(old || '').replace(WAS, '').trim();
+    if (base && a) { if (c0) base = base.split(c0.text).join(/^(한\s*번에|1회)/.test(c0.text) ? a.full : a.short); else if (!/알|정|캡슐|포|ml/i.test(base)) base = a.full + ' · ' + base; }
+    return [it.chgUse || !base ? subOf(it) : base, `${chgFrom(it)}에서 바뀜 (${R.issuedFound ? `${x.m}월 ${x.d}일 ` : ''}처방전)`].filter(Boolean).join(' · ');
   }
   function chgHTML(it, c) {
-    const nm = c.s0 ? plainName(it.famName) : it.famName, both = c.s0 && c.f0, f = (n) => `하루 ${n}번`, wait = c.s0 && !c.s1;
-    return `<div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${T(nm)} ${both ? '함량과 먹는 횟수가' : c.s0 ? '함량이' : '먹는 횟수가'} 바뀌었나요?</b><span class="s">${T(subOf(it))}</span></span></div>
-      <div class="rx-dz"><div><small>지금 돌봄 카드</small><b>${T(c.s0 || f(c.f0))}</b>${both ? `<small>${f(c.f0)}</small>` : ''}</div><i aria-hidden="true">→</i><div class="n"><small>이번 처방전</small><b>${wait ? '?' : T(c.s1 || f(c.f1))}</b>${both ? `<small>${f(c.f1)}</small>` : ''}</div></div>
+    const nm = c.s0 ? plainName(it.famName) : it.famName, f = (n) => `하루 ${n}번`, wait = c.s0 && !c.s1;
+    /* 달라진 것들: [무엇, 카드, 처방전]. 하나면 버튼에 그 값을, 여럿이면 '처방전대로' */
+    const ch = [c.s0 && ['함량', '이', c.s0, wait ? '?' : c.s1], c.d0 && ['한 번에 먹는 양', '이', c.d0.short, c.d1.short], c.f0 && ['먹는 횟수', '가', f(c.f0), f(c.f1)]].filter(Boolean), both = ch.length > 1;
+    const what = ch.map(x => x[0]).join(ch.length > 2 ? ', ' : '과 ') + ch[ch.length - 1][1], box = (k) => `<b>${T(ch[0][k])}</b>${ch.slice(1).map(x => `<small>${T(x[k])}</small>`).join('')}`;
+    return `<div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${T(nm)} ${what} 바뀌었나요?</b><span class="s">${subHTML(it)}</span></span></div>
+      <div class="rx-dz"><div><small>지금 돌봄 카드</small>${box(2)}</div><i aria-hidden="true">→</i><div class="n"><small>이번 처방전</small>${box(3)}</div></div>
       ${c.opts ? `<div class="rx-q2">몇 mg인가요? <span class="dim">읽은 숫자 ${T(strOf(it.src))}</span></div><div class="rx-mg">${c.opts.map(o => `<button class="${it.chgSel === o ? 'on' : ''}" data-act="rx-chgmg" data-id="${it.id}" data-v="${T(o)}" aria-pressed="${it.chgSel === o}">${T(o)}</button>`).join('')}</div>` : ''}
-      <div class="rx-big"><button class="p" data-act="rx-chg" data-id="${it.id}" data-v="new" ${wait ? 'disabled' : ''}>${wait ? '함량을 골라 주세요' : both ? '처방전대로 바꾸기' : c.s0 ? T(c.s1) + '으로 바꾸기' : f(c.f1) + '으로 바꾸기'}</button><button class="w" data-act="rx-chg" data-id="${it.id}" data-v="keep">${both ? '카드 그대로' : (c.s0 ? T(c.s0) : f(c.f0)) + ' 그대로'}</button></div>
+      <div class="rx-big"><button class="p" data-act="rx-chg" data-id="${it.id}" data-v="new" ${wait ? 'disabled' : ''}>${wait ? '함량을 골라 주세요' : both || (c.d0 && !c.d1.u) ? '처방전대로 바꾸기' : T(ch[0][3]) + (c.d0 ? '로 바꾸기' : '으로 바꾸기')}</button><button class="w" data-act="rx-chg" data-id="${it.id}" data-v="keep">${both ? '카드 그대로' : T(ch[0][2]) + ' 그대로'}</button></div>
       <div class="rx-dzf">${c.s0 && !wait ? `<button class="rx-link" data-act="rx-chg" data-id="${it.id}" data-v="both">둘 다 드세요</button>` : '<span></span>'}${it.box ? `<button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button>` : ''}</div>`;
   }
   /* 고른 뒤: 무엇으로 했는지 + 다시 고르기 */
   function chgDoneHTML(it) {
     if (!it.chg) return '';
-    const a = [it.chgS0, it.chgF0 ? `하루 ${it.chgF0}번` : ''].filter(Boolean).join('·');
+    const a = chgFrom(it);
     return `<div class="rx-picked">${it.chg === 'new' ? `카드의 ${T(a)}에서 바꿔요` : it.chg === 'both' ? `카드의 ${T(a)}도 그대로 둬요` : `카드의 ${T(a)} 그대로 둬요`}<button class="undo" data-act="rx-chg" data-id="${it.id}" data-v="">다시 고르기</button></div>`;
   }
   /* ── 새 약이 카드의 옛 약을 대신하나 (12-25 시안 B, docs/rx-swap) ──
@@ -437,7 +476,7 @@
   const twoLine = (n) => { const s = strOf(n), p = plainName(n); return s && p ? `${T(p)}<br>${T(s)}` : T(n); };
   function swapHTML(it, r) {
     const f = String(r[0]).trim();
-    return `<div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${T(plainName(f) || f)} 대신 드시는 약인가요?</b><span class="s">${T(subOf(it))}</span></span></div>
+    return `<div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${T(plainName(f) || f)} 대신 드시는 약인가요?</b><span class="s">${subHTML(it)}</span></span></div>
       <div class="rx-dz nm"><div><small>지금 돌봄 카드</small><b>${twoLine(f)}</b></div><i aria-hidden="true">→</i><div class="n"><small>이번 처방전</small><b>${twoLine(dispName(it))}</b></div></div>
       <div class="rx-big"><button class="p" data-act="rx-swap" data-id="${it.id}" data-v="yes">바꾸기</button><button class="w" data-act="rx-swap" data-id="${it.id}" data-v="both">둘 다 드세요</button></div>
       <div class="rx-dzf"><button class="rx-link" data-act="rx-swap" data-id="${it.id}" data-v="unsure">잘 모르겠어요</button>${it.box ? `<button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button>` : ''}</div>`;
@@ -592,7 +631,7 @@
   function badOf(it) { return ['dose', 'freq', 'days'].filter(k => !okNum(k, it[k], it.unit)); }
   function warnText(it) {
     const b = badOf(it);
-    if (!b.length) return `하루 ${num(it.freq)}번으로 넣을게요.`;
+    if (!b.length) return `${amtOf(it).full}, 하루 ${num(it.freq)}번으로 넣을게요.`;
     const k = b[0], v = String(it[k]);
     if (!v.trim()) return '숫자를 못 읽었어요. 원본을 보고 적어 주세요.';
     return k === 'freq' ? `하루 ${v}번은 흔하지 않아요. 원본과 맞춰 보세요.` : k === 'dose' ? `1회 ${v}은 흔하지 않아요. 원본과 맞춰 보세요.` : `${v}일은 흔하지 않아요. 원본과 맞춰 보세요.`;
@@ -639,6 +678,15 @@
   function cropSize() {
     const W = layer.clientWidth - 40, H = Math.max(200, layer.clientHeight - 380);
     const c = CR(), s = Math.min(W / c.pw, H / c.ph); return { w: Math.round(c.pw * s), h: Math.round(c.ph * s) };
+  }
+  /* 12-27: 사진 자리를 위아래 글의 '실제' 높이로 정해요. 예전엔 고정 숫자(380px)라 AI 안내 줄이 늘거나 폰 아래 여백·큰 글자일 때 점이 글자 밑으로 들어갔어요.
+     점은 사진 끝에 걸치니 손 닿는 크기(반지름 22px)만큼 더 비워요 */
+  function fitCrop() {
+    const box = document.getElementById('rxCrop'), wrap = box && box.closest('.sc-wrap'); if (!wrap || !CR() || !CR().pw) return;
+    const up = wrap.querySelector('.rx-seg') || wrap.querySelector('.sc-head'), ft = wrap.querySelector('.rx-cfoot'), GAP = 28;
+    const top = up.offsetTop + up.offsetHeight + GAP, room = Math.max(120, ft.offsetTop - GAP - top), c = CR(), k = Math.min((wrap.clientWidth - 48) / c.pw, room / c.ph), w = Math.round(c.pw * k), h = Math.round(c.ph * k);
+    const cb = box.parentElement; cb.style.top = top + 'px'; cb.style.bottom = 'auto'; cb.style.height = room + 'px';
+    box.style.width = w + 'px'; box.style.height = h + 'px'; box.querySelector('svg').setAttribute('viewBox', `0 0 ${w} ${h}`); redrawCrop();
   }
   function polyPath(w, h) {
     const P = CR().pts.map(p => [p[0] * w, p[1] * h]);
@@ -819,7 +867,7 @@
     const un = unresolved(it), nm = dispName(it);
     const tag = un ? '' : it.chg === 'new' || swapOn(it) === 'yes' ? '<i class="rx-tag chg">바뀐 약</i>' : `<i class="rx-tag ${isOld(it) ? '' : 'new'}">${isOld(it) ? '있던 약' : '새 약'}</i>`;
     const sub = un ? (it.read ? `읽은 글: <span class="rx-mono">${T(it.read)}</span>` : '사진에서 못 찾은 약을 직접 넣어요')
-      : [!it.chg && it.prod && it.prod !== nm ? T(it.prod) : '', it.freqHot ? T(subOf(it)).replace(/하루 \d+번/, (x) => `<span class="rx-hot">${x}</span>`) : T(subOf(it))].filter(Boolean).join(' · ');
+      : [!it.chg && it.prod && it.prod !== nm ? T(it.prod) : '', subHTML(it)].filter(Boolean).join(' · ');
     const title = un ? (it.ask === 'phone' ? '폰만 찾은 줄이에요. 처방전에 있는 약인가요?' : it.ask === 'diff' ? 'AI와 폰이 다르게 읽었어요. 어떤 약인가요?' : it.near ? '카드에 비슷한 약이 있어요. 어떤 약인가요?' : it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
     let body = '';
     if (it.open) {
@@ -1080,6 +1128,8 @@
   }
   function bindCrop() {
     const box = document.getElementById('rxCrop'); if (!box) return;
+    fitCrop();   /* 아래 글이 바뀌거나(AI 켜기·끄기) 화면이 돌아가도 다시 맞춰요 */
+    if (window.ResizeObserver) { const wrap = box.closest('.sc-wrap'), ro = new ResizeObserver(() => { if (box.isConnected) fitCrop(); else ro.disconnect(); }); ro.observe(wrap); ro.observe(wrap.querySelector('.rx-cfoot')); }
     box.querySelectorAll('.rx-hdl').forEach(hd => {
       const i = +hd.dataset.h;
       hd.addEventListener('pointerdown', e => {
@@ -1386,7 +1436,7 @@
   }
   const DIFF_Q = { dose: '한 번에 얼마나인가요?', freq: '하루에 몇 번인가요?', days: '며칠 치인가요?' }, DIFF_U = { dose: '', freq: '번', days: '일' };
   const diffKeys = (it) => it.diff ? ['dose', 'freq', 'days'].filter(k => it.diff[k]) : [];
-  const diffHTML = (it, ks) => ks.map(k => { const d = it.diff[k], b = (v, s) => `<button data-act="rx-ai-num" data-id="${it.id}" data-k="${k}" data-v="${T(v)}">${T(v)}${k === 'dose' && it.unit ? T(it.unit) : DIFF_U[k]}<small>${s}</small></button>`; return `<div class="ai-w"><p>${DIFF_Q[k]}</p><div class="ai-two">${b(d.ai, 'AI가 읽은 값')}${b(d.ph, '폰이 읽은 값')}</div></div>`; }).join('');
+  const diffHTML = (it, ks) => ks.map(k => { const d = it.diff[k], b = (v, s) => `<button data-act="rx-ai-num" data-id="${it.id}" data-k="${k}" data-v="${T(v)}">${k === 'dose' ? T(amtShort(num(v), doseUnit(Object.assign({}, it, { dose: v })))) : T(v) + DIFF_U[k]}<small>${s}</small></button>`; return `<div class="ai-w"><p>${DIFF_Q[k]}</p><div class="ai-two">${b(d.ai, 'AI가 읽은 값')}${b(d.ph, '폰이 읽은 값')}</div></div>`; }).join('');
 
   /* ── 닫기: 사진·편 사진·읽은 결과 모두 비움 ── */
   function closeAll() {
@@ -1702,6 +1752,7 @@
       const b = badOf(it), wrap = t.closest('.rx-num');
       wrap.querySelectorAll('.rx-nums input').forEach(inp => { const bad = b.includes(inp.dataset.num); inp.closest('label').classList.toggle('bad', bad); inp.setAttribute('aria-invalid', String(bad)); });
       const w = document.getElementById('rxW_' + it.id); if (w) { w.className = 'rx-warn ' + (b.length ? '' : 'ok'); w.textContent = warnText(it); }
+      const sb = layer.querySelector(`[data-sub="${it.id}"]`); if (sb) sb.innerHTML = subIn(it);   /* 위에 적힌 1회량·횟수도 바로 같이 */
       refreshRxFoot();
     } else if (t.dataset.edit && L.rx) {
       /* F-3 펼친 카드: 다시 그리지 않고 값만(커서 그대로) — 이름은 카드 제목도 같이 */

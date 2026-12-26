@@ -2911,6 +2911,8 @@ function cardImage(){
   const tok=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim()||'#000';
   const col={accent:tok('--accent'),ink:tok('--ink'),ink2:tok('--ink2'),sub:tok('--sub'),faint:tok('--faint'),line:tok('--line'),paper:'#FFFDF8',chip:tok('--chip')};
   const wrap=(ctx,text,maxW)=>{const out=[];String(text||'').split(/\n/).forEach(par=>{let line='';for(const ch of par){const t=line+ch;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=ch.trim()?ch:'';}else line=t;}out.push(line);});return out;};
+  /* 약·연락처 줄은 낱말째 넘겨요('50mg'가 '5'와 '0mg'로 갈라지면 잘못 읽혀요). 한 낱말이 너무 길 때만 글자째 */
+  const wrapW=(ctx,text,maxW)=>{const out=[];let line='';String(text||'').split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width<=maxW){line=t;return;}if(line)out.push(line);const p=wrap(ctx,w,maxW);line=p.pop();out.push(...p);});out.push(line);return out;};
   const layout=(ctx,draw)=>{let y=0;const txt=(s,x,yy,font,c,align)=>{if(!draw)return;ctx.font=font;ctx.fillStyle=c;ctx.textAlign=align||'left';ctx.textBaseline='alphabetic';ctx.fillText(s,x,yy);};
     const rect=(x,yy,w,h,c,r)=>{if(!draw)return;ctx.fillStyle=c;if(r){ctx.beginPath();ctx.roundRect(x,yy,w,h,r);ctx.fill();}else ctx.fillRect(x,yy,w,h);};
     const hline=(yy,dash)=>{if(!draw)return;ctx.strokeStyle=col.line;ctx.lineWidth=1;ctx.setLineDash(dash?[3,3]:[]);ctx.beginPath();ctx.moveTo(P,yy);ctx.lineTo(W-P,yy);ctx.stroke();ctx.setLineDash([]);};
@@ -2919,7 +2921,10 @@ function cardImage(){
     const d=new Date();txt(`곁에 · ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${S.me} 님이 쓰고 가족이 같이 고친 카드`,P,50,`400 11.5px ${F}`,'rgba(255,255,255,.85)');
     y=64+16;
     const h2=t=>{txt(t,P,y+15,`800 15px ${F}`,col.ink);y+=24;};
-    const li=(a,b)=>{const small=`400 15.5px ${F}`;ctx.font=small;const bw=ctx.measureText(b).width;txt(a,P,y+20,small,col.ink);txt(b,W-P,y+20,small,col.ink2,'right');void bw;y+=30;hline(y,false);};
+    const li=(a,b)=>{const small=`400 15.5px ${F}`;ctx.font=small;const bw=ctx.measureText(b).width,aw=ctx.measureText(a).width;
+      if(aw+bw+14<=W-P*2){txt(a,P,y+20,small,col.ink);txt(b,W-P,y+20,small,col.ink2,'right');y+=30;}
+      else{wrapW(ctx,a,W-P*2).forEach(l=>{txt(l,P,y+20,small,col.ink);y+=22;});ctx.font=small;wrapW(ctx,b,W-P*2).forEach(l=>{txt(l,P,y+20,small,col.ink2);y+=22;});y+=8;} /* 12-27: 한 줄에 안 들어가면(1회량·바뀐 기록) 겹치지 않게 다음 줄로 */
+      hline(y,false);};
     const para=(t,size,c,maxW,x)=>{ctx.font=`400 ${size}px ${F}`;const ls=wrap(ctx,t,maxW||W-P*2);ls.forEach(l=>{txt(l,x||P,y+size,`400 ${size}px ${F}`,c);y+=Math.round(size*1.55);});};
     const EMPTY='아직 적힌 내용이 없어요';
     /* 약 */
