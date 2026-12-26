@@ -80,6 +80,9 @@ function page(shot){
       a=one([['노바스크정 5mg']],[['노바스크정 5mg'],['자디앙정 25mg']]);ok('폰만 찾은 약은 남기고 물음',a.length===2&&a[1].ask==='phone'&&T.counts().pend===1,a);
       a=one([['노바스크정 5mg'],['하나플루캡슐 45mg','2']],[['노바스크정 5mg'],['OoLBSe 45밀리그램','2']]);ok('폰이 깨뜨린 같은 줄은 두 번 안 나옴',a.length===2&&a[1].aiOnly&&T.counts().pend===0,a);
       a=one([['노바스크정 5mg'],['하나플루캡슐 45mg','2']],[['노바스크정 5mg'],['OoLBSe 200밀리그램','1']]);ok('함량이 다른 깨진 줄은 남기고 물음',a.length===3&&T.counts().pend===1,a);
+      a=one([['글루포민서방정 500mg'],['다이아벡스정 500mg'],['로자틴플러스에프정','2']],[['다이아벡스정 500mg'],['민서방정 1... one',''],['틴플러스에프정 oe 는','']]);ok('앞글자를 놓친 폰 줄은 AI 줄과 하나로',a.length===3&&T.counts().pend===0&&a[0].aiOnly&&a[2].aiOnly,a);
+      a=one([['글루포민서방정 500mg'],['다이아민서방정 500mg']],[['민서방정 1... one','']]);ok('뒷글자가 같은 약이 둘이면 합치지 않고 물음',a.length===3&&a.some(x=>x.ask==='phone'),a.map(x=>[x.id,x.ask,x.read]));
+      a=one([['글루포민서방정 500mg']],[['민서방정 1... one 는 850mg','2']]);ok('뒷글자가 같아도 함량이 다르면 물음',a.length===2&&a.some(x=>x.ask==='phone'),a.map(x=>[x.id,x.ask,x.read]));
       a=one([['노바스크정 5mg']],[['노바스크정 5mg'],['노바스크정 10mg']]);ok('함량이 다른 폰 줄은 안 버림',a.length===2&&T.counts().pend===1,a);
       a=one([['노바스크정 10mg']],[['노바스크정 10mg']],[['노바스크정 5mg','하루 1번']]);ok('카드와 함량이 다르면 바뀌었는지 물음',T.counts().pend===1&&a[0].existing,a);
       a=one([[null]],[['노바스크정 5mg']]);ok('이름을 못 읽으면 폰 것을 후보로 물음',a.length===1&&a[0].kind==='name'&&/노바스크/.test(a[0].cands[0].v),a);

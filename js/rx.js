@@ -1343,6 +1343,15 @@
       const same = (p) => ['dose', 'freq', 'days'].every(k => num(a[k]) === num(p[k])); let j = free.find(x => m && mgOf(ph[x].read) === m);
       if (j == null && need >= free.length) j = free.find(x => same(ph[x]) && (!mgOf(ph[x].read) || !m)); if (j != null) { weak[i] = j; pair[i] = j; used.add(j); }
     });
+    /* 폰이 앞글자를 놓친 줄(글루포민서방정 → 민서방정 1... one): 한글이 AI 약 이름의 뒷부분과 네 글자 이상 같으면 같은 줄로 봐요(순서는 안 봐요).
+       그런 AI 약이 둘 이상이거나 함량이 다르면 합치지 않고 그대로 물어요 */
+    const tail = (s) => (String(s || '').match(/[가-힣]+/g) || []).sort((x, y) => y.length - x.length)[0] || '';
+    ph.forEach((p, j) => {
+      if (used.has(j) || p.kind !== 'name') return; const t = tail(p.read), pm = mgOf(p.read); if (t.length < 4) return;
+      const c = rows.map((_, i) => i).filter(i => rows[i].name && tail(rows[i].name).endsWith(t)); if (c.length !== 1 || pair[c[0]] != null) return;
+      const am = mgOf(rows[c[0]].name); if (pm && am && pm !== am) return;
+      weak[c[0]] = j; pair[c[0]] = j; used.add(j);
+    });
     const items = rows.slice(0, 20).map((a, i) => {
       const pw = weak[i] != null ? ph[weak[i]] : null, p = !pw && pair[i] != null ? ph[pair[i]] : null, nm = S0(a.name).trim(), id = 'r' + (i + 1);
       const it = rowToItem({ read: nm || (p ? p.read : ''), dose: S0(a.dose), freq: S0(a.freq), days: S0(a.days), usage: S0(a.usage), unit: p ? p.unit : '', box: p ? p.box : pw ? pw.box : null, conf: 95 }, id);
