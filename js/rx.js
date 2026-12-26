@@ -4,7 +4,8 @@
      읽는 동안 깜빡임이 없고(사용자 요청 §10-2), 입력 중 커서도 그대로예요.
    - 【임시】 표시가 붙은 곳은 2단계용 예시(시안 값)예요. 3단계(진짜 읽기)·5단계(서버 저장)에서 바꿔요.
      지금은 '넣기'가 이 폰 화면에만 반영되고 서버에 저장하지 않아요.
-   - 사진·읽은 글은 어디에도 보내지 않아요. console 에도 남기지 않아요. */
+   - 사진·읽은 글은 console 에도 남기지 않아요. 밖으로 나가는 것은 하나뿐: 따로 동의한 사람이 'AI로 읽기'를 누를 때의
+     약 표 부분 사진(rx-ai-design.md, 아래 'AI로 읽기' 묶음). 서버가 꺼져 있거나 허용 안 한 가족방이면 예전 그대로예요. */
 (function () {
   'use strict';
   if (window.rxBack) return;
@@ -244,7 +245,17 @@
 .rx-tbar{position:absolute;left:0;bottom:0;height:3px;background:#F2B43C;animation:rxBar 5s linear both}
 @keyframes rxBar{from{width:100%}to{width:0}}
 @media (prefers-reduced-motion:reduce){#rxLayer *,#rxLayer *::before,#rxLayer *::after{animation:none!important;transition:none!important}}`;
-  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  const CSS_AI = `
+.ai-cut{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:12px;background:#fff;box-shadow:0 0 0 1.5px rgba(21,21,21,.14)}
+.ai-ck{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin-top:10px;padding:8px 14px;border:0;border-radius:16px;background:#fff;text-align:left;font:700 var(--rx-item)/1.35 var(--fb);color:#151515}
+.ai-lks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
+.ai-lks button,.ai-lk{border:0;background:none;padding:10px 4px;min-height:44px;font-size:var(--rx-sub);font-weight:700;color:#151515;text-decoration:underline;text-underline-offset:3px}
+.ai-lk.w{display:block;margin:2px auto 0;color:#fff}
+.ai-w{margin-top:12px;padding:12px 14px 14px;border-radius:14px;background:#FFF4D6;box-shadow:inset 0 0 0 1.5px #F2B43C}.ai-w p{margin:0;font-size:var(--rx-item);font-weight:700;line-height:1.4}
+.ai-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ai-two button{min-height:58px;padding:6px;border-radius:14px;border:1.5px solid rgba(21,21,21,.18);background:#fff;font-size:var(--rx-item);font-weight:700;line-height:1.3;color:#151515}.ai-two small{display:block;font-size:var(--rx-sub);font-weight:600;color:rgba(21,21,21,.65)}
+.ai-only{margin:6px 0 0;font-size:var(--rx-sub);font-weight:700;color:#7A5410;line-height:1.45}
+.ai-sent{position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 130px)}.ai-sent p{margin:14px 0 0;text-align:center;color:rgba(255,255,255,.8);font-size:var(--rx-sub);font-weight:600}`;
+  const st = document.createElement('style'); st.textContent = CSS + CSS_AI; document.head.appendChild(st);
 
   /* ── 겹 화면 틀 ── */
   let layer = null, ov = null, tst = null;
@@ -435,9 +446,9 @@
     const v = swapOn(it); if (!v) return ''; const o = T(it.swapOld);
     return `<div class="rx-picked"><span>${v === 'yes' ? `카드의 ${o}에서 바꿔요` : v === 'both' ? `카드의 ${o}도 그대로 둬요` : `둘 다 카드에 둘게요. ${o}도 드시는지 약국이나 병원에 확인해 주세요`}</span><button class="undo" data-act="rx-swap" data-id="${it.id}" data-v="">다시 고르기</button></div>`;
   }
-  function buildRx(parsed) {
+  function buildRx(parsed, made) {
     const issued = parsed.issued || today();
-    const items = parsed.rows.slice(0, 20).map((r, i) => rowToItem(r, 'r' + (i + 1)));
+    const items = made || parsed.rows.slice(0, 20).map((r, i) => rowToItem(r, 'r' + (i + 1)));
     items.forEach(it => { const c = chgOf(it); if (c && c.s1 && items.some(o => o !== it && o.existing && o.famName === it.famName && strKey(strOf(o.src)) === strKey(c.s0))) chgPick(it, 'both'); });
     const R = { issued, issuedFound: !!parsed.issued, refill: items.length > 0, items, chips: parsed.chips || [], n: items.length };
     /* 3번 화면: 약 줄을 못 찾았거나, 목록에 없는 약 같은 낱말이 찾은 줄보다 훨씬 많을 때 */
@@ -589,7 +600,7 @@
   function counts() {
     const R = L.rx; let name = 0, nums = 0, chg = 0;
     /* 이름이 흐린 약은 후보를 고르거나 종류만 골라도 풀려요(F-3) · 뺀 약은 세지 않아요 */
-    for (const it of R.items) { if (!it.on || it.removed) continue; if (it.kind === 'name' && !it.choice && !it.cat) name++; if (badOf(it).length) nums++; if (chgPend(it) || swapPend(it)) chg++; }
+    for (const it of R.items) { if (!it.on || it.removed) continue; if (it.kind === 'name' && !it.choice && !it.cat) name++; if (badOf(it).length) nums++; const df = diffKeys(it).length; if (df) chg += df; else if (chgPend(it) || swapPend(it)) chg++; }
     return { name: name + chg, nums, pend: name + nums + chg, cnt: R.items.filter(i => i.on && !i.removed).length + (R.refill ? 1 : 0) };
   }
 
@@ -618,31 +629,35 @@
     return `<div class="sc-wrap cam in" role="dialog" aria-modal="true" aria-label="종이를 틀 안에 맞춰 주세요">
       <div class="sc-view"><video id="rxVid" autoplay muted playsinline></video><i class="sc-grain"></i>${frame}</div>
       ${head('종이를 틀 안에 맞춰 주세요')}${seg()}
-      <div class="sc-foot"><p class="sc-tip"><b>플래시는 끄고, 종이를 평평하게</b>찍은 사진은 이 폰에서만 읽어요</p>
+      <div class="sc-foot"><p class="sc-tip"><b>플래시는 끄고, 종이를 평평하게</b><span id="rxCamTip">${camTip()}</span></p>
         <div class="sc-btns"><label class="rx-alb"><span class="sc-alb">${IC.img}</span>내 사진<input type="file" accept="image/*" id="rxFile" hidden></label>
           <button class="sc-shut" data-act="rx-shoot" aria-label="찍기"><i></i></button><span class="rx-alb" aria-hidden="true"></span></div></div>
     </div>`;
   }
+  /* 모서리 화면이 다루는 사진: 보통은 찍은 사진, 'aicrop' 이면 반듯하게 편 사진에서 보낼 약 표 */
+  const CR = () => L.step === 'aicrop' ? L.ai : L;
   function cropSize() {
     const W = layer.clientWidth - 40, H = Math.max(200, layer.clientHeight - 380);
-    const s = Math.min(W / L.pw, H / L.ph); return { w: Math.round(L.pw * s), h: Math.round(L.ph * s) };
+    const c = CR(), s = Math.min(W / c.pw, H / c.ph); return { w: Math.round(c.pw * s), h: Math.round(c.ph * s) };
   }
   function polyPath(w, h) {
-    const P = L.pts.map(p => [p[0] * w, p[1] * h]);
+    const P = CR().pts.map(p => [p[0] * w, p[1] * h]);
     return { d: `M-2000 -2000H${w + 2000}V${h + 2000}H-2000Z M${P.map(p => p.join(' ')).join(' L')} Z`, pts: P.map(p => p.join(',')).join(' ') };
   }
   function vCrop() {
-    const { w, h } = cropSize(), pp = polyPath(w, h);
-    return `<div class="sc-wrap" role="dialog" aria-modal="true" aria-label="모서리를 맞춰 주세요">
-      <div class="sc-view"></div>${head('모서리를 맞춰 주세요')}${seg()}
+    const { w, h } = cropSize(), pp = polyPath(w, h), ai = L.step === 'aicrop', tt = ai ? '약 표만 남겨 주세요' : '모서리를 맞춰 주세요';
+    return `<div class="sc-wrap" role="dialog" aria-modal="true" aria-label="${tt}">
+      <div class="sc-view"></div>${head(tt)}${ai ? '' : seg()}
       <div class="rx-cbox" style="top:calc(env(safe-area-inset-top) + 126px);bottom:250px">
-        <div class="rx-crop" id="rxCrop" style="width:${w}px;height:${h}px"><img src="${L.photo}" alt="찍은 사진">
+        <div class="rx-crop" id="rxCrop" style="width:${w}px;height:${h}px"><img src="${CR().photo}" alt="찍은 사진">
           <svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${pp.d}" fill="rgba(0,0,0,.5)" fill-rule="evenodd"/><polygon points="${pp.pts}" fill="none" stroke="#F2B43C" stroke-width="2.5"/></svg>
-          ${L.pts.map((p, i) => `<button class="rx-hdl" data-h="${i}" style="left:${p[0] * 100}%;top:${p[1] * 100}%" aria-label="모서리 ${i + 1} 옮기기 (방향키로도 옮길 수 있어요)"></button>`).join('')}
+          ${CR().pts.map((p, i) => `<button class="rx-hdl" data-h="${i}" style="left:${p[0] * 100}%;top:${p[1] * 100}%" aria-label="모서리 ${i + 1} 옮기기 (방향키로도 옮길 수 있어요)"></button>`).join('')}
         </div></div>
-      <div class="rx-cfoot"><p class="sc-tip"><b>노란 점 4개를 종이 모서리로 끌어 주세요</b>흐리면 다시 찍기 — 플래시 끄고, 종이를 평평하게</p>
-        <span class="rx-lock">${IC.lock}사진은 이 폰 밖으로 나가지 않아요</span>
-        <div class="rx-two"><button class="l" data-act="rx-retake">다시 찍기</button><button class="r" data-act="rx-read">이대로 읽기</button></div></div>
+      <div class="rx-cfoot">${ai ? `<p class="sc-tip"><b>노란 틀 안에 약이 모두 있나요?</b>이름과 주민번호는 틀 밖으로 빼 주세요</p>
+        <span class="rx-lock">${IC.lock}노란 틀 안쪽만 AI에 보내요</span>
+        <div class="rx-two"><button class="r" data-act="rx-ai-cropok">다 맞췄어요</button></div>` : `<p class="sc-tip"><b>노란 점 4개를 종이 모서리로 끌어 주세요</b>흐리면 다시 찍기 — 플래시 끄고, 종이를 평평하게</p>
+        <span id="rxAiLine">${aiLine()}</span>
+        <div class="rx-two"><button class="l" data-act="rx-retake">다시 찍기</button><button class="r" data-act="rx-read">이대로 읽기</button></div>`}</div>
     </div>`;
   }
   function vRead() {
@@ -749,7 +764,7 @@
         <div class="rx-mg">${g.opts.map(o => `<button class="${g.sel === o ? 'on' : ''}" data-act="rx-mg" data-id="${it.id}" data-v="${T(o)}" aria-pressed="${g.sel === o}">${T(o)}</button>`).join('')}</div>
         <button class="y wide" data-act="rx-pick" data-id="${it.id}" data-v="${T(v)}" ${v ? '' : 'disabled'}>${v ? T(v) + ' 맞아요' : '몇 mg인지 골라 주세요'}</button></div>`;
     } else {
-      h += `<div class="rx-best"><span class="t"><small>${fam ? FAMN + (top.prod && top.prod !== top.v ? ' · ' + T(top.prod) : '') : '가장 비슷한 약'}</small><b>${fam ? T(top.v) : hlDiff(it.read, top.v)}</b></span>
+      h += `<div class="rx-best"><span class="t"><small>${fam ? FAMN + (top.prod && top.prod !== top.v ? ' · ' + T(top.prod) : '') : top.note && top.ai ? T(top.note) : '가장 비슷한 약'}</small><b>${fam ? T(top.v) : hlDiff(it.read, top.v)}</b></span>
         <button class="y" data-act="rx-pick" data-id="${it.id}" data-v="${T(top.v)}"${fam ? ' data-fam="1"' : ''}>맞아요</button></div>`;
     }
     h += rest.length ? `<div class="rx-q2">아니면 이 중에 있나요?</div><div class="rx-cc">${rest.map(c => `<button data-act="rx-pick" data-id="${it.id}" data-v="${T(c.v)}"${c.note === FAMN ? ' data-fam="1"' : ''}>${hl(c)}</button>`).join('')}<button class="no" data-act="rx-edit" data-id="${it.id}">직접 쓰기</button></div>`
@@ -796,6 +811,7 @@
   }
   function itemCard(it) {
     if (it.removed) return `<div class="rx-gone"><span>${T(dispName(it) || it.read || '약')}을(를) 뺐어요</span><button data-act="rx-restore" data-id="${it.id}">되돌리기</button></div>`;
+    const df = diffKeys(it); if (df.length && !it.open && !unresolved(it)) return `<div class="rx-card flag ${it.flash ? 'fresh' : ''}" id="rxCard_${it.id}"><div class="rx-chd"><span class="rx-tx"><b id="rxCT_${it.id}">${T(dispName(it))}</b><span class="s">${T(it.usage || '')}</span></span></div>${diffHTML(it, df)}${it.box ? `<div style="text-align:right;margin-top:4px"><button class="rx-link" data-act="rx-zoom" data-id="${it.id}">원본에서 보기</button></div>` : ''}</div>`;
     const ch = chgPend(it), nums_ = badOf(it).length ? `<div class="rx-num" style="padding:10px 0 0">${numsHTML(it)}</div>` : '';
     if (ch && !it.open) return `<div class="rx-card flag ${it.flash ? 'fresh' : ''}" id="rxCard_${it.id}">${chgHTML(it, ch)}${nums_}</div>`;
     const sw = swapPend(it);
@@ -804,7 +820,7 @@
     const tag = un ? '' : it.chg === 'new' || swapOn(it) === 'yes' ? '<i class="rx-tag chg">바뀐 약</i>' : `<i class="rx-tag ${isOld(it) ? '' : 'new'}">${isOld(it) ? '있던 약' : '새 약'}</i>`;
     const sub = un ? (it.read ? `읽은 글: <span class="rx-mono">${T(it.read)}</span>` : '사진에서 못 찾은 약을 직접 넣어요')
       : [!it.chg && it.prod && it.prod !== nm ? T(it.prod) : '', it.freqHot ? T(subOf(it)).replace(/하루 \d+번/, (x) => `<span class="rx-hot">${x}</span>`) : T(subOf(it))].filter(Boolean).join(' · ');
-    const title = un ? (it.near ? '카드에 비슷한 약이 있어요. 어떤 약인가요?' : it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
+    const title = un ? (it.ask === 'phone' ? '폰만 찾은 줄이에요. 처방전에 있는 약인가요?' : it.ask === 'diff' ? 'AI와 폰이 다르게 읽었어요. 어떤 약인가요?' : it.near ? '카드에 비슷한 약이 있어요. 어떤 약인가요?' : it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
     let body = '';
     if (it.open) {
       body = `<div class="rx-kf"><label>약 이름<input data-edit="name" data-id="${it.id}" value="${T(nm || '')}" placeholder="약 이름 (몰라도 돼요)" autocomplete="off"></label></div>
@@ -814,6 +830,8 @@
         <div class="rx-big"><button class="c" data-act="rx-edit" data-id="${it.id}">접기</button><button class="r" data-act="rx-del" data-id="${it.id}">이 약 빼기</button></div>`;
     } else {
       body += chgDoneHTML(it) + swapDoneHTML(it);
+      if (it.aiOnly) body += '<p class="ai-only">AI만 찾은 약이에요. 처방전과 같은지 봐 주세요</p>';
+      if (df.length) body += diffHTML(it, df);
       if (un && it.cands && it.cands.length) body += candHTML(it);
       if (!un && !it.chg && it.kind === 'name' && it.choice && it.read) body += pickedHTML(it);
       body += catChips(it, un ? '종류만 골라도 돼요' : '종류');
@@ -873,7 +891,8 @@
       <div class="rx-lab">함께 넣을게요</div>
       <div class="rx-grp"><button class="rx-row" data-act="rx-refill" aria-pressed="${R.refill}"><span class="rx-ck ${R.refill ? 'on' : ''}">${IC.ck}</span>
         <span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">${mdTxt(refill)} · ${md_ || 28}일치가 끝나는 날</span></span><i class="rx-tag">일정</i></button></div>
-      <p class="rx-note"><b>이 폰에서</b> 읽은 내용이에요. 노란 칸·빨간 칸은 원본과 꼭 맞춰 보세요. 사진과 읽은 글은 저장하지 않고, 확인한 내용만 가족과 나눠요.</p>
+      ${R.more ? '<p class="rx-note"><b>약이 더 있을 수 있어요.</b> 빠진 약은 위의 ‘약 추가’로 넣어 주세요.</p>' : ''}
+      <p class="rx-note"><b>${R.engine === 'ai' ? 'AI와 이 폰이' : '이 폰에서'}</b> 읽은 내용이에요. 노란 칸·빨간 칸은 원본과 꼭 맞춰 보세요. ${R.engine === 'ai' ? '곁에는 ' : ''}사진과 읽은 글은 저장하지 않고, 확인한 내용만 가족과 나눠요.</p>
       <button class="rx-ok" id="rxOk" data-act="rx-save" ${c.pend || L.busy ? 'disabled' : ''}>${L.busy ? '넣는 중이에요…' : okText()}</button>
       <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
   }
@@ -979,6 +998,8 @@
     else if (L.step === 'cam') { ov.innerHTML = vCam(); attachCam(); }
     else if (L.step === 'crop') { ov.innerHTML = vCrop(); bindCrop(); }
     else if (L.step === 'read') ov.innerHTML = vRead();
+    else if (L.step === 'aicrop') { ov.innerHTML = vCrop(); bindCrop(); }
+    else if (L.step === 'airead') ov.innerHTML = vAiRead();
     else ov.innerHTML = '';
     setOpen(!!L.step); focusFirst();
   }
@@ -1020,7 +1041,7 @@
     if (v.srcObject !== L.stream) { v.srcObject = L.stream; v.play && v.play().catch(() => { }); v.classList.add('live'); }
   }
   /* 사진 메모리: 닫을 때·다시 찍을 때 반드시 해제 */
-  function dropPhoto() { if (L.photo) { try { URL.revokeObjectURL(L.photo); } catch (e) { } } L.photo = null; L.pw = L.ph = 0; }
+  function dropPhoto() { if (L.photo) { try { URL.revokeObjectURL(L.photo); } catch (e) { } } L.photo = null; L.pw = L.ph = 0; aiDrop(); }
   /* 처음 모서리: 카메라로 찍은 건 틀 안쪽(8%), 앨범 사진은 거의 끝까지(2%) — 앨범엔 이미 잘라 둔 사진이 많아요 */
   function usePhoto(url, w, h, inset, pts) { const s = inset == null ? 0.08 : inset; dropPhoto(); L.photo = url; L.pw = w; L.ph = h; L.pts = pts || [[s, s], [1 - s, s], [1 - s, 1 - s], [s, 1 - s]]; camStop(); L.step = 'crop'; draw(); }
   function shoot() {
@@ -1055,7 +1076,7 @@
     const box = document.getElementById('rxCrop'); if (!box) return;
     const w = box.clientWidth, h = box.clientHeight, pp = polyPath(w, h);
     box.querySelector('path').setAttribute('d', pp.d); box.querySelector('polygon').setAttribute('points', pp.pts);
-    box.querySelectorAll('.rx-hdl').forEach((el, i) => { el.style.left = L.pts[i][0] * 100 + '%'; el.style.top = L.pts[i][1] * 100 + '%'; });
+    box.querySelectorAll('.rx-hdl').forEach((el, i) => { const p = CR().pts[i]; el.style.left = p[0] * 100 + '%'; el.style.top = p[1] * 100 + '%'; });
   }
   function bindCrop() {
     const box = document.getElementById('rxCrop'); if (!box) return;
@@ -1064,13 +1085,13 @@
       hd.addEventListener('pointerdown', e => {
         e.preventDefault(); try { hd.setPointerCapture(e.pointerId); } catch (x) { }
         const r = box.getBoundingClientRect();
-        const move = ev => { L.pts[i] = [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; redrawCrop(); };
+        const move = ev => { CR().pts[i] = [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; redrawCrop(); };
         const up = () => { hd.removeEventListener('pointermove', move); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up); };
         hd.addEventListener('pointermove', move); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
       });
       hd.addEventListener('keydown', e => {
         const d = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[e.key]; if (!d) return;
-        e.preventDefault(); const p = L.pts[i]; L.pts[i] = [Math.min(1, Math.max(0, p[0] + d[0])), Math.min(1, Math.max(0, p[1] + d[1]))]; redrawCrop();
+        e.preventDefault(); const p = CR().pts[i]; CR().pts[i] = [Math.min(1, Math.max(0, p[0] + d[0])), Math.min(1, Math.max(0, p[1] + d[1]))]; redrawCrop();
       });
     });
   }
@@ -1094,6 +1115,8 @@
       setReadStep(3); await frame2();
       L.readMs = Date.now() - t0;
       setReadStep(4); await new Promise(r => setTimeout(r, 250)); if (!alive()) return;
+      if (L.type === 'rx' && LIVE() && aiReady() && await aiBegin(out)) return;
+      if (!alive()) return;
       L.step = L.type === 'rx' ? 'rx' : 'op'; showSheet();
     } catch (e) {
       if (!alive()) return;
@@ -1129,7 +1152,7 @@
     if (isRx) {
       const parsed = opt.noWords ? Object.assign(RxParse.parseRx(lines), { chips: [] }) : await readRx(ocr, lines, opt.noCells ? words : words, rl, alive, opt); if (!alive()) return null;
       parsed.rows.forEach(r => { if (!r.box) { const l = lines.find(x => x.text.includes(r.read.split(' ')[0])); if (l) r.box = l.box; } });
-      out.rx = buildRx(parsed);
+      out.rx = buildRx(parsed); out.aiLines = lines; out.parsed = parsed;
     } else {
       if (!ENG.kcd) { try { ENG.kcd = (await fetch('/data/' + (ENG.kcdFile || 'kcd-sample.json')).then(r => r.json())).codes || {}; } catch (e) { ENG.kcd = {}; } }
       out.op = buildOp(lines.map(l => ({ text: l.text, box: l.box, words: l.words })), rl);
@@ -1142,6 +1165,220 @@
   window.rxSetModel = async (m) => { if (m === MODEL) return; MODEL = m; if (ENG.worker) { try { await ENG.worker.terminate(); } catch (e) { } } ENG.p = null; ENG.worker = null; ENG.ready = false; };
   window.RxRead = async (im, pts, type, opt) => { await Promise.all([loadScript('/js/rx-warp.js'), loadScript('/js/rx-parse.js')]); await engine(); const t0 = performance.now(); const o = await processImg(im, pts, type, opt); o.ms = Math.round(performance.now() - t0); return o; };
 
+  /* ══ AI로 읽기 (rx-ai-design.md, 시안 B 2026-12-25) ══
+     폰이 먼저 다 읽고 → 약 표 자리를 잡아 보낼 사진을 보여 주고 → 사람이 두 가지를 확인하고 눌러야만 보내요.
+     안 되거나 늦으면 이미 읽어 둔 폰 결과로 그대로 이어 가요. 사진·AI 답은 이 층 안에서만 쓰고 닫을 때 버려요. */
+  const aiReady = () => !!(L.aiOn && L.aiOn.who === who_());
+  const aiNoKey = () => 'rxAiNo:' + who_() + ':' + (L.aiOn ? L.aiOn.version : '');
+  const aiSaidNo = () => { try { return localStorage.getItem(aiNoKey()) === '1'; } catch (e) { return false; } };
+  async function aiCheck() {
+    if (!LIVE() || !DB.rxAiStatus) { L.aiOn = null; return; }
+    const w = who_(), r = await DB.rxAiStatus().catch(() => null);
+    L.aiOn = r ? { who: w, agreed: r.agreed, version: r.version } : null; aiRefresh();
+  }
+  const aiUse = () => aiReady() && L.type === 'rx';
+  const camTip = () => aiUse() && L.aiOn.agreed ? '약 표 부분만, 보여 드리고 나서 AI에 보내요' : '찍은 사진은 이 폰에서만 읽어요';
+  function aiLine() {
+    if (!aiUse()) return `<span class="rx-lock">${IC.lock}사진은 이 폰 밖으로 나가지 않아요</span>`;
+    return L.aiOn.agreed ? `<span class="rx-lock">약 표만, 보여 드리고 나서 AI에 보내요</span><button class="ai-lk w" data-act="rx-ai-off">AI로 읽기 끄기</button>`
+      : `<span class="rx-lock">${IC.lock}사진은 이 폰 밖으로 나가지 않아요</span><button class="ai-lk w" data-act="rx-ai-ask">AI로 더 정확하게 읽기 (선택)</button>`;
+  }
+  function aiRefresh() {
+    const t = document.getElementById('rxCamTip'), l = document.getElementById('rxAiLine');
+    if (t) t.textContent = camTip(); if (l) l.innerHTML = aiLine();
+  }
+  function aiDrop() { const a = L.ai; L.ai = null; if (!a) return; if (a.photo) { try { URL.revokeObjectURL(a.photo); } catch (e) { } } a.jpg = ''; a.lines = a.parsed = null; }
+
+  /* ── 겹쳐 올리는 시트(동의·보내기 전 확인) ── */
+  function aiSheet(html) {
+    const old = document.getElementById('rxAiSheet');
+    if (old) { const top = old.scrollTop; old.classList.add('still'); old.innerHTML = html; old.scrollTop = top; return; }
+    ov.insertAdjacentHTML('beforeend', `<div class="rx-dim" id="rxAiDim"></div><div class="rx-sheet" role="dialog" aria-modal="true" aria-labelledby="rxAiT" id="rxAiSheet">${html}</div>`); focusFirst();
+  }
+  function closeAiSheet() { ['rxAiSheet', 'rxAiDim'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); }); }
+  const aiCk = (on) => `<span class="rx-ck ${on ? 'on' : ''}">${IC.ck}</span>`;
+  /* 선택 동의 — 문구 ai-1 (2026-12-26 사용자 확정). 바꾸면 서버 RX_CONSENT 버전도 바꿔 다시 물어요 */
+  function aiAskDraw() {
+    aiSheet(`<div class="rx-grab"></div>
+      <div class="rx-top"><div><small>고르지 않아도 처방전을 찍을 수 있어요</small><h2 id="rxAiT">AI로 더 정확하게<br>읽을까요?</h2></div></div>
+      <button class="rx-cbox2" data-act="rx-ai-c" aria-pressed="${!!L.ac}" data-focus>${aiCk(L.ac)}<span><b>AI로 더 정확하게 읽기 (선택)</b><span class="s">처방전에서 <b style="display:inline;font-size:inherit">약 표 부분 사진만</b> 미국 회사 Vercel을 거쳐 OpenAI에 보내 글자를 읽어요. 보내기 전에 어떤 사진이 나가는지 보여 드려요.</span><span class="s">약 이름은 건강정보예요. AI 학습에는 쓰지 않지만, OpenAI가 악용을 막으려고 보통 30일까지 보관할 수 있고 그동안은 우리가 지울 수 없어요.</span></span></button>
+      <p class="rx-note">동의하지 않아도 이 폰에서 읽을 수 있고, 언제든 끌 수 있어요. 돌보는 분 본인(또는 법정대리인)께도 동의를 받아 주세요.</p>
+      <button class="rx-ok" data-act="rx-ai-yes" ${L.ac && !L.busy ? '' : 'disabled'}>${L.busy ? '동의를 남기는 중이에요…' : '동의하고 AI로 읽기'}</button>
+      <div class="ai-lks"><button data-act="rx-ai-no" ${L.busy ? 'disabled' : ''}>이 폰에서만 읽을게요</button></div>`);
+  }
+  function aiAskOpen() { if (!aiUse() || L.busy) return; L.ac = false; aiAskDraw(); }
+  async function aiYes() {
+    if (!L.ac || L.busy || !aiReady()) return; const step = L.step, run = L.run;
+    L.busy = true; aiAskDraw(); const ok = await DB.rxAiConsent(L.aiOn.version, true); L.busy = false;
+    if (ok && aiReady()) { L.aiOn.agreed = true; try { localStorage.removeItem(aiNoKey()); } catch (e) { } }
+    if (L.step !== step || L.run !== run || !document.getElementById('rxAiSheet')) return;
+    if (!ok) { aiAskDraw(); toast('동의를 남기지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); return; }
+    closeAiSheet(); if (step === 'aiask') aiSendOpen(); else aiRefresh();
+  }
+  function aiNo() {
+    if (L.busy) return; try { localStorage.setItem(aiNoKey(), '1'); } catch (e) { }
+    if (L.step === 'aiask') aiPhone(); else closeAiSheet();
+  }
+  async function aiOff() {
+    if (L.busy || !aiReady()) return; L.busy = true; const ok = await DB.rxAiConsent(L.aiOn.version, false); L.busy = false;
+    if (ok && aiReady()) { L.aiOn.agreed = false; try { localStorage.setItem(aiNoKey(), '1'); } catch (e) { } aiRefresh(); }
+    toast(ok ? 'AI로 읽기를 껐어요. 이제 이 폰에서만 읽어요' : '끄지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');
+  }
+
+  /* ── 보낼 약 표 자리: 폰이 찾은 약 줄 위아래로 넉넉히. 폰이 놓친 약도 들어가게 사람이 확인하고 고쳐요 ── */
+  function aiFrame(o) {
+    const W = o.warp.width, H = o.warp.height, bs = (o.parsed.rows || []).map(r => r.box).filter(Boolean);
+    let y0 = H * 0.2, y1 = H * 0.65;
+    if (bs.length) { const h = Math.max(H * 0.012, bs.reduce((a, b) => a + (b.y1 - b.y0), 0) / bs.length); y0 = Math.min(...bs.map(b => b.y0)) - h * 3.2; y1 = Math.max(...bs.map(b => b.y1)) + h * 3.2; }
+    /* 첫 약보다 위에 있는 사람 정보 줄은 틀 밖으로 */
+    const top = bs.length ? Math.min(...bs.map(b => b.y0)) : y1;
+    o.lines.forEach(l => { if (l.box && l.box.y1 <= top && aiHide(l.text)) y0 = Math.max(y0, l.box.y1 + 4); });
+    const a = Math.max(0, y0 / H), b = Math.min(1, y1 / H), x = 0.01; return [[x, a], [1 - x, a], [1 - x, b], [x, b]];
+  }
+  /* 사람 정보로 보이는 글: 주민번호·전화번호 꼴, 성명·환자, 가족방에 있는 이름. 폰이 못 읽은 글자는 못 가려요(보조 장치) */
+  const PII_NUM = /\d{6}\s*[-–~]?\s*[1-8][\d*]{3,6}|0\d{1,2}[-.\s)]\s?\d{3,4}[-.\s]\d{4}/, PII_LAB = /성\s*명|환\s*자|주\s*민|생년월일/;
+  function aiNames() { const S_ = AS() || {}, n = [S_.pt, me()].concat((S_.members || []).map(m => m && m.name), Object.keys(typeof FAM !== 'undefined' && FAM ? FAM : {})); return [...new Set(n.map(x => String(x || '').replace(/\s/g, '')).filter(x => /^[가-힣]{2,5}$/.test(x)))]; }
+  function aiHide(text) { const t = String(text || ''), q = t.replace(/\s/g, ''); return PII_NUM.test(t) || PII_LAB.test(t) || aiNames().some(n => q.includes(n)); }
+  function aiShot() {
+    const A = L.ai, W = L.warp.width, H = L.warp.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.drawImage(L.warp, 0, 0); g.fillStyle = '#fff'; const names = aiNames();
+    const rows = (A.parsed.rows || []).map(r => r.box).filter(Boolean), cover = (b) => g.fillRect(b.x0 - 4, b.y0 - 4, b.x1 - b.x0 + 8, b.y1 - b.y0 + 8);
+    for (const l of A.lines) {
+      if (!l.box || !aiHide(l.text)) continue;
+      const mid = (l.box.y0 + l.box.y1) / 2, drug = rows.some(b => mid >= b.y0 && mid <= b.y1);
+      if (!drug) { cover(l.box); continue; }
+      /* 약 줄과 겹치면 줄을 통째로 지우지 않고 그 낱말만 */
+      (l.words || []).forEach(w => { const q = String(w.text).replace(/\s/g, ''); if (w.box && (PII_NUM.test(w.text) || names.some(n => q.includes(n)))) cover(w.box); });
+    }
+    const P = A.pts, d = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H), side = Math.max(d(P[0], P[1]), d(P[3], P[2]), d(P[0], P[3]), d(P[1], P[2]));
+    let out = RxWarp.warp(c, P, { maxSide: Math.max(300, Math.min(1600, Math.round(side))) }).canvas, url = '';
+    for (const q of [0.88, 0.75, 0.6]) { url = out.toDataURL('image/jpeg', q); if (url.length < 1300000) break; }
+    c.width = c.height = 0; out.width = out.height = 0; A.jpg = url;
+  }
+  /* 폰이 다 읽은 뒤: 동의했으면 보내기 전 확인, 아직이면 한 번만 묻기. false 면 예전 그대로 폰 결과로 */
+  async function aiBegin(o) {
+    if (!L.aiOn.agreed && aiSaidNo()) return false;
+    const run = L.run, A = { lines: o.aiLines, parsed: o.parsed, photo: '', pw: o.warp.width, ph: o.warp.height, pts: null, k1: false, k2: false, jpg: '' };
+    try { A.pts = aiFrame({ warp: o.warp, lines: A.lines, parsed: A.parsed }); const bl = await new Promise(r => o.warp.toBlob(r, 'image/jpeg', 0.9)); if (!bl) return false; if (L.run !== run || L.step !== 'read') return true; A.photo = URL.createObjectURL(bl); }
+    catch (e) { return false; }
+    aiDrop(); L.ai = A;
+    if (L.aiOn.agreed) aiSendOpen(); else { L.step = 'aiask'; L.ac = false; aiAskDraw(); }
+    return true;
+  }
+  function aiSendOpen() {
+    if (!L.ai || !L.warp) return; const A = L.ai; A.k1 = A.k2 = false;
+    try { aiShot(); } catch (e) { aiPhone(); return; }
+    if (L.step === 'aicrop') { L.step = 'read'; draw(); setReadStep(4); }
+    L.step = 'aisend'; closeAiSheet(); aiSendDraw();
+  }
+  function aiSendDraw() {
+    const A = L.ai; if (!A) return;
+    aiSheet(`<div class="rx-grab"></div>
+      <div class="rx-top"><div><small>노란 틀 안쪽만 AI에 보내요</small><h2 id="rxAiT">이 사진을 보낼까요?</h2></div></div>
+      <img class="ai-cut" src="${A.jpg}" alt="AI에 보낼 약 표 사진">
+      <button class="ai-ck" data-act="rx-ai-k" data-v="k1" aria-pressed="${A.k1}" data-focus>${aiCk(A.k1)}약이 모두 보여요</button>
+      <button class="ai-ck" data-act="rx-ai-k" data-v="k2" aria-pressed="${A.k2}">${aiCk(A.k2)}이름·주민번호는 안 보여요</button>
+      <button class="rx-ok" data-act="rx-ai-send" ${A.k1 && A.k2 ? '' : 'disabled'}>AI로 읽기</button>
+      <div class="ai-lks"><button data-act="rx-ai-fix">틀 고치기</button><button data-act="rx-ai-phone">이 폰에서만 읽기</button></div>`);
+  }
+  function vAiRead() {
+    const steps = ['약 표만 보내기', 'AI가 글자 읽기', '폰에서 읽은 것과 비교하기', '칸에 나눠 담기'];
+    return `<div class="sc-wrap read" role="dialog" aria-modal="true" aria-label="AI가 약 이름을 읽고 있어요" id="rxReadWrap">
+      <div class="sc-view"><div class="ai-sent"><img class="ai-cut" src="${L.ai.jpg}" alt=""><p>이 부분만 보냈어요</p></div></div>
+      ${head('AI가 약 이름을 읽고 있어요')}
+      <div class="sc-foot"><div class="rx-steps" id="rxSteps" aria-live="polite" style="padding-bottom:20px">${steps.map((t, i) => `<div class="${i === 0 ? 'done' : i === 1 ? 'on' : ''}"><i>${IC.ck}</i>${t}</div>`).join('')}</div>
+        <div class="rx-two"><button class="l" data-act="rx-ai-phone">폰에서 읽은 것으로 계속</button></div></div></div>`;
+  }
+  /* 폰 결과로 계속: 기다리던 AI 답은 늦게 와도 버려요 */
+  function aiPhone(msg) {
+    if (!L.rx) return; L.run = (L.run || 0) + 1; closeAiSheet();
+    if (L.step === 'aicrop') { L.step = 'read'; draw(); setReadStep(4); }
+    L.step = 'rx'; showSheet(); aiDrop(); if (msg) toast(msg);
+  }
+  const AI_WHY = { day: '오늘 AI로 읽을 수 있는 횟수를 다 썼어요', month: '이번 달 AI로 읽을 수 있는 횟수를 다 썼어요', slow: 'AI가 늦어져요', consent: 'AI 동의를 다시 확인해야 해요' };
+  async function aiSend() {
+    const A = L.ai; if (!A || !A.k1 || !A.k2 || L.step !== 'aisend' || !aiReady() || !L.aiOn.agreed) return;
+    const run = (L.run = (L.run || 0) + 1), t0 = Date.now(), alive = () => L.run === run && L.step === 'airead' && L.ai === A;
+    L.step = 'airead'; draw();
+    const r = await DB.rxAiRead(A.jpg.split(',')[1]).catch(() => ({ ok: false, why: 'ai' })); if (!alive()) return;
+    if (r && r.why === 'consent' && L.aiOn) L.aiOn.agreed = false;
+    if (!r || !r.ok || !Array.isArray(r.rows) || !r.rows.length) { aiPhone((AI_WHY[r && r.why] || 'AI가 읽지 못했어요') + '. 이 폰에서 읽은 것을 보여 드려요'); return; }
+    let rx; try { setReadStep(2); await frame2(); if (!alive()) return; rx = aiMerge(r.rows, L.rx, A.parsed); rx.more = !!r.more; } catch (e) { if (alive()) aiPhone('AI가 읽지 못했어요. 이 폰에서 읽은 것을 보여 드려요'); return; }
+    L.rx = rx; statStart(); L.readMs = (L.readMs || 0) + (Date.now() - t0);
+    setReadStep(4); await new Promise(z => setTimeout(z, 250)); if (!alive()) return;
+    L.step = 'rx'; showSheet(); aiDrop();
+  }
+
+  /* ── 합치기: AI 답을 그대로 믿지 않아요 (§3-3) ──
+     사전에 있고 폰과 같음 → 보통 줄 · 폰과 다름/사전에 없음/흐림 → 물어봄 · AI만 찾음 → 글씨로 알림(규칙 나) · 폰만 찾음 → 물어봄 */
+  const aiKey = (s) => window.RxParse.pretty(unitTxt(s)).replace(/\([^)]*\)/g, '').replace(/\s/g, '').toLowerCase();
+  let aiDict = null;
+  function aiKnown(n) { if (!aiDict || aiDict.src !== ENG.dict) aiDict = { src: ENG.dict, set: new Set((ENG.dict || []).map(d => aiKey(d[0]))) }; return aiDict.set.has(aiKey(n)); }
+  /* 이름을 사람이 고르게: 이미 정해진 줄도 고를 때까지 넣기가 막혀요 */
+  function askName(it, cands, ask) {
+    const seen = new Set(); it.kind = 'name'; it.ask = ask || ''; it.choice = null; it.existing = false; it.famName = ''; it.chg = ''; it.name = ''; it.prod = ''; it.mg = null; it.near = false;
+    it.cands = cands.filter(c => c && c.v && !seen.has(aiKey(c.v)) && seen.add(aiKey(c.v))).slice(0, 4);
+  }
+  /* 정해진 줄·묻는 줄에서 후보 꺼내기 */
+  const candsOf = (it, note) => it.kind !== 'name' ? [it.existing ? { v: it.famName || it.name, prod: it.prod, note: FAMN } : { v: it.name, prod: '', note, ai: true }]
+    : (it.mg ? it.mg.opts.map(o => ({ v: it.mg.name + ' ' + o, prod: '', note })).filter(c => !it.mg.sel || c.v.endsWith(' ' + it.mg.sel)).slice(0, 2) : []).concat(it.cands || []);
+  function aiMerge(rows, phone, parsed) {
+    const P = window.RxParse, ph = phone.items, S0 = (n) => String(n == null ? '' : n), used = new Set(), pair = [];
+    /* 이름이 가까운 것부터 짝짓기(같으면 순서가 가까운 쪽) */
+    const all = []; rows.forEach((a, i) => { if (a.name) ph.forEach((p, j) => { const d = Math.min(P.dJ(a.name, p.read || ''), p.name && p.kind !== 'name' ? P.dJ(a.name, p.prod || p.name) : 1); if (d < 0.4) all.push([d + Math.abs(i - j) * 0.005, i, j]); }); });
+    all.sort((x, y) => x[0] - y[0]).forEach(([, i, j]) => { if (pair[i] == null && !used.has(j)) { pair[i] = j; used.add(j); } });
+    /* AI가 이름을 못 읽은 줄: 앞뒤 짝 사이에 폰 줄이 딱 하나 남으면 그 줄 */
+    rows.forEach((a, i) => {
+      if (a.name || pair[i] != null) return; let lo = -1, hi = ph.length;
+      for (let k = i - 1; k >= 0; k--) if (pair[k] != null) { lo = pair[k]; break; } for (let k = i + 1; k < rows.length; k++) if (pair[k] != null) { hi = pair[k]; break; }
+      const fr = ph.map((_, j) => j).filter(j => j > lo && j < hi && !used.has(j)); if (fr.length === 1) { pair[i] = fr[0]; used.add(fr[0]); }
+    });
+    /* 폰이 글자를 깨뜨려 이름으로는 못 짝지은 줄: 앞뒤 짝 사이 같은 자리에서 함량이 같거나(또는 세 숫자가 모두 같고) 폰이 비슷한 약도 못 댄 줄이면
+       같은 줄로 봐요. 이름은 견줄 수 없으니 'AI만 찾은 약'으로 알리고, 자리(원본 보기)만 빌려요 */
+    const weak = [], gapOf = (i) => { let lo = -1, hi = ph.length; for (let k = i - 1; k >= 0; k--) if (pair[k] != null) { lo = pair[k]; break; } for (let k = i + 1; k < rows.length; k++) if (pair[k] != null) { hi = pair[k]; break; } return [lo, hi]; };
+    const mgOf = (n) => (unitTxt(n).toLowerCase().match(/[\d.\/]+(?=\s*(?:mcg|mg|g))/g) || []).pop() || '';
+    rows.forEach((a, i) => {
+      if (!a.name || pair[i] != null) return; const [lo, hi] = gapOf(i), free = ph.map((_, j) => j).filter(j => j > lo && j < hi && !used.has(j) && ph[j].kind === 'name' && !(ph[j].cands || []).length), m = mgOf(a.name);
+      let need = 0; for (let k = 0; k < rows.length; k++) if (pair[k] == null && rows[k].name) { const g = gapOf(k); if (g[0] === lo && g[1] === hi) need++; }
+      const same = (p) => ['dose', 'freq', 'days'].every(k => num(a[k]) === num(p[k])); let j = free.find(x => m && mgOf(ph[x].read) === m);
+      if (j == null && need >= free.length) j = free.find(x => same(ph[x]) && (!mgOf(ph[x].read) || !m)); if (j != null) { weak[i] = j; pair[i] = j; used.add(j); }
+    });
+    const items = rows.slice(0, 20).map((a, i) => {
+      const pw = weak[i] != null ? ph[weak[i]] : null, p = !pw && pair[i] != null ? ph[pair[i]] : null, nm = S0(a.name).trim(), id = 'r' + (i + 1);
+      const it = rowToItem({ read: nm || (p ? p.read : ''), dose: S0(a.dose), freq: S0(a.freq), days: S0(a.days), usage: S0(a.usage), unit: p ? p.unit : '', box: p ? p.box : pw ? pw.box : null, conf: 95 }, id);
+      const known = !!nm && aiKnown(nm), inCard = !!nm && cardMeds().some(r => aiKey(r[0]) === aiKey(nm));
+      /* 사전에 글자까지 똑같이 있으면 '비슷한 다른 약' 때문에 다시 묻지 않아요. 카드에 비슷한 약이 있을 때는 그대로 물어요 */
+      if (it.kind === 'name' && known && !it.near && !(it.cands || []).some(c => c.note === FAMN)) { it.name = P.pretty(nm); it.prod = it.name; it.existing = false; it.mg = null; it.cands = null; it.kind = 'num'; }
+      if (!nm) askName(it, p ? candsOf(p, '폰이 읽은 이름') : [], '');
+      else if (a.unclear) askName(it, candsOf(it, 'AI가 읽은 이름').concat(p ? candsOf(p, '폰이 읽은 이름') : []), '');
+      /* 사전에도 카드에도 없는 이름은 비슷한 약으로 저절로 바꾸지 않아요 (리피토정 → 리피톨정) */
+      else if (!known && !inCard) askName(it, [{ v: P.pretty(nm), prod: '', note: '읽은 그대로 · 약 목록에는 없는 이름이에요', ai: true }].concat(candsOf(it, '비슷한 약')), '');
+      else if (p && it.kind !== 'name') {
+        const me_ = aiKey(nm), pn = p.kind !== 'name' ? [p.name, p.prod] : candsOf(p, '').map(c => c.v);
+        const same = pn.some(v => v && aiKey(v) === me_) || (p.kind !== 'name' && p.existing && it.existing && p.famName === it.famName && strKey(strOf(p.src)) === strKey(strOf(it.src)));
+        if (!same) askName(it, candsOf(it, 'AI가 읽은 이름').concat(candsOf(p, '폰이 읽은 이름')), 'diff');
+      }
+      if (!p && nm) it.aiOnly = true;
+      /* 숫자: 둘 다 있을 법한 값인데 서로 다르면 사람이 골라요. AI가 못 읽은 칸은 비워 둬요 */
+      if (p) for (const k of ['dose', 'freq', 'days']) if (okNum(k, it[k], it.unit) && okNum(k, p[k], p.unit) && num(it[k]) !== num(p[k])) (it.diff = it.diff || {})[k] = { ai: it[k], ph: p[k] };
+      it._j = pair[i]; return it;
+    });
+    /* 폰만 찾은 줄: 버리지 않고 제자리(앞 줄 다음)에 물어보는 줄로 */
+    ph.forEach((p, j) => {
+      if (used.has(j)) return;
+      /* AI 줄에 이미 있는 약을 폰이 한 번 더(또는 깨뜨려) 읽은 줄은 빼요: 이름이 같고 함량이 같거나 폰이 함량을 못 읽음 */
+      const pv = p.kind !== 'name' ? p.prod || p.name : ((p.cands || [])[0] || {}).v || '', ps = strKey(strOf(pv)) || mgOf(p.read);
+      if (pv && items.some(it => { const n = it.kind === 'name' ? it.read : it.prod || it.name; return aiKey(plainName(n)) === aiKey(plainName(pv)) && (!ps || strKey(strOf(n)) === strKey(strOf(pv))); })) return;
+      if (p.kind !== 'name') askName(p, candsOf(p, '폰이 읽은 이름'), 'phone'); else p.ask = 'phone';
+      p.id = 'p' + (j + 1); p._j = j; let at = -1; items.forEach((it, i) => { if (it._j != null && it._j < j) at = i; }); items.splice(at + 1, 0, p);
+    });
+    items.forEach(it => { delete it._j; });
+    const R = buildRx(parsed, items); R.engine = 'ai'; R.mode = 'list'; return R;
+  }
+  const DIFF_Q = { dose: '한 번에 얼마나인가요?', freq: '하루에 몇 번인가요?', days: '며칠 치인가요?' }, DIFF_U = { dose: '', freq: '번', days: '일' };
+  const diffKeys = (it) => it.diff ? ['dose', 'freq', 'days'].filter(k => it.diff[k]) : [];
+  const diffHTML = (it, ks) => ks.map(k => { const d = it.diff[k], b = (v, s) => `<button data-act="rx-ai-num" data-id="${it.id}" data-k="${k}" data-v="${T(v)}">${T(v)}${k === 'dose' && it.unit ? T(it.unit) : DIFF_U[k]}<small>${s}</small></button>`; return `<div class="ai-w"><p>${DIFF_Q[k]}</p><div class="ai-two">${b(d.ai, 'AI가 읽은 값')}${b(d.ph, '폰이 읽은 값')}</div></div>`; }).join('');
+
   /* ── 닫기: 사진·편 사진·읽은 결과 모두 비움 ── */
   function closeAll() {
     L.readT.forEach(clearTimeout); L.readT = []; L.run = (L.run || 0) + 1; camStop(); dropPhoto();
@@ -1152,7 +1389,9 @@
   function back() {
     if (!isOpen()) return false;
     if (ov.querySelector('.rx-zoom')) { ov.querySelector('.rx-zoom').remove(); return true; }
-    if (L.step === 'consent' || L.step === 'rx' || L.step === 'op') closeSheetAnim(closeAll); else closeAll();
+    if (L.step === 'crop' && document.getElementById('rxAiSheet')) { closeAiSheet(); return true; }
+    if (L.step === 'aicrop') { aiSendOpen(); return true; }
+    if (L.step === 'consent' || L.step === 'rx' || L.step === 'op' || L.step === 'aiask' || L.step === 'aisend') closeSheetAnim(closeAll); else closeAll();
     return true;
   }
   window.rxBack = back;
@@ -1169,7 +1408,7 @@
   const who_ = () => (AS() && AS().memberId) || 'demo';
   function goCam() { L.step = 'cam'; draw(); camStart(); engine().catch(() => { }); }   /* 찍는 동안 도구를 미리 받아 둬요 */
   async function rxOpen() {
-    mount(); L.c1 = L.c2 = false;
+    mount(); L.c1 = L.c2 = false; aiCheck();
     if (L.consent !== who_() && LIVE()) { try { if (await DB.rxConsentHas(CONSENT_V)) L.consent = who_(); } catch (e) { } }
     L.step = L.consent === who_() ? 'cam' : 'consent'; draw(); if (L.step === 'cam') { camStart(); engine().catch(() => { }); }
   }
@@ -1194,7 +1433,7 @@
     let row;
     if (L.rx) { const its = L.rx.items, read = its.filter(i => i._n0 !== undefined);
       row = { kind: 'rx', items: cl(read.length), name_fixed: cl(its.filter(i => i.kind === 'name' && i.on && !i.removed && (i.choice || i.cat || i.typing)).length),
-        num_fixed: cl(read.filter(i => [i.dose, i.freq, i.days].join('|') !== i._n0).length), dropped: cl(its.filter(i => !i.on || i.removed).length), saved: !!saved, read_ms: ms }; }
+        num_fixed: cl(read.filter(i => [i.dose, i.freq, i.days].join('|') !== i._n0).length), dropped: cl(its.filter(i => !i.on || i.removed).length), saved: !!saved, read_ms: ms, engine: L.rx.engine === 'ai' ? 'ai' : 'phone' }; }
     else if (L.op) row = { kind: 'op', items: cl(L.op._n0 || L.op.items.length), name_fixed: 0, num_fixed: 0, dropped: cl(L.op.items.filter(i => !i.on).length), saved: !!saved, read_ms: ms };
     if (row) DB.ocrStat(row).catch(() => { });
   }
@@ -1373,10 +1612,21 @@
       case 'rx-c1': L.c1 = !L.c1; ov.innerHTML = vConsent(); ov.querySelector('.rx-sheet').classList.add('still'); ov.querySelector('.rx-dim').classList.add('still'); break;
       case 'rx-c2': L.c2 = !L.c2; ov.innerHTML = vConsent(); ov.querySelector('.rx-sheet').classList.add('still'); ov.querySelector('.rx-dim').classList.add('still'); break;
       case 'rx-consent-ok': consentOk(); break;
-      case 'rx-type': L.type = el.dataset.v; ov.querySelectorAll('.rx-seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === L.type))); break;
+      case 'rx-type': L.type = el.dataset.v; ov.querySelectorAll('.rx-seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === L.type))); aiRefresh(); break;
       case 'rx-shoot': shoot(); break;
       case 'rx-retake': L.run = (L.run || 0) + 1; dropPhoto(); if (L.warp) { L.warp.width = L.warp.height = 0; L.warp = null; } L.rx = L.op = null; L.step = 'cam'; draw(); camStart(); break;
       case 'rx-read': startRead(); break;
+      case 'rx-ai-ask': aiAskOpen(); break;
+      case 'rx-ai-c': L.ac = !L.ac; aiAskDraw(); break;
+      case 'rx-ai-yes': aiYes(); break;
+      case 'rx-ai-no': aiNo(); break;
+      case 'rx-ai-off': aiOff(); break;
+      case 'rx-ai-k': if (L.ai) { const k = el.dataset.v; L.ai[k] = !L.ai[k]; aiSendDraw(); } break;
+      case 'rx-ai-fix': if (L.ai) { L.step = 'aicrop'; draw(); } break;
+      case 'rx-ai-cropok': aiSendOpen(); break;
+      case 'rx-ai-send': aiSend(); break;
+      case 'rx-ai-phone': aiPhone(); break;
+      case 'rx-ai-num': if (it && it.diff && it.diff[el.dataset.k]) { it[el.dataset.k] = el.dataset.v; delete it.diff[el.dataset.k]; if (el.dataset.k === 'freq') { it.freqManual = true; it.freqHot = false; } it.sub = subOf(it); redrawSheet(); } break;
       case 'rx-tog': if (it) { it.on = !it.on; redrawSheet(); } break;
       case 'rx-refill': L.rx.refill = !L.rx.refill; redrawSheet(); break;
       case 'rx-pick': if (it && el.dataset.v) { it.choice = el.dataset.v; it.typing = false; it.existing = el.dataset.fam === '1'; it.famName = ''; it.chg = ''; if (it.existing) { linkRow(it, it.choice, it.read); it.choice = it.famName; } else linkPicked(it); redrawSheet(); } break;
@@ -1438,7 +1688,7 @@
       const q = t.value.replace(/\s/g, ''), box = document.getElementById('rxSugg');
       if (box) box.innerHTML = q.length >= 2 ? suggHTML(it, q) : '';
     } else if (t.dataset.num) {
-      const it = L.rx.items.find(i => i.id === t.dataset.id); if (!it) return; it[t.dataset.num] = t.value;
+      const it = L.rx.items.find(i => i.id === t.dataset.id); if (!it) return; it[t.dataset.num] = t.value; if (it.diff) delete it.diff[t.dataset.num];
       if (t.dataset.num === 'freq') { it.freqManual = true; it.freqHot = false; }   /* 직접 고친 하루 횟수가 우선 */
       const b = badOf(it), wrap = t.closest('.rx-num');
       wrap.querySelectorAll('.rx-nums input').forEach(inp => { const bad = b.includes(inp.dataset.num); inp.closest('label').classList.toggle('bad', bad); inp.setAttribute('aria-invalid', String(bad)); });

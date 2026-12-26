@@ -39,6 +39,8 @@
 | 간병일지(v3, 옛 특이사항 테이블) | 보기·쓰기·고치기 | O/O | RLS care_notes(select 전원, insert can_edit, update·delete 본인) | 한 사람 하루 한 편(room·member·day 유니크). 알림 없음, 실시간만 (0024·0025, 2026-11-14) |
 | 처방전·소견서 찍기 동의(2026-12-23) | 남기기·보기 | 남기기 O/O(본인 것만) · 보기 O/O | RLS consents(select 같은 방, insert can_edit + 본인 member 행만, 고치기·지우기 정책 없음) | 사람마다·종류(rx_privacy·rx_health)·문구 버전마다 한 줄. 버전이 바뀌면 다시 물음 (0041) |
 | 처방전·소견서 읽기 통계(2026-12-23) | 남기기 | O/O · 보기 X/X(운영자 함수만) | RLS ocr_stats(insert can_edit, select 정책 없음) | 숫자만(찾은 줄·고친 수·뺀 수·넣었나·걸린 시간). 약 이름·글 없음 (0041) |
+| 처방전 AI 읽기 동의(2026-12-26) | 켜기·끄기·보기 | 켜기·끄기 O/O(본인 것만) · 보기 O/O | RLS ai_consents(select 같은 방, insert can_edit + 본인 member 행만, 고치기·지우기 정책 없음) | 덧붙이기만 하고 마지막 줄이 지금 상태. 시각은 서버가 정함 (0042) |
+| 처방전 AI 읽기 횟수(2026-12-26) | 남기기·보기 | X/X(서버만) | ai_usage 정책 없음, ai_take 는 service_role 만 | 숫자만, 90일 뒤 정리. 허용한 가족방만 하루 10장·전체 한 달 300장 (0042, 2026-12-27 적용) |
 | 엄마 화면 글자 크기 | 고치기 | O/O | RLS rooms_update(primary·admin) | rooms.big, 가족 자기 글자 크기는 그 폰에만 (0025) |
 | 가족에게 요즘 마음 말하기 | 보내기 | O/X | 함수 mind_tell(primary 만) | 하루 한 번, 가족 전원 푸시 (0025) |
 | 안부 | 보내기 | X/O | RLS cheers_insert | 가족 탭 "보낸 안부"(가족) / "받은 안부"(주 간병인) |

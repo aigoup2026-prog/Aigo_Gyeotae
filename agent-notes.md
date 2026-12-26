@@ -4,6 +4,7 @@
 > 사실의 근거는 adr.md(결정), log.md(날짜별 기록), redesign.md(개편 R1)에 있고, 여기는 그것을 한 장으로 압축한 것이다. 바뀌면 이 문서도 같이 고친다.
 
 ## 0. 지금 어디까지 와 있나 (2026-11-14 갱신)
+- **처방전 AI로 읽기(2026-12-27, rx-ai-design.md·ADR-024)**: 선택 동의한 사람만 약 표 사진을 Vercel AI Gateway→OpenAI gpt-4.1-mini 로. 0042 적용·rx-read 는 비밀값 없이 배포(꺼짐). 앱은 rxAiStatus 가 null 이면 예전 그대로. 동의 문구(ai-1)를 바꾸면 RX_CONSENT 도 바꾼다. 크레딧은 사지 않는다(무료 5달러가 없어짐). 시험: docs/rx-ai-test/app-test.js·server-test.mjs.
 - **간병일지 칸 문구 규칙 적용됨(2026-11-29)**: diaryBadge()(포스터 vCard 간병일지 줄) — 본인 오늘 ✓ 오늘 / 가족만 OOO 님 작성 / N일 전(7일 이상 날짜) / 아직 기록이 없어요. 시안 docs/diary-badge/compare2.png.
 - **팀 시연판 반영 시작(2026-11-28)**: 기준 파일 docs/team/gyeote_demo.html(우리 앱 v3 포스터판에 팀이 덧붙인 판 — 글꼴·대비 등 목록 밖 변경도 있으니 사용자가 고른 것만 옮긴다). 적용: 처방전·소견서 찍어서 넣기(index.html 맨 끝 블록, '구현 예정'·넣기 막음, 실제 AI 없음), 세부 시간(S.draftClock)·장보기 칩 뺌·쉼 날씨 설명 뺌·탭 바 +4px·돌봄 카드 고치기 검은 줄(11-28). 돌보시는 분 프로필(11-28, 0039 patient_profiles·ADR-023: 건강 칸 따로 동의·서버 check, 저장은 update→없으면 insert, 사진 photos/<room>/profile/). 팀 시연판 목록은 다 옮김.
 - **마음 날씨 사진 적용됨(2026-11-25, ADR-022, photo-design.md)**: 남기기 → 바로 한 마디 창(말로 남기기 옆 사진 보내기, 버튼 이대로 남기기), 쉼 탭 B(안내 문구·카메라·사진 보내기), 가족 엄마 마음 큰 카드·오늘 칸·크게 보기(S.photoView). 코드는 index.html 맨 끝 "마음 날씨 사진" 블록(vMindPop·vMind·vKidMind·vKidHome 감싸기, ph-* 누름은 앞단 click capture). 서버 0038·send-push minds.photo·voice-cleanup. 사진 경로 표시는 서명 주소라 `data-photo` 로 그리고 fillPhotos 가 채움.

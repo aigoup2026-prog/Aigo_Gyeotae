@@ -165,3 +165,5 @@ docs/rx-dose/out/*.html
 docs/rx-dose/out/*.js
 docs/rx-swap/out/*.html
 docs/rx-swap/out/*.js
+docs/rx-ai-test/out/
+docs/rx-ai-ui/out/

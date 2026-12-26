@@ -463,6 +463,25 @@ window.DB = (() => {
     if (error) { warn('rxConsentSave', error); return false; }
     return true;
   }
+  /* ───────── 처방전 AI 읽기 (0042, rx-read). 허용한 가족방이 아니거나 꺼져 있으면 null → 화면은 예전 그대로 ───────── */
+  async function rxAiStatus() {             // { agreed, version } 또는 null
+    const s = S(); if (!sb() || !s.room || !s.memberId) return null;
+    try { await uid(); const { data, error } = await invoke('rx-read', { action: 'status' }); return !error && data && data.ok ? { agreed: !!data.agreed, version: String(data.version || '') } : null; }
+    catch (e) { return null; }
+  }
+  async function rxAiConsent(version, agreed) {   // 동의·끄기 모두 한 줄 덧붙이기(마지막 줄이 지금 상태, 시각은 서버)
+    const s = S(); if (!sb() || !s.room || !s.memberId) return false;
+    try {
+      const { error } = await timed(sb().from('ai_consents').insert({ room_id: s.room, member_id: s.memberId, version, agreed: !!agreed }));
+      if (error) { warn('rxAiConsent', error); return false; } return true;
+    } catch (e) { warn('rxAiConsent', e); return false; }
+  }
+  async function rxAiRead(image) {          // 약 표 사진(base64) → { ok, rows, more } 또는 { ok:false, why }. 25초까지만 기다려요
+    try {
+      const { data, error } = await timed(sb().functions.invoke('rx-read', { body: { image } }), 25000);
+      return error || !data ? { ok: false, why: 'ai' } : data;
+    } catch (e) { return { ok: false, why: e && e.message === 'timeout' ? 'slow' : 'ai' }; }
+  }
   async function ocrStat(row) {             // 숫자만(약 이름·글 없음). 앱은 넣기만, 못 읽음. 실패해도 화면엔 영향 없음
     const s = S(); if (!sb() || !s.room) return false;
     const { error } = await sb().from('ocr_stats').insert(Object.assign({ room_id: s.room }, row));
@@ -794,7 +813,7 @@ window.DB = (() => {
   function clearPendingJoin() { try { localStorage.removeItem(PJ); } catch (_) {} }
 
   return { uid, myMember, ensureRoom, syncRoom, detachThisPhone, start, reload, loadSnapshot, subscribe, stop,
-    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveProfile, uploadProfilePhoto, deleteDiary, rxConsentHas, rxConsentSave, ocrStat, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
+    sendMood, addTask, deleteTask, setDone, askTask, unaskTask, readAsk, takeTask, addSlot, takeSlot, doneSlot, saveCard, cardShareIssue, cardRead, sendCheer, markCheersRead, uploadVoice, voiceUrl, removeVoice, uploadPhoto, photoUrl, photoUrlNow, removePhoto, saveProfile, uploadProfilePhoto, deleteDiary, rxConsentHas, rxConsentSave, rxAiStatus, rxAiConsent, rxAiRead, ocrStat, saveMind, setMindShare, saveDiary, setBig, mindTell, restCreate, restAssign, restStep, restOrg, restDelete, members: () => members,
     sosStart, sosAck, sosEnd, savePushSubscription, removePushSubscriptions, setMemberPhone, setSosFirst, setNoNewsAt, addAppLessMember, setMemberRole, transferPrimary, removeMember, calFeed,
     issueInvite, acceptInvite, setPendingJoin, pendingJoin, clearPendingJoin, relinkIssue, relinkVerify, relinkPeek };
 })();
