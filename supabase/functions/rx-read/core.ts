@@ -67,7 +67,7 @@ export async function handle(uid: string | null, body: Record<string, unknown>, 
   const me = await db.member(uid);
   if (!me || (me.expires_at && new Date(me.expires_at) < new Date())) return { status: 403, body: { error: "가족방 구성원이 아니에요" } };
   if (!["primary", "admin", "family"].includes(me.role)) return { status: 403, body: { error: "처방전은 가족만 넣을 수 있어요" } };
-  if (!env.on || !env.key || !env.model || !env.provider || !env.version || !env.rooms.includes(me.room_id)) return no("off");
+  if (!env.on || !env.key || !env.model || !env.provider || !env.version || !(env.rooms.includes("*") || env.rooms.includes(me.room_id))) return no("off");
   const c = await db.consent(me.id), agreed = !!c && c.agreed && c.version === env.version;
   if (body.action === "status") return { status: 200, body: { ok: true, agreed, version: env.version } };
   if (!agreed) return no("consent", { version: env.version });

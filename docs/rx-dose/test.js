@@ -77,6 +77,23 @@ function run(shot){
     T.open([['노바스크정 5mg','한 번에 1알 · 하루 1번 · 아침 식후']],[row('노바스크정 10mg',2,'아침 저녁 식후',{dose:'0.5'})]);ok('셋 다 바뀜',/함량, 한 번에 먹는 양, 먹는 횟수가 바뀌었나요/.test(card().textContent)&&/처방전대로 바꾸기/.test(card().textContent),card().textContent);pick('new');await T.save();await W(500);ok('셋 다 저장',T.meds()[0][0]==='노바스크정 10mg'&&T.meds()[0][1].startsWith('한 번에 반 알 · 하루 2번')&&/ · 5mg, 1알, 하루 1번에서 바뀜/.test(T.meds()[0][1]),T.meds());
     T.open(T.meds(),[row('노바스크정 5mg',2,'아침 저녁 식후',{dose:'0.5'})]);pick('new');await T.save();await W(500);ok('다시 바뀌면 옛 기록이 남지 않음',!/1알/.test(T.meds()[0][1])&&(T.meds()[0][1].match(/바뀜/g)||[]).length===1,T.meds());
     T.open([],[row('노바스크정 10mg',1)]);hit('[data-act="rx-edit"]',card());{const i=card().querySelector('[data-num="dose"]');i.value='0.5';i.dispatchEvent(new Event('input',{bubbles:true}));}ok('고치는 중에도 위 글이 바로 바뀜',/한 번에 반 알/.test(card().querySelector('.rx-chd .s').textContent),card().textContent);T.close();
+    /* 알아볼 수 없는 줄 모으기(12-27 시안 B) */
+    const jr=(t,y,d)=>row(t,1,'',{conf:15,days:d||'28',box:{x0:20,y0:y,x1:980,y1:y+60}}),JK=[row('노바스크정 10mg',1),jr('줘제 ㅅㅣ 잠고',100),jr('시옹 가 간 고부',200,'170'),jr('쿠레 ㅅ 토 1Orn',300)];
+    const paper=()=>{const c=document.createElement('canvas');c.width=1000;c.height=400;const g=c.getContext('2d');g.fillStyle='#F4F1EA';g.fillRect(0,0,1000,400);g.fillStyle='#222';g.font='36px "Malgun Gothic"';g.textBaseline='middle';[['조제 시 참고사항',130],['사용기간 교부일로부터 3일간',230],['크레스토정 10mg                    1      1      28',330]].forEach(([t,y])=>g.fillText(t,30,y));return c};
+    const jb=()=>document.getElementById('rxJunk'),jk=(i,v)=>hit('[data-act="rx-jk"][data-v="'+v+'"]',jb().querySelectorAll('.jk-r')[i]);
+    T.open([],JK);T.L.warp=paper();T.redraw();{const n=T.L.rx.items.filter(i=>i.junk).length;ok('깨진 줄 셋은 한 상자로, 카드는 따로 안 나옴',n===3&&jb().querySelectorAll('.jk-r').length===3&&!card(2)&&jb().querySelectorAll('canvas').length===3,[n,T.L.rx.items.map(i=>[i.read,i.cands])]);}
+    ok('고르기 전: 넣기 막힘, 하나로 셈, 약 1가지',btn().disabled&&T.counts().pend===1&&/약 1가지/.test(document.getElementById('rxSheet').textContent),T.counts());
+    ok('깨진 줄의 날수는 약 타 오는 날에 안 섞임',!/170일치/.test(document.getElementById('rxSheet').textContent));
+    if(shot==='junk'){jk(0,'no');jb().scrollIntoView({block:'center'});return;}
+    jk(0,'no');jk(1,'no');ok('둘만 고르면 아직 막힘',btn().disabled&&jb().querySelectorAll('.on').length===2);
+    jk(2,'yes');ok('약이에요: 이름 칸이 열리고 종이 조각도 보임',!!card(4)&&!!card(4).querySelector('[data-edit="name"]')&&!!card(4).querySelector('canvas')&&btn().disabled,card(4)&&card(4).textContent);
+    if(shot==='junkyes')return;
+    ok('나머지는 접힘',!jb()&&/약이 아닌 줄 2개를 뺐어요/.test(document.getElementById('rxSheet').textContent));
+    {const i=card(4).querySelector('[data-edit="name"]');i.value='크레스토정 10mg';i.dispatchEvent(new Event('input',{bubbles:true}));}ok('이름을 쓰면 넣기 열림',!btn().disabled,T.counts());
+    hit('[data-act="rx-jkopen"]',document);ok('다시 보기: 고른 것 그대로',jb().querySelectorAll('.jk-r').length===2&&jb().querySelectorAll('.on').length===2);
+    await T.save();await W(500);ok('저장: 약 두 가지만',T.meds().length===2&&T.meds()[1][0]==='크레스토정 10mg',T.meds());
+    T.open([],JK);jk(2,'yes');hit('[data-act="rx-del"]',card(4));ok('약이에요 뒤 빼면 다시 상자로(아니에요)',!card(4)&&T.L.rx.items[3].jk==='no'&&T.L.rx.items[3].on===false);jk(0,'no');jk(1,'no');await T.save();await W(500);ok('모두 아니에요: 읽힌 약만 저장',T.meds().length===1,T.meds());
+    T.open([],[jr('줘제 ㅅㅣ 잠고',100)]);jk(0,'no');ok('남은 약이 없으면 넣기 막힘',btn().disabled);T.close();
   })().catch(e=>out.push('실패 멈춤 → '+e.stack)).then(()=>{if(!shot){const p=document.createElement('pre');p.id='T_OUT';p.textContent=out.join('\n')+'\n끝';document.body.appendChild(p);}});
 }
 const css='*{animation:none!important;transition:none!important}#gtSplash{display:none!important}html,body{width:393px!important;height:793px!important;overflow:hidden!important}body.live .phone{width:393px!important;max-width:393px!important;height:793px!important;margin:0!important}#app{height:793px!important;max-height:793px!important}';
@@ -86,4 +103,4 @@ const go=k=>new Promise(res=>{const f=path.join(OUT,`t-${k||'run'}.html`);
     .replace('</body>',`<script>window.addEventListener('error',e=>{document.title='ERR '+e.message});setTimeout(()=>(${run})(${JSON.stringify(k)}),1300)</script></body>`));
   const a=['--headless=new','--disable-gpu','--hide-scrollbars','--no-first-run','--allow-file-access-from-files','--user-data-dir='+path.join(os.tmpdir(),'rxdt-'+(k||'run')),'--virtual-time-budget=25000','--window-size=393,793'];
   execFile(CH,a.concat(k?['--screenshot='+path.join(OUT,`t-${k}.png`)]:['--dump-dom'],'file:///'+f.split(path.sep).join('/')),{maxBuffer:1e8,timeout:50000},(e,o)=>res(k?'':(String(o).match(/<pre id="T_OUT">([\s\S]*?)<\/pre>/)||[,'결과 없음 '+(e||'')+(String(o).match(/<title>.*?<\/title>/)||'')])[1]));});
-Promise.all([go(''),go('A'),go('done'),go('freq'),go('mg'),go('combo'),go('swap'),go('swapdone'),go('amt')]).then(r=>console.log(r[0].replace(/&gt;/g,'>')));
+Promise.all([go(''),go('A'),go('done'),go('freq'),go('mg'),go('combo'),go('swap'),go('swapdone'),go('amt'),go('junk'),go('junkyes')]).then(r=>console.log(r[0].replace(/&gt;/g,'>')));

@@ -59,6 +59,10 @@
       }
     }
     sCan.width = sCan.height = 0;   /* 원본 사본 메모리 바로 비우기 */
+    /* 그늘 지우기(12-27): 종이 밝기를 자리마다 재서 고르게 펴요 */
+    if (opt.flat) flatten(gray, W, H);
+    const noise = opt.denoise ? noiseOf(gray, W, H) : 0;
+    if (opt.denoise && noise >= (opt.noiseMin || 0)) smooth(gray, W, H, opt.denoise);
     /* 잡티 줄이기: 3×3 가운데값(점 잡음이 글자로 읽히지 않게) */
     if (opt.median) {
       const src2 = gray.slice(), a = new Uint8Array(9);
@@ -81,7 +85,37 @@
     const g2 = can.getContext('2d'), id = g2.createImageData(W, H), d = id.data;
     for (let i = 0, o = 0; i < out.length; i++, o += 4) { d[o] = d[o + 1] = d[o + 2] = out[i]; d[o + 3] = 255; }
     g2.putImageData(id, 0, 0);
-    return { canvas: can, w: W, h: H, ms: Date.now() - t0 };
+    return { canvas: can, w: W, h: H, noise, ms: Date.now() - t0 };
+  }
+  /* 종이 밝기 지도: 1/4 로 줄인 그림에서 '넓히고 다시 좁히기'(글자는 메워지고 그늘 경계는 제자리에 남아요) → 살짝 번지게 → 그 밝기로 나누기.
+     칸 평균으로 재면 손 그림자처럼 경계가 뚜렷한 그늘에서 경계 옆에 검은 띠가 생겨 글자를 덮어요 */
+  function flatten(g, W, H) {
+    const B = 4, bw = Math.ceil(W / B), bh = Math.ceil(H / B), R = 6; let m = new Float32Array(bw * bh);
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { let t = 0, n = 0; for (let y = j * B; y < Math.min(H, (j + 1) * B); y++) for (let x = i * B; x < Math.min(W, (i + 1) * B); x++) { t += g[y * W + x]; n++; } m[j * bw + i] = t / n; }
+    const run = (src, r, fn, z, end) => { const line = (s0, step, n, out) => { for (let i = 0; i < n; i++) { let v = z; for (let k = Math.max(0, i - r); k <= Math.min(n - 1, i + r); k++) v = fn(v, s0[out.o + k * step]); out.d[out.o + i * step] = end ? end(v, Math.min(n - 1, i + r) - Math.max(0, i - r) + 1) : v; } };
+      const h = new Float32Array(src.length), q = new Float32Array(src.length); for (let j = 0; j < bh; j++) line(src, 1, bw, { d: h, o: j * bw }); for (let i = 0; i < bw; i++) line(h, bw, bh, { d: q, o: i }); return q; };
+    m = run(m, R, (p, c) => p > c ? p : c, 0); m = run(m, R, (p, c) => p < c ? p : c, 255); const bg = run(m, 1, (p, c) => p + c, 0, (v, n) => v / n);
+    /* 빛이 고른 사진은 건드리지 않아요(깨끗한 사진은 그대로 읽는 게 가장 잘 맞았어요) */
+    const o = Float32Array.from(bg).sort(), hi = o[Math.floor(o.length * 0.95)], lo = o[Math.floor(o.length * 0.05)]; if (hi - lo < hi * 0.05) return;
+    for (let y = 0; y < H; y++) {
+      const fy = Math.max(0, Math.min(bh - 1, (y + 0.5) / B - 0.5)), y0 = fy | 0, y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
+      for (let x = 0; x < W; x++) {
+        const fx = Math.max(0, Math.min(bw - 1, (x + 0.5) / B - 0.5)), x0 = fx | 0, x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
+        const v = (bg[y0 * bw + x0] * (1 - tx) + bg[y0 * bw + x1] * tx) * (1 - ty) + (bg[y1 * bw + x0] * (1 - tx) + bg[y1 * bw + x1] * tx) * ty;
+        g[y * W + x] = g[y * W + x] * 235 / Math.max(24, v);
+      }
+    }
+  }
+  /* 잡음 크기: 종이 부분(밝은 곳)에서 이웃과 얼마나 들쭉날쭉한지 */
+  function noiseOf(g, W, H) {
+    let s = 0, n = 0; for (let y = 2; y < H - 2; y += 3) for (let x = 2; x < W - 2; x += 3) { const i = y * W + x, c = g[i]; if (c < 170 || g[i - 2] < 170 || g[i + 2] < 170 || g[i - 2 * W] < 170 || g[i + 2 * W] < 170) continue; s += Math.abs(4 * c - g[i - 2] - g[i + 2] - g[i - 2 * W] - g[i + 2 * W]); n++; }
+    return n ? s / n / 3.57 : 0;
+  }
+  /* 부드럽게: 5칸 가우시안(가로·세로). sig = 번짐 크기 */
+  function smooth(g, W, H, sig) {
+    const k = [0, 1, 2].map(i => Math.exp(-i * i / (2 * sig * sig))), z = k[0] + 2 * (k[1] + k[2]), a = k[0] / z, b = k[1] / z, c = k[2] / z, t = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = y * W, i = o + x; t[i] = g[i] * a + (g[o + Math.max(0, x - 1)] + g[o + Math.min(W - 1, x + 1)]) * b + (g[o + Math.max(0, x - 2)] + g[o + Math.min(W - 1, x + 2)]) * c; }
+    for (let y = 0; y < H; y++) { const u1 = Math.max(0, y - 1) * W, u2 = Math.max(0, y - 2) * W, d1 = Math.min(H - 1, y + 1) * W, d2 = Math.min(H - 1, y + 2) * W, o = y * W; for (let x = 0; x < W; x++) g[o + x] = t[o + x] * a + (t[u1 + x] + t[d1 + x]) * b + (t[u2 + x] + t[d2 + x]) * c; }
   }
   /* 고르지 않은 빛에 강한 이진화: 주변 평균보다 k 만큼 어두우면 글자 (적분 영상으로 빠르게) */
   function adaptive(g, W, H, win, k) {

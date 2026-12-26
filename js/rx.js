@@ -247,6 +247,9 @@
 @keyframes rxBar{from{width:100%}to{width:0}}
 @media (prefers-reduced-motion:reduce){#rxLayer *,#rxLayer *::before,#rxLayer *::after{animation:none!important;transition:none!important}}`;
   const CSS_AI = `
+.jk-r{padding:12px 0;border-top:1.5px solid rgba(21,21,21,.1)}.rx-chd+.jk-r{border-top:0}
+.jk-s{display:flex;align-items:center;width:100%;min-height:48px;padding:6px 8px;border:0;border-radius:10px;background:#fff;box-shadow:0 0 0 1.5px rgba(21,21,21,.14);overflow:hidden}.jk-s canvas{display:block;max-width:100%;max-height:72px;width:auto;height:auto}
+.jk-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.jk-b button{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:13px;border:1.5px solid rgba(21,21,21,.18);background:#fff;font-size:var(--rx-item);font-weight:700;color:#151515}.jk-b .on{background:#151515;color:#fff;border-color:#151515}
 .ai-cut{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:12px;background:#fff;box-shadow:0 0 0 1.5px rgba(21,21,21,.14)}
 .ai-ck{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin-top:10px;padding:8px 14px;border:0;border-radius:16px;background:#fff;text-align:left;font:700 var(--rx-item)/1.35 var(--fb);color:#151515}
 .ai-lks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
@@ -489,6 +492,9 @@
     const issued = parsed.issued || today();
     const items = made || parsed.rows.slice(0, 20).map((r, i) => rowToItem(r, 'r' + (i + 1)));
     items.forEach(it => { const c = chgOf(it); if (c && c.s1 && items.some(o => o !== it && o.existing && o.famName === it.famName && strKey(strOf(o.src)) === strKey(c.s0))) chgPick(it, 'both'); });
+    /* 글자가 깨져 비슷한 약도 못 찾은 줄(12-27 시안 B, docs/rx-junk): 한 곳에 모아 종이 조각을 보고 고르게 해요. AI와 합쳤을 때는 폰만 찾은 줄만 — AI가 약이라고 본 줄은 그대로 물어요.
+       고르기 전엔 넣을 약으로 세지 않아요(on=false). jk: '' 아직 · 'yes' 약이에요 · 'no' 아니에요 */
+    items.forEach(it => { if (it.kind === 'name' && !(it.cands || []).length && !it.mg && it.read && it.box && (!made || it.ask === 'phone')) { it.junk = true; it.jk = ''; it.on = false; } });
     const R = { issued, issuedFound: !!parsed.issued, refill: items.length > 0, items, chips: parsed.chips || [], n: items.length };
     /* 3번 화면: 약 줄을 못 찾았거나, 목록에 없는 약 같은 낱말이 찾은 줄보다 훨씬 많을 때 */
     const extra = R.chips.filter(c => !chipInList(R, c)).length;
@@ -636,10 +642,12 @@
     if (!v.trim()) return '숫자를 못 읽었어요. 원본을 보고 적어 주세요.';
     return k === 'freq' ? `하루 ${v}번은 흔하지 않아요. 원본과 맞춰 보세요.` : k === 'dose' ? `1회 ${v}은 흔하지 않아요. 원본과 맞춰 보세요.` : `${v}일은 흔하지 않아요. 원본과 맞춰 보세요.`;
   }
+  const jkHide = (it) => it.junk && it.jk !== 'yes', jkWait = (R) => R.items.some(i => i.junk && !i.jk);
   function counts() {
     const R = L.rx; let name = 0, nums = 0, chg = 0;
     /* 이름이 흐린 약은 후보를 고르거나 종류만 골라도 풀려요(F-3) · 뺀 약은 세지 않아요 */
     for (const it of R.items) { if (!it.on || it.removed) continue; if (it.kind === 'name' && !it.choice && !it.cat) name++; if (badOf(it).length) nums++; const df = diffKeys(it).length; if (df) chg += df; else if (chgPend(it) || swapPend(it)) chg++; }
+    if (jkWait(R)) name++;   /* 모아 묻는 상자는 하나로 세요 */
     return { name: name + chg, nums, pend: name + nums + chg, cnt: R.items.filter(i => i.on && !i.removed).length + (R.refill ? 1 : 0) };
   }
 
@@ -866,12 +874,12 @@
     if (sw && !it.open) return `<div class="rx-card flag ${it.flash ? 'fresh' : ''}" id="rxCard_${it.id}">${swapHTML(it, sw)}${nums_}</div>`;
     const un = unresolved(it), nm = dispName(it);
     const tag = un ? '' : it.chg === 'new' || swapOn(it) === 'yes' ? '<i class="rx-tag chg">바뀐 약</i>' : `<i class="rx-tag ${isOld(it) ? '' : 'new'}">${isOld(it) ? '있던 약' : '새 약'}</i>`;
-    const sub = un ? (it.read ? `읽은 글: <span class="rx-mono">${T(it.read)}</span>` : '사진에서 못 찾은 약을 직접 넣어요')
+    const sub = un ? (it.junk ? '숫자도 종이와 같은지 봐 주세요' : it.read ? `읽은 글: <span class="rx-mono">${T(it.read)}</span>` : '사진에서 못 찾은 약을 직접 넣어요')
       : [!it.chg && it.prod && it.prod !== nm ? T(it.prod) : '', subHTML(it)].filter(Boolean).join(' · ');
-    const title = un ? (it.ask === 'phone' ? '폰만 찾은 줄이에요. 처방전에 있는 약인가요?' : it.ask === 'diff' ? 'AI와 폰이 다르게 읽었어요. 어떤 약인가요?' : it.near ? '카드에 비슷한 약이 있어요. 어떤 약인가요?' : it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
+    const title = un ? (it.junk ? '종이를 보고 약 이름을 써 주세요' : it.ask === 'phone' ? '폰만 찾은 줄이에요. 처방전에 있는 약인가요?' : it.ask === 'diff' ? 'AI와 폰이 다르게 읽었어요. 어떤 약인가요?' : it.near ? '카드에 비슷한 약이 있어요. 어떤 약인가요?' : it.read ? '약 이름이 흐려요. 어떤 약인가요?' : '약 이름을 써 주세요') : T(nm);
     let body = '';
     if (it.open) {
-      body = `<div class="rx-kf"><label>약 이름<input data-edit="name" data-id="${it.id}" value="${T(nm || '')}" placeholder="약 이름 (몰라도 돼요)" autocomplete="off"></label></div>
+      body = `${it.junk ? `<button class="jk-s" style="margin-top:10px" data-act="rx-zoom" data-id="${it.id}" data-jk="${it.id}" aria-label="종이에서 이 줄 크게 보기"></button>` : ''}<div class="rx-kf"><label>약 이름<input data-edit="name" data-id="${it.id}" value="${T(nm || '')}" placeholder="약 이름 (몰라도 돼요)" autocomplete="off"></label></div>
         ${catChips(it, '종류')}
         <div class="rx-num" style="padding:10px 0 0">${numsHTML(it)}</div>
         ${useOn(it) ? usageHTML(it) : ""}
@@ -893,13 +901,21 @@
   }
   /* C-2 맨 위 종류 요약: 전체 N · 종류별 · 종류 안 고름 — 누르면 그 종류만 */
   function sumHTML(R) {
-    const live = R.items.filter(i => !i.removed), by = {}; live.forEach(i => { const k = i.cat || '_none'; by[k] = (by[k] || 0) + 1; });
+    const live = R.items.filter(i => !i.removed && !jkHide(i)), by = {}; live.forEach(i => { const k = i.cat || '_none'; by[k] = (by[k] || 0) + 1; });
     const f = R.filter || '', btn = (k, label, n, col) => `<button class="${f === k ? 'on' : ''}" data-act="rx-filter" data-v="${k}" style="${f === k ? 'background:' + (col || '#151515') + ';color:#fff;border-color:transparent' : col ? 'color:' + col : ''}">${label} ${n}</button>`;
     return `<div class="rx-sum">${btn('', '전체', live.length)}${CATS.filter(c => by[c]).map(c => btn(c, c, by[c], CATC[c])).join('')}${by._none ? btn('_none', '종류 안 고름', by._none, '#8a857c') : ''}</div>`;
   }
-  const shown = (R) => R.items.filter(i => !R.filter || (R.filter === '_none' ? !i.cat : i.cat === R.filter));
+  /* 알아볼 수 없는 줄 모음 */
+  function junkHTML(R) {
+    const J = R.items.filter(jkHide), wait = J.some(i => !i.jk); if (!J.length || (R.filter && R.filter !== '_none')) return '';
+    if (!wait && !R.jkOpen) return `<div class="rx-gone"><span>약이 아닌 줄 ${J.length}개를 뺐어요</span><button data-act="rx-jkopen">다시 보기</button></div>`;
+    return `<div class="rx-card ${wait ? 'flag' : ''}" id="rxJunk"><div class="rx-chd"><span class="rx-tx"><b>${J.length > 1 ? '이 줄들에' : '이 줄에'} 약이 있나요?</b><span class="s">글자를 알아볼 수 없어서 종이 그대로 보여 드려요</span></span></div>
+      ${J.map(i => `<div class="jk-r"><button class="jk-s" data-act="rx-zoom" data-id="${i.id}" data-jk="${i.id}" aria-label="종이에서 이 줄 크게 보기"></button>
+        <div class="jk-b"><button data-act="rx-jk" data-id="${i.id}" data-v="yes">약이에요</button><button class="${i.jk === 'no' ? 'on' : ''}" data-act="rx-jk" data-id="${i.id}" data-v="no" aria-pressed="${i.jk === 'no'}">아니에요</button></div></div>`).join('')}</div>`;
+  }
+  const shown = (R) => R.items.filter(i => !jkHide(i)).filter(i => !R.filter || (R.filter === '_none' ? !i.cat : i.cat === R.filter));
   const itemRow = (it) => itemCard(it);
-  const cardsHTML = (R) => `${shown(R).map(itemCard).join('')}${R.filter ? '<p class="rx-note" style="margin-top:4px">‘전체’를 누르면 모두 보여요</p>' : ''}<button class="rx-addm" data-act="rx-add-item">＋ 약 추가</button>`;
+  const cardsHTML = (R) => `${shown(R).map(itemCard).join('')}${junkHTML(R)}${R.filter ? '<p class="rx-note" style="margin-top:4px">‘전체’를 누르면 모두 보여요</p>' : ''}<button class="rx-addm" data-act="rx-add-item">＋ 약 추가</button>`;
   const onCount = () => L.rx.items.filter(i => i.on).length;
   function vPickBody() {
     const R = L.rx, x = md(R.issued), md_ = maxDays(), refill = isoAdd(R.issued, md_ || 28), n = R.items.length;
@@ -909,7 +925,7 @@
       <p class="rx-note" style="font-size:var(--rx-body);color:#151515;margin-top:6px">약 줄을 정확히 나누지 못했어요.<br>읽은 글에서 약 같은 낱말을 골라 주세요.</p>
       <div class="ck-box"><div class="ck-h"><span>읽은 낱말<small>누르면 아래 목록에 들어가요</small></span></div>${chipsHTML(R)}</div>
       ${n ? `<p class="rx-legend" id="rxLegend">${legendHTML()}</p>` : ''}
-      <div class="rx-lab">넣을 약 ${R.items.filter(i => !i.removed).length}가지</div>
+      <div class="rx-lab">넣을 약 ${R.items.filter(i => !i.removed && !jkHide(i)).length}가지</div>
       ${n ? cardsHTML(R) : '<div class="rx-grp" style="padding:14px;font-size:var(--rx-sub);color:rgba(21,21,21,.55)">위 낱말을 누르면 여기에 들어가요</div><button class="rx-addm" data-act="rx-add-item">＋ 약 추가</button>'}
       ${n ? `<div class="rx-lab">함께 넣을게요</div>
       <div class="rx-grp"><button class="rx-row" data-act="rx-refill" aria-pressed="${R.refill}"><span class="rx-ck ${R.refill ? 'on' : ''}">${IC.ck}</span>
@@ -933,7 +949,7 @@
         <button class="rx-circ" data-act="rx-close" aria-label="닫기" data-focus>${IC.x}</button></div>
       <p class="rx-legend" id="rxLegend">${legendHTML()}</p>
       ${sumHTML(R)}
-      <div class="rx-lab">약 ${R.items.filter(i => !i.removed).length}가지</div>
+      <div class="rx-lab">약 ${R.items.filter(i => !i.removed && !jkHide(i)).length}가지</div>
       ${cardsHTML(R)}
       ${R.chips.length ? `<div class="ck-box"><div class="ck-h"><span>빠진 약이 있나요?<small>읽은 글에서 약 같은 낱말이에요. 누르면 위 목록에 들어가요</small></span></div>${chipsHTML(R)}</div>` : ''}
       <div class="rx-lab">함께 넣을게요</div>
@@ -941,7 +957,7 @@
         <span class="rx-tx" style="flex:1"><b>처방약 타 오기</b><span class="s">${mdTxt(refill)} · ${md_ || 28}일치가 끝나는 날</span></span><i class="rx-tag">일정</i></button></div>
       ${R.more ? '<p class="rx-note"><b>약이 더 있을 수 있어요.</b> 빠진 약은 위의 ‘약 추가’로 넣어 주세요.</p>' : ''}
       <p class="rx-note"><b>${R.engine === 'ai' ? 'AI와 이 폰이' : '이 폰에서'}</b> 읽은 내용이에요. 노란 칸·빨간 칸은 원본과 꼭 맞춰 보세요. ${R.engine === 'ai' ? '곁에는 ' : ''}사진과 읽은 글은 저장하지 않고, 확인한 내용만 가족과 나눠요.</p>
-      <button class="rx-ok" id="rxOk" data-act="rx-save" ${c.pend || L.busy ? 'disabled' : ''}>${L.busy ? '넣는 중이에요…' : okText()}</button>
+      <button class="rx-ok" id="rxOk" data-act="rx-save" ${c.pend || !onCount() || L.busy ? 'disabled' : ''}>${L.busy ? '넣는 중이에요…' : okText()}</button>
       <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
   }
   function refreshRxFoot() {
@@ -1012,6 +1028,14 @@
   }
   /* 종이 조각: 반듯하게 편 사진에서 그 문장 자리만 잘라 그려요(폰 안에서만, 시트를 닫으면 함께 지워짐) */
   function fillCrops() {
+    if (L.rx && window.RxWarp) document.querySelectorAll('#rxSheet [data-jk]').forEach(el => {
+      const it = L.rx.items.find(x => x.id === el.dataset.jk); if (!it || el.firstChild) return;
+      if (!L.warp || !it.box) { el.textContent = it.read; return; }
+      /* 화면 크기에 맞춰 곱게 줄여요(글씨를 읽어야 하니까) */
+      const c = RxWarp.cropStrip(L.warp, it.box, 10), w = Math.max(80, el.clientWidth - 16), k = Math.min(1, w / c.width, 72 / c.height), d = Math.min(3, window.devicePixelRatio || 1), o = document.createElement('canvas');
+      o.width = Math.min(c.width, Math.round(c.width * k * d)); o.height = Math.max(1, Math.round(c.height * o.width / c.width)); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height);
+      o.style.width = Math.round(c.width * k) + 'px'; el.appendChild(o);
+    });
     if (!L.op || !L.warp || !window.RxWarp) return;
     document.querySelectorAll('#rxSheet [data-crop]').forEach(el => { const it = L.op.items.find(x => x.id === el.dataset.crop); if (!it || !it.box || el.firstChild) return; el.appendChild(RxWarp.cropStrip(L.warp, it.box, 8)); });
   }
@@ -1182,7 +1206,7 @@
     opt = opt || {}; step = step || (() => { }); alive = alive || (() => true);
     const isRx = type === 'rx', iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
     /* 합성 시험(docs/rx-stage3)으로 고른 설정: 처방전 = 회색조 + 한 덩어리 표(PSM 6), 소견서 = 빛 고르게(적응 이진화) + 여러 줄 글(PSM 4) */
-    const w = RxWarp.warp(im, pts, isRx ? { maxSide: 2000 } : { maxSide: 1800, binarize: true, k: 0.08, win: 51 });
+    const w = RxWarp.warp(im, pts, isRx ? { maxSide: 2000, flat: 1, denoise: 1, noiseMin: 3 } : { maxSide: 1800, binarize: true, k: 0.08, win: 51 });
     /* A. 남은 기울기 자동 보정 → '원본에서 보기'는 이 그림에서 잘라요 */
     const ds = opt.noDeskew ? { canvas: w.canvas, angle: 0 } : RxWarp.deskew(w.canvas); if (ds.canvas !== w.canvas) w.canvas.width = w.canvas.height = 0;
     const warp = ds.canvas;
@@ -1716,7 +1740,13 @@
       /* F-3 카드 */
       case 'rx-cat': if (it) { it.cat = it.cat === el.dataset.v ? '' : el.dataset.v; redrawSheet(); } break;
       case 'rx-edit': if (it) { const was = it.open; L.rx.items.forEach(i => { i.open = false; }); it.open = !was; redrawSheet(); if (it.open) setTimeout(() => { const c = document.getElementById('rxCard_' + it.id); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); } break;
-      case 'rx-del': if (it) { it.removed = true; it.on = false; it.open = false; redrawSheet(); } break;
+      case 'rx-jk': if (it && it.junk) {
+        it.jk = el.dataset.v === 'yes' ? 'yes' : 'no'; it.on = it.jk === 'yes'; it.removed = false; it.open = it.on;
+        if (it.on) L.rx.items.forEach(i => { if (i !== it) i.open = false; }); redrawSheet();
+        if (it.on) setTimeout(() => { const c = document.getElementById('rxCard_' + it.id); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30);
+      } break;
+      case 'rx-jkopen': L.rx.jkOpen = true; redrawSheet(); break;
+      case 'rx-del': if (it) { if (it.junk) it.jk = 'no'; else it.removed = true; it.on = false; it.open = false; redrawSheet(); } break;
       case 'rx-restore': if (it) { it.removed = false; it.on = true; redrawSheet(); } break;
       case 'rx-filter': if (L.rx) { L.rx.filter = el.dataset.v || ''; redrawSheet(); } break;
       case 'rx-add-item': {

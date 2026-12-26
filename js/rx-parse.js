@@ -151,8 +151,11 @@
     /* 글자 읽기 확신이 낮은 줄은 사전과 완전히 같을 때만 확정 */
     const lim = conf != null && conf < 60 ? 0 : 0.1;
     const s0 = strNum(read), s1 = d0 ? strNum(d0.v) : '', sameStr = !s0 || !s1 || s0 === s1, rels = d0 ? (family || []).map(f => [f, relMed(f, d0)]) : [];
+    /* 이름 바로 뒤 함량 숫자가 깨졌는데(‘에빅사정 2082’) 사전에 함량이 따로 있는 약이면 함량 없는 이름으로 확정하지 않고 물어요(12-27) */
+    const brk = !!d0 && !s0 && !s1 && /^[^\d]*[가-힣a-z)]\s*\d{2,}(?![\d.\/])/i.test(String(read)) ? ((idx && idx.get(r[0])) || dict || []).filter(it => strNum(it[0]) && base(it[0]) === base(d0.v)) : [];
+    if (brk.length) for (const it of brk.slice(0, 3)) if (!top.some(t => t.v === it[0])) top.splice(1, 0, { v: it[0], prod: it[0], d: d0.d + 0.01, ingr: it[1] || '' });
     const fx = (rels.find(x => x[1] === 'same') || [])[0], near = (rels.find(x => x[1] === 'near') || [])[0];
-    if (d0 && d0.d <= lim && (!d1 || d1.d - d0.d >= 0.06) && (fx || (sameStr && (!near || isProduct(near, dict))))) {
+    if (d0 && !brk.length && d0.d <= lim && (!d1 || d1.d - d0.d >= 0.06) && (fx || (sameStr && (!near || isProduct(near, dict))))) {
       /* 사전으로 확정된 이름이 가족 약과 같은 약이면 있던 약 (제품 이름 또는 성분 이름이 가족이 적은 이름에 들어 있음) */
       return { sure: true, value: fx || d0.v, prod: d0.v, existing: !!fx, cands: [] };
     }

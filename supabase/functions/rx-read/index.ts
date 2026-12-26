@@ -1,6 +1,6 @@
 // rx-read — 약 표 사진 한 장을 GPT 로 읽는다 (2026-12-27, rx-ai-design.md §4)
 // RX_AI_ON 이 1 이 아니거나 아래 비밀값이 하나라도 없으면 꺼진 것으로 본다(why:off). 비밀값은 Supabase Edge secrets 에만.
-//   AI_GATEWAY_API_KEY · RX_AI_ON=1 · RX_ROOMS=가족방id,가족방id · RX_MODEL · RX_PROVIDER(회사 하나) · RX_CONSENT(동의 문구 버전)
+//   AI_GATEWAY_API_KEY · RX_AI_ON=1 · RX_ROOMS=*(모든 가족방) 또는 가족방id,가족방id(비면 꺼짐) · RX_MODEL · RX_PROVIDER(회사 하나) · RX_CONSENT(동의 문구 버전)
 // 입력: { action: 'status' } | { image: '<JPEG base64>' }   출력: { ok:true, rows, more, left } | { ok:false, why }
 import { admin, callerUid, cors, json } from "../_shared/supabase.ts";
 import { handle, type Env, type Store } from "./core.ts";
