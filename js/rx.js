@@ -141,6 +141,8 @@
 .rx-oc.fl{width:100%;border-radius:14px 14px 0 0;box-shadow:inset 0 0 0 2px #F2B43C}
 .rx-oc.op{border-radius:14px 14px 0 0}
 .rx-oc em{font:700 calc(var(--rx-sub) - 1px) var(--fb);font-style:normal;color:#7FA6F5;margin-left:auto;padding-left:6px;white-space:nowrap}.rx-oc:not(.on) em{color:#2F5FC4}
+.rx-oc.dup{background:#F1F0EB;border:1.5px dashed rgba(21,21,21,.28);color:rgba(21,21,21,.68);flex-wrap:wrap}.rx-oc u{text-decoration:none;font:800 calc(var(--rx-tag) - 1px) var(--fb);background:#DCEBE3;color:#1F5B41;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.rx-odup{margin:12px 0 0;padding:13px 14px;border-radius:16px;background:#E7F1EC;color:#1F5B41;font-size:var(--rx-body);font-weight:600;line-height:1.45}.rx-odup b{display:block;font-size:var(--rx-item);font-weight:800}
 .rx-ofl{width:100%;display:flex;align-items:center;gap:8px;background:#FFF4D6;border-radius:0 0 12px 12px;margin-top:-6px;padding:6px 8px 6px 10px;font-size:calc(var(--rx-sub) - 1px);font-weight:600;color:#6B4A12}
 .rx-ofl span{flex:1;line-height:1.4}.rx-ofl button{border:0;border-radius:999px;padding:0 11px;min-height:34px;font:800 calc(var(--rx-sub) - 1px) var(--fb);background:#151515;color:#fff;white-space:nowrap}
 .rx-ofl button.k{background:none;color:#6B4A12;text-decoration:underline;text-underline-offset:3px;padding:0 4px}
@@ -617,8 +619,38 @@
     if (!items.some(i => i.sec === 'dx')) p.codes.forEach((c, i) => { if (!items.some(x => x.code === c.code)) items.unshift({ id: 'k' + i, sec: 'dx', text: c.name, code: c.code, name: c.name, box: null, on: true, open: false, mv: false }); });
     const visits = p.next.map((n, i) => ({ id: 'n' + i, label: n.label, date: n.date, on: i === 0 }));
     const O = { issued: p.issued, issuedFound: p.issuedFound, dept: p.dept, items, visits, diag: '', visit: '', note: '', raw: redact(lines.map(l => l.text).join('\n')), n: items.length + visits.length };
+    /* 이미 있는 내용은 빼 두어요. 첫 진료 날짜가 이미 있으면 다른 날짜를 대신 고르지 않아요(같은 종이를 찍을 때마다 일정이 늘어서) */
+    O.items.forEach(i => { if (i.on && opDup(O, i)) i.on = false; });
+    if (visits.some(v => visitDup(O, v))) visits.forEach(v => { v.on = false; });
     opSync(O); return O;
   }
+  /* ── 이미 있는 내용 찾기 (12-27 시안 1, docs/rx-op-dup) ──
+     글자가 같을 때만 '이미 있어요'. 비슷한 문장(증가 ↔ 감소)을 같은 것으로 보면 중요한 말이 빠져서, 조금이라도 다르면 새 내용으로 둬요 */
+  const flat = (s) => String(s || '').replace(/[^가-힣A-Za-z0-9]/g, '').toLowerCase();
+  const CODE1 = /[A-Z]\d{2}(?:\.\d{1,2})?/g;
+  function haveDx() {   /* 프로필 진단 칸. 프로필이 없으면 간병일지의 '진단:' 부분 */
+    const S_ = AS(); if (!S_) return []; if (S_.ptInfo) return String(S_.ptInfo.dx || '').split(/,(?![^(]*\))|\n/);
+    return (S_.diary || []).flatMap(d => (String(d.text || '').match(/\[소견서 정리\] 진단: .*?(?= · |\n|$)/g) || []).flatMap(x => x.replace(/^.*?진단: /, '').split(/,(?![^(]*\))/)));
+  }
+  function opDup(O, it) {
+    if (it.sec === 'plan') return false;
+    if (it.sec === 'dx') {
+      const nm = flat(it.code ? it.name : opText(it).replace(/^[^가-힣]*(?=[가-힣])/, '')); if (!nm) return false;   /* 코드가 깨져 읽히면(‘10.9 기타 …’) 병명 글로 */
+      return haveDx().some(p => { const c = p.match(CODE1) || []; return c.length && it.code ? c.includes(it.code) : flat(p.replace(/\([^)]*\)\s*$/, '')) === nm; });
+    }
+    const t = flat(opText(it)); if (t.length < 4) return false;
+    return ((AS() || {}).diary || []).some(d => String(d.text || '').split(/[.。\n·]|주의할 점:/).some(x => flat(x) === t) || (t.length >= 10 && flat(d.text).includes(t)));   /* 앞서 다른 줄과 한 문장으로 붙어 읽힌 것도 */
+  }
+  const deptKey = (s) => flat(s).replace(/재진|진료|외래/g, '');
+  const visitDup = (O, v) => ((AS() || {}).tasks || []).some(t => t && t.date === v.date && (t.kind === 'hosp' || t.s === '소견서에서 옮김') && deptKey(t.l) === deptKey(O.dept));
+  function opDups(O) {
+    const d = O.items.filter(i => !i.on && opDup(O, i)), v = O.visits.filter(x => !x.on && visitDup(O, x)), empty = !(O.diag.trim() || O.visit.trim() || O.note.trim());
+    const n = d.length + v.length, fresh = O.items.filter(i => i.on).length + O.visits.filter(x => x.on).length;
+    /* 모두 이미 있음: 병명·소견이 하나도 빠짐없이 있고, 날짜가 있다면 그중 하나가 이미 할 일에 있을 때 */
+    return { n, fresh, all: n > 0 && empty && O.items.filter(i => i.sec !== 'plan').every(i => d.includes(i)) && (!O.visits.length || v.length > 0) };
+  }
+  const opReady = (O) => !!(O.diag.trim() || O.visit.trim() || (O.note.trim() && opDups(O).n));
+  const opOkText = (O) => { const d = opDups(O); return d.n && d.fresh && !O.edited ? `새 내용 ${d.fresh}가지 넣기` : '확인했어요, 카드에 넣기'; };
   const OSEC = { dx: ['병명', '#2F5FC4', '병명으로'], note: ['소견', '#3E8A4F', '소견으로'], plan: ['다음 진료', '#C95F93', '다음 진료로'] };
   const opText = (it) => it.words ? it.words.filter(w => w.on).map(w => w.w).join(' ') : it.text;
   /* 칩 → 아래 세 칸. 칩을 누를 때마다 다시 채워요(직접 고친 글은 칩을 다시 누르면 바뀌어요) */
@@ -978,22 +1010,29 @@
   }
   const deptOf = (v) => (String(v).split('·')[1] || '').trim();
   function vOpBody() {
-    const O = L.op, pv = parseVisit(O.visit);
+    const O = L.op, pv = parseVisit(O.visit), dp = opDups(O), hidePrev = !pv && O.visits.some(v => visitDup(O, v));
+    if (dp.all) return `<div class="rx-grab"></div>
+      <div class="rx-top"><div><small>소견서에서 읽었어요 · ${T(O.dept)}</small><h2 id="rxT">이미 넣은<br>소견서예요</h2></div>
+        <button class="rx-circ" data-act="rx-close" aria-label="닫기" data-focus>${IC.x}</button></div>
+      ${vOpChips(O, dp)}
+      <p class="rx-note">환자 이름·주민번호 칸은 읽지 않았어요. 원문은 이 창을 닫으면 지워져요.</p>
+      <button class="rx-ok" data-act="rx-close">닫기</button>
+      <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
     return `<div class="rx-grab"></div>
       <div class="rx-top"><div><small>소견서에서 읽었어요 · ${T(O.dept)}</small><h2 id="rxT">진단과 다음 진료를<br>확인해 주세요</h2></div>
         <button class="rx-circ" data-act="rx-close" aria-label="닫기" data-focus>${IC.x}</button></div>
-      ${vOpChips(O)}
+      ${vOpChips(O, dp)}
       <div class="rx-form">
         <label>진단<input data-op="diag" value="${T(O.diag)}" placeholder="칩을 누르거나 직접 써 주세요"></label>
         <label>다음 진료<input data-op="visit" value="${T(O.visit)}" placeholder="예: 12월 26일(금) · 신경과 재진"></label>
         <label>주의할 점 <span>입력하신 내용은 간병일지에서 보실 수 있어요.</span><textarea data-op="note" rows="3" placeholder="소견서의 주의할 점">${T(O.note)}</textarea></label>
       </div>
-      <div class="rx-lab">돌봄 카드에 이렇게 보여요</div>
+      <div id="rxPrevW" ${hidePrev ? 'hidden' : ''}><div class="rx-lab">돌봄 카드에 이렇게 보여요</div>
       <div class="z-ticket" id="rxPrev" aria-hidden="true"><span class="z-tdt"><b class="z-num">${pv ? T(pv.d) : '?'}</b><small>${pv ? `${T(pv.m)}월 ${pv.w ? T(pv.w) + '요일' : ''}` : '—'}</small></span>
-        <span class="t"><small>다음 병원 가는 날</small><b>${T(deptOf(O.visit) || '진료과를 적어 주세요')}</b></span></div>
+        <span class="t"><small>다음 병원 가는 날</small><b>${T(deptOf(O.visit) || '진료과를 적어 주세요')}</b></span></div></div>
       <details class="rx-raw"><summary>읽은 글 원문 보기</summary><p>${T(O.raw)}</p></details>
       <p class="rx-note">환자 이름·주민번호 칸은 읽지 않았어요. 원문은 이 창을 닫으면 지워져요.</p>
-      <button class="rx-ok" id="rxOpOk" data-act="rx-opsave" ${(O.diag.trim() || O.visit.trim()) && !L.busy ? '' : 'disabled'}>${L.busy ? '넣는 중이에요…' : '확인했어요, 카드에 넣기'}</button>
+      <button class="rx-ok" id="rxOpOk" data-act="rx-opsave" ${opReady(O) && !L.busy ? '' : 'disabled'}>${L.busy ? '넣는 중이에요…' : opOkText(O)}</button>
       <p class="rx-fine">기록·공유용이에요. 의료 조언이 아니에요.</p>`;
   }
   /* 의심 표시 이유(앱 판단 / 종이 위치) */
@@ -1006,7 +1045,9 @@
     if (f.why === 'paperboth') return '종이 소견 칸에 병명이 함께 적혀 있어요';
     return '병명이 섞여 있어요 · 나눠 보낼 수 있어요';
   }
+  const dupChip = (act, id, code, label) => `<button class="rx-oc dup" data-act="${act}" data-id="${id}" aria-pressed="false">${code ? `<b>${T(code)}</b>` : ''}<span>${label}</span><u>이미 있어요</u></button>`;
   function vOpChip(it) {
+    if (!it.on && !it.mv && !it.open && opDup(L.op, it)) return dupChip('rx-otog', it.id, it.sec === 'dx' ? it.code : '', it.sec === 'dx' && it.code ? T(it.name) : T(opText(it) || it.text));
     const f = it.flag, canW = it.sec !== 'dx', mv = !f && it.mv, cls = ['rx-oc', it.on ? 'on' : '', f ? 'fl' : mv ? 'mv' : (it.open ? 'op' : ''), it.sec === 'dx' && !it.code ? 'nocode' : ''].join(' ');
     const label = it.sec === 'dx' && it.code ? T(it.name) : T(opText(it) || it.text);
     let h = `<button class="${cls}" data-act="rx-otog" data-id="${it.id}" aria-pressed="${it.on}">${it.on ? IC.ck : ''}${it.code && (it.sec === 'dx' || f) ? `<b>${T(it.code)}</b>` : ''}<span>${label}</span>${canW && !f ? `<em data-act="rx-owords" data-id="${it.id}">${it.open ? '접기' : '낱말로'}</em>` : ''}${!f ? `<em data-act="rx-omv" data-id="${it.id}">${mv ? '닫기' : '옮기기'}</em>` : ''}</button>`;
@@ -1021,16 +1062,16 @@
     }
     return h;
   }
-  function vOpChips(O) {
-    const nf = O.items.filter(i => i.flag).length;
+  function vOpChips(O, dp) {
+    const nf = O.items.filter(i => i.flag && (i.on || !opDup(O, i))).length;
     const sec = (k, body, hint) => `<div class="rx-osec"><div class="rx-osh"><span class="dot" style="background:${OSEC[k][1]}"></span>${OSEC[k][0]}<i>${hint}</i></div><div class="rx-ocs">${body}</div></div>`;
-    const of = (k) => O.items.filter(i => i.sec === k), cnt = (k) => { const a = of(k), fl = a.filter(i => i.flag).length; return a.length ? `${a.length}개${fl ? ` · ${fl}개 확인` : ''}` : ''; };
+    const of = (k) => O.items.filter(i => i.sec === k), cnt = (k) => { const a = of(k), fl = a.filter(i => i.flag && (i.on || !opDup(O, i))).length; return a.length ? `${a.length}개${fl ? ` · ${fl}개 확인` : ''}` : ''; };
     const dx = of('dx'), note = of('note'), plan = of('plan');
     const iss = O.issuedFound ? (() => { const x = md(O.issued); return `발급 ${x.m}월 ${x.d}일 기준`; })() : '';
-    return `<p class="rx-legend">${nf ? `<span><i style="background:#F2B43C"></i>노란 칩 ${nf}개만 확인해 주세요</span>` : `<span class="done">${IC.ck} 누르면 아래 칸에서 빠지거나 들어가요</span>`}</p>`
+    return (dp.all ? '<div class="rx-odup"><b>새로 넣을 내용이 없어요</b>다시 넣으려면 그 내용을 눌러 주세요</div>' : `<p class="rx-legend">${nf ? `<span><i style="background:#F2B43C"></i>노란 칩 ${nf}개만 확인해 주세요</span>` : `<span class="done">${IC.ck} 누르면 아래 칸에서 빠지거나 들어가요</span>`}</p>${dp.n ? `<div class="rx-odup"><b>이미 있는 내용 ${dp.n}가지는 빼 두었어요</b>다시 넣으려면 그 내용을 눌러 주세요</div>` : ''}`)
       + sec('dx', dx.length ? dx.map(vOpChip).join('') : '<p class="rx-note" style="margin:0">병명을 찾지 못했어요. 아래 칸에 직접 써 주세요.</p>', cnt('dx'))
       + (note.length ? sec('note', note.map(vOpChip).join(''), cnt('note') + ' · 주의할 점에 들어가요') : '')
-      + (O.visits.length || plan.length ? sec('plan', O.visits.map(v => `<button class="rx-oc ${v.on ? 'on' : ''}" data-act="rx-ovisit" data-id="${v.id}" aria-pressed="${v.on}">${v.on ? IC.ck : ''}<span>${T(v.label)} · ${T(mdTxt(v.date))}</span></button>`).join('') + plan.map(vOpChip).join(''), iss) : '');
+      + (O.visits.length || plan.length ? sec('plan', O.visits.map(v => !v.on && visitDup(O, v) ? dupChip('rx-ovisit', v.id, '', `${T(v.label)} · ${T(mdTxt(v.date))}`) : `<button class="rx-oc ${v.on ? 'on' : ''}" data-act="rx-ovisit" data-id="${v.id}" aria-pressed="${v.on}">${v.on ? IC.ck : ''}<span>${T(v.label)} · ${T(mdTxt(v.date))}</span></button>`).join('') + plan.map(vOpChip).join(''), iss) : '');
   }
   /* 종이 조각: 반듯하게 편 사진에서 그 문장 자리만 잘라 그려요(폰 안에서만, 시트를 닫으면 함께 지워짐) */
   function fillCrops() {
@@ -1048,7 +1089,8 @@
   function refreshOpPrev() {
     const O = L.op, pv = parseVisit(O.visit), p = document.getElementById('rxPrev');
     if (p) { p.querySelector('.z-num').textContent = pv ? pv.d : '?'; p.querySelector('.z-tdt small').textContent = pv ? `${pv.m}월 ${pv.w ? pv.w + '요일' : ''}` : '—'; p.querySelector('.t b').textContent = deptOf(O.visit) || '진료과를 적어 주세요'; }
-    const b = document.getElementById('rxOpOk'); if (b) b.disabled = !(O.diag.trim() || O.visit.trim());
+    const b = document.getElementById('rxOpOk'); if (b) { b.disabled = !opReady(O); b.textContent = opOkText(O); }
+    const pw = document.getElementById('rxPrevW'); if (pw && pv) pw.hidden = false;
   }
 
   /* ── 원본 보기: 반듯하게 편 사진에서 그 줄만 잘라 보여 줌(시트가 닫히면 함께 지워짐) ── */
@@ -1597,7 +1639,7 @@
   }
   function opAct(act, el, id) {
     const O = L.op; if (!O) return;
-    if (act === 'rx-ovisit') { O.visits.forEach(v => { v.on = v.id === id ? !v.on : false; }); opSync(O); redrawSheet(); return; }   /* 다음 진료는 하나만 */
+    if (act === 'rx-ovisit') { O.visits.forEach(v => { v.on = v.id === id ? !v.on : false; }); O.edited = false; opSync(O); redrawSheet(); return; }   /* 다음 진료는 하나만 */
     const it = O.items.find(x => x.id === id); if (!it) return;
     if (act === 'rx-otog') it.on = !it.on;
     else if (act === 'rx-owords') it.open = !it.open;
@@ -1614,18 +1656,19 @@
       it.text = rest.map(w => w.w).join(' '); it.words = rest.some(w => !w.on) ? rest.map(w => ({ w: w.w, on: w.on, dx: false })) : null;
       it.flag = null; it.open = false; it.dxw = null; it.code = null; it.on = !!it.text; if (!it.text) O.items.splice(O.items.indexOf(it), 1);
     }
-    opSync(O); redrawSheet();
+    O.edited = false; opSync(O); redrawSheet();
   }
   /* 구역 옮기기: 병명으로 가면 코드를 다시 찾고, 다음 진료로 가면 ‘8주 후’ 같은 날짜 칩을 만들어요 */
   function opMove(O, it, to) {
     const from = it.sec; it.sec = to; it.flag = null; it.open = false; it.words = null;
     if (to === 'dx') { const h = it.dxCode ? { code: it.dxCode, name: it.dxName } : (it.code ? { code: it.code, name: it.name } : RxParse.kcdInLine(it.text, ENG.kcd) || RxParse.kcdByName(it.text, ENG.kcd, false)); if (h) { it.code = h.code; it.name = h.name; } it.on = true; }
     else { if (from === 'dx') it.code = null; it.on = to !== 'plan'; }
+    if (it.on && opDup(O, it)) it.on = false;
     if (to === 'plan') { const nx = RxParse.parseOp(it.text, {}, O.issued).next; nx.forEach(n => { if (!O.visits.some(v => v.label === n.label)) O.visits.push({ id: 'n' + (++O.n), label: n.label, date: n.date, on: false }); });
-      if (!O.visits.some(v => v.on) && O.visits.length) O.visits[0].on = true; }
+      if (!O.visits.some(v => v.on || visitDup(O, v)) && O.visits.length) O.visits[0].on = true; }
   }
   async function saveOp() {
-    const O = L.op, S_ = AS(); if (!(O.diag.trim() || O.visit.trim()) || L.busy) return;
+    const O = L.op, S_ = AS(); if (!opReady(O) || L.busy) return;
     const pv = parseVisit(O.visit), dept = deptOf(O.visit) || '진료';
     const para = '[소견서 정리] ' + [O.diag.trim() && '진단: ' + O.diag.trim(), O.visit.trim() && '다음 진료: ' + O.visit.trim(), O.note.trim() && '주의할 점: ' + O.note.trim()].filter(Boolean).join(' · ');
     const who = me(), day = today(), mine0 = (S_.diary || []).find(x => x.d === day && (x.mine || x.by === who));
@@ -1803,7 +1846,7 @@
       } else if (t.dataset.edit === 'usage') { it.usage = v; it.sub = subOf(it); }
       else if (t.dataset.edit === 'cattext') { it.catText = v; const tt = document.getElementById('rxCT_' + it.id); if (tt && it.kind === 'name' && !it.choice) tt.textContent = dispName(it); }
       refreshRxFoot();
-    } else if (t.dataset.op) { L.op[t.dataset.op] = t.value; refreshOpPrev(); }
+    } else if (t.dataset.op) { L.op[t.dataset.op] = t.value; L.op.edited = true; refreshOpPrev(); }
   }, true);
   /* '직접 쓰기'에서 고른 것이 없으면 쓴 그대로 — 엔터로 정하기 */
   document.addEventListener('keydown', e => {
