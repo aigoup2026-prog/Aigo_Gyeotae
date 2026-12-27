@@ -547,7 +547,7 @@
         for (const row of B.rows) {
           const hh = Math.max(14, (row.y1 - row.y0) * 0.9);
           const hit = ws.filter(w => Math.abs((w.box.y0 + w.box.y1) / 2 - row.y) <= hh).map(w => String(w.text).replace(/[^0-9./]/g, '')).join('');
-          if (hit && /^\d{1,3}(?:\.\d+)?$|^\d\/\d$/.test(hit)) row[keys[i]] = hit;
+          if (hit && /^\d{1,3}(?:\.\d+)?$|^\d\/\d$/.test(hit) && !(keys[i] === 'dose' && zeroLead(hit) && okNum('dose', row.dose, row.unit))) row[keys[i]] = hit;
         }
       }
     } catch (e) { /* 칸 읽기가 안 되면 B 값 그대로 */ }
@@ -633,13 +633,18 @@
   const RANGE = { dose: [0.25, 10], freq: [1, 6], days: [1, 180] };
   /* ④ (12-02) 1회 양은 단위마다 범위가 달라요: 시럽(ml) 0.5~60, 가루(g) 0.1~20, 그 밖(정·캡슐·포) 0.25~10 */
   const DOSE_BY_UNIT = { ml: [0.5, 60], g: [0.1, 20] };
-  const okNum = (k, v, unit) => { const n = num(v), r = k === 'dose' && DOSE_BY_UNIT[unit] ? DOSE_BY_UNIT[unit] : RANGE[k]; return n >= r[0] && n <= r[1]; };
+  /* (12-27) 1회량 '05'·'025' 는 점을 놓친 0.5·0.25 일 수 있어요. 5 로 받으면 10배라서, 받지 않고 물어요 */
+  const zeroLead = (v) => /^\s*0\d/.test(String(v == null ? '' : v));
+  const doseGuess = (it) => { if (!zeroLead(it.dose)) return ''; const g = '0.' + String(it.dose).replace(/\D/g, '').slice(1); return okNum('dose', g, it.unit) ? String(num(g)) : ''; };
+  const okNum = (k, v, unit) => { if (k === 'dose' && zeroLead(v)) return false; const n = num(v), r = k === 'dose' && DOSE_BY_UNIT[unit] ? DOSE_BY_UNIT[unit] : RANGE[k]; return n >= r[0] && n <= r[1]; };
   function badOf(it) { return ['dose', 'freq', 'days'].filter(k => !okNum(k, it[k], it.unit)); }
   function warnText(it) {
     const b = badOf(it);
     if (!b.length) return `${amtOf(it).full}, 하루 ${num(it.freq)}번으로 넣을게요.`;
     const k = b[0], v = String(it[k]);
     if (!v.trim()) return '숫자를 못 읽었어요. 원본을 보고 적어 주세요.';
+    const g = k === 'dose' ? doseGuess(it) : '';
+    if (g) return `1회량이 ${v.trim()}로 읽혔어요. ${g}가 맞나요? 원본과 맞춰 보세요.`;
     return k === 'freq' ? `하루 ${v}번은 흔하지 않아요. 원본과 맞춰 보세요.` : k === 'dose' ? `1회 ${v}은 흔하지 않아요. 원본과 맞춰 보세요.` : `${v}일은 흔하지 않아요. 원본과 맞춰 보세요.`;
   }
   const jkHide = (it) => it.junk && it.jk !== 'yes', jkWait = (R) => R.items.some(i => i.junk && !i.jk);
@@ -750,10 +755,11 @@
     return out;
   }
   const suggHTML = (it, q) => `<div class="rx-sugg">${dictSearch(q).map(d => `<button data-act="rx-pick" data-id="${it.id}" data-v="${T(d)}">${T(d)}</button>`).join('') || '<span>사전에 없어요. 쓴 그대로 넣을게요.</span>'}</div>`;
+  const guessHTML = (it) => { const g = doseGuess(it); return g ? `<button class="rx-cand" data-act="rx-dosefix" data-id="${it.id}" data-v="${g}">네, ${T(amtFull(num(g), doseUnit(Object.assign({}, it, { dose: g }))))}(${g})이에요</button>` : ''; };
   function numsHTML(it) {
     const b = badOf(it), lab = (k, t, mode) => `<label class="${b.includes(k) ? 'bad' : ''}">${t}<input data-num="${k}" data-id="${it.id}" value="${T(it[k])}" ${mode ? 'inputmode="decimal"' : ''} aria-invalid="${b.includes(k)}" aria-describedby="rxW_${it.id}"></label>`;
     return `<div class="rx-nums">${lab('dose', it.unit ? `1회 (${T(it.unit)})` : '1회', 0)}${lab('freq', '하루 (번)', 1)}${lab('days', '일수', 1)}</div>
-      <p class="rx-warn ${b.length ? '' : 'ok'}" id="rxW_${it.id}">${T(warnText(it))}</p>`;
+      <p class="rx-warn ${b.length ? '' : 'ok'}" id="rxW_${it.id}">${T(warnText(it))}</p><div id="rxG_${it.id}">${guessHTML(it)}</div>`;
   }
   function rowName(it) {
     const ok = !!it.choice, top = it.cands[0] || { v: '', prod: '', note: '' }, rest = it.cands.slice(1, 3);
@@ -1709,6 +1715,7 @@
       case 'rx-ai-cropok': aiSendOpen(); break;
       case 'rx-ai-send': aiSend(); break;
       case 'rx-ai-phone': aiPhone(); break;
+      case 'rx-dosefix': if (it) { it.dose = el.dataset.v; it.sub = subOf(it); redrawSheet(); } break;
       case 'rx-ai-num': if (it && it.diff && it.diff[el.dataset.k]) { it[el.dataset.k] = el.dataset.v; delete it.diff[el.dataset.k]; if (el.dataset.k === 'freq') { it.freqManual = true; it.freqHot = false; } it.sub = subOf(it); redrawSheet(); } break;
       case 'rx-tog': if (it) { it.on = !it.on; redrawSheet(); } break;
       case 'rx-refill': L.rx.refill = !L.rx.refill; redrawSheet(); break;
@@ -1782,6 +1789,7 @@
       const b = badOf(it), wrap = t.closest('.rx-num');
       wrap.querySelectorAll('.rx-nums input').forEach(inp => { const bad = b.includes(inp.dataset.num); inp.closest('label').classList.toggle('bad', bad); inp.setAttribute('aria-invalid', String(bad)); });
       const w = document.getElementById('rxW_' + it.id); if (w) { w.className = 'rx-warn ' + (b.length ? '' : 'ok'); w.textContent = warnText(it); }
+      const gb = document.getElementById('rxG_' + it.id); if (gb) gb.innerHTML = guessHTML(it);
       const sb = layer.querySelector(`[data-sub="${it.id}"]`); if (sb) sb.innerHTML = subIn(it);   /* 위에 적힌 1회량·횟수도 바로 같이 */
       refreshRxFoot();
     } else if (t.dataset.edit && L.rx) {

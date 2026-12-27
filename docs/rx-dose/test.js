@@ -93,6 +93,13 @@ function run(shot){
     hit('[data-act="rx-jkopen"]',document);ok('다시 보기: 고른 것 그대로',jb().querySelectorAll('.jk-r').length===2&&jb().querySelectorAll('.on').length===2);
     await T.save();await W(500);ok('저장: 약 두 가지만',T.meds().length===2&&T.meds()[1][0]==='크레스토정 10mg',T.meds());
     T.open([],JK);jk(2,'yes');hit('[data-act="rx-del"]',card(4));ok('약이에요 뒤 빼면 다시 상자로(아니에요)',!card(4)&&T.L.rx.items[3].jk==='no'&&T.L.rx.items[3].on===false);jk(0,'no');jk(1,'no');await T.save();await W(500);ok('모두 아니에요: 읽힌 약만 저장',T.meds().length===1,T.meds());
+    {const zr=(d,u)=>({read:'에빅사정 20mg',dose:d,freq:'2',days:'28',unit:u||'',usage:'아침·저녁 식후',conf:95,box:null}),fx=()=>document.querySelector('#rxLayer [data-act="rx-dosefix"]'),tx=()=>document.getElementById('rxSheet').textContent;
+    T.open([],[zr('05')]);ok('1회 05: 5알로 받지 않고 넣기 막힘',btn().disabled&&!/5알/.test(tx()),tx());ok('1회 05: 0.5인지 묻기',!!fx()&&/05로 읽혔어요. 0.5가 맞나요/.test(tx()),tx());if(shot==='zero')return;
+    fx().click();ok('네: 반 알로, 넣기 열림',T.L.rx.items[0].dose==='0.5'&&!fx()&&!btn().disabled&&/반 알/.test(tx()),tx());
+    T.open([],[zr('05')]);{const i=document.querySelector('#rxLayer [data-num="dose"]');i.value='5';i.dispatchEvent(new Event('input',{bubbles:true}));}ok('직접 5로 고치면 그대로 받고 단추는 사라짐',!fx()&&!btn().disabled,T.counts());
+    T.open([],[zr('025')]);ok('025 → 0.25',fx()&&fx().dataset.v==='0.25');T.open([],[zr('00')]);ok('00: 짐작 단추 없이 막힘',!fx()&&btn().disabled);
+    for(const d of ['0.5','1','10']){T.open([],[zr(d)]);ok('1회 '+d+' 그대로 받음',!fx()&&!btn().disabled)}
+    T.open([['에빅사정','한 번에 1알 · 하루 2번',{dose:'1',freq:2,days:28}]],[zr('05')]);ok('있던 약도 05 는 막힘',btn().disabled&&!!fx(),tx());}
     T.open([],[jr('줘제 ㅅㅣ 잠고',100)]);jk(0,'no');ok('남은 약이 없으면 넣기 막힘',btn().disabled);T.close();
   })().catch(e=>out.push('실패 멈춤 → '+e.stack)).then(()=>{if(!shot){const p=document.createElement('pre');p.id='T_OUT';p.textContent=out.join('\n')+'\n끝';document.body.appendChild(p);}});
 }
@@ -103,4 +110,4 @@ const go=k=>new Promise(res=>{const f=path.join(OUT,`t-${k||'run'}.html`);
     .replace('</body>',`<script>window.addEventListener('error',e=>{document.title='ERR '+e.message});setTimeout(()=>(${run})(${JSON.stringify(k)}),1300)</script></body>`));
   const a=['--headless=new','--disable-gpu','--hide-scrollbars','--no-first-run','--allow-file-access-from-files','--user-data-dir='+path.join(os.tmpdir(),'rxdt-'+(k||'run')),'--virtual-time-budget=25000','--window-size=393,793'];
   execFile(CH,a.concat(k?['--screenshot='+path.join(OUT,`t-${k}.png`)]:['--dump-dom'],'file:///'+f.split(path.sep).join('/')),{maxBuffer:1e8,timeout:50000},(e,o)=>res(k?'':(String(o).match(/<pre id="T_OUT">([\s\S]*?)<\/pre>/)||[,'결과 없음 '+(e||'')+(String(o).match(/<title>.*?<\/title>/)||'')])[1]));});
-Promise.all([go(''),go('A'),go('done'),go('freq'),go('mg'),go('combo'),go('swap'),go('swapdone'),go('amt'),go('junk'),go('junkyes')]).then(r=>console.log(r[0].replace(/&gt;/g,'>')));
+Promise.all([go(''),go('A'),go('done'),go('freq'),go('mg'),go('combo'),go('swap'),go('swapdone'),go('amt'),go('junk'),go('junkyes'),go('zero')]).then(r=>console.log(r[0].replace(/&gt;/g,'>')));
