@@ -1,0 +1,9 @@
+/* 저장해 둔 읽은 줄(lines.json, 지어낸 소견서 12장)로 소견서 나누기 시험. node docs/rx-op-acc/test.js [옛 rx-parse.js 경로] */
+const fs=require('fs'),path=require('path'),R=path.resolve(__dirname,'../..');global.window=global;(0,eval)(fs.readFileSync(process.argv[2]||R+'/js/rx-parse.js','utf8'));const P=global.RxParse;let K=JSON.parse(fs.readFileSync(R+'/data/kcd-2026.json','utf8'));K=K.items||K.codes||K;
+const W={표1:{dept:'신경과',dx:['F00','I10'],next:['4주 후','3개월 후'],note:4},표2:{dept:'내과',dx:['E11','I63','G47'],next:['2주 후'],lost:1,note:3},줄글:{dept:'신경과',dx:['G20','F32'],next:['8주 후','1개월 후'],note:3}};
+let ok=0,bad=0;const t=(n,c,x)=>{c?ok++:(bad++,console.log('실패',n,'→',JSON.stringify(x)))};
+for(const x of JSON.parse(fs.readFileSync(__dirname+'/lines.json','utf8'))){const w=W[x.doc],q=P.opItems(x.lines,K,'2026-12-27',x.grid),p=P.parseOp(x.lines.map(l=>l.text).join('\n'),K,'2026-12-27'),of=s=>q.items.filter(i=>i.sec===s);
+ t(x.n+' 병명',JSON.stringify(of('dx').map(i=>(i.code||'').slice(0,3)))===JSON.stringify(w.dx),of('dx').map(i=>[i.code,i.text]));t(x.n+' 소견 수',of('note').length===w.note,of('note').map(i=>i.text));t(x.n+' 진료과',q.dept===w.dept,q.dept);t(x.n+' 날짜',JSON.stringify(p.next.map(n=>n.label))===JSON.stringify(w.next),p.next);t(x.n+' 숫자 빠짐',(p.lost||[]).length===(w.lost||0),p.lost)}
+const lab=s=>{const p=P.parseOp(s,{},'2026-12-27');return[p.next.map(n=>n.label).join(),(p.lost||[]).map(l=>l.u).join()].join('/')};
+for(const [s,e] of [['한 달 후 내원','1개월 후/'],['두 달 뒤 재진','2개월 후/'],['일주일 후 재진','1주 후/'],['3가월 후 재진','3개월 후/'],['4 주 후 외래','4주 후/'],['주 후 외래','/주'],['향후 치료 <개월 후 검사','/개월'],['치료 후 경과 관찰','/'],['몇 주 후 다시 봄','/'],['수 개월 후 호전','/'],['매주 후속 관리','/'],['수술 2주 후, 퇴원함','2주 후/'],['완전주 후유증','/']])t('날짜 '+s,lab(s)===e,lab(s));
+console.log('통과',ok,'실패',bad);

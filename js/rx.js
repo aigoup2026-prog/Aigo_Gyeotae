@@ -142,6 +142,7 @@
 .rx-oc.op{border-radius:14px 14px 0 0}
 .rx-oc em{font:700 calc(var(--rx-sub) - 1px) var(--fb);font-style:normal;color:#7FA6F5;margin-left:auto;padding-left:6px;white-space:nowrap}.rx-oc:not(.on) em{color:#2F5FC4}
 .rx-oc.dup{background:#F1F0EB;border:1.5px dashed rgba(21,21,21,.28);color:rgba(21,21,21,.68);flex-wrap:wrap}.rx-oc u{text-decoration:none;font:800 calc(var(--rx-tag) - 1px) var(--fb);background:#DCEBE3;color:#1F5B41;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.rx-olost{flex-wrap:wrap;padding:8px 10px 10px}.rx-olost>span{flex:1 1 100%}.rx-olost>div{display:flex;flex-wrap:wrap;gap:6px}.rx-olost button{min-height:44px}
 .rx-odup{margin:12px 0 0;padding:13px 14px;border-radius:16px;background:#E7F1EC;color:#1F5B41;font-size:var(--rx-body);font-weight:600;line-height:1.45}.rx-odup b{display:block;font-size:var(--rx-item);font-weight:800}
 .rx-ofl{width:100%;display:flex;align-items:center;gap:8px;background:#FFF4D6;border-radius:0 0 12px 12px;margin-top:-6px;padding:6px 8px 6px 10px;font-size:calc(var(--rx-sub) - 1px);font-weight:600;color:#6B4A12}
 .rx-ofl span{flex:1;line-height:1.4}.rx-ofl button{border:0;border-radius:999px;padding:0 11px;min-height:34px;font:800 calc(var(--rx-sub) - 1px) var(--fb);background:#151515;color:#fff;white-space:nowrap}
@@ -617,8 +618,10 @@
     const items = q.items.map(it => Object.assign(it, { on: it.sec !== 'plan', open: !!(it.flag && it.flag.kind === 'split'), mv: false, words: null }));
     /* 구역 제목을 하나도 못 찾았으면 예전처럼 코드만 병명 칩으로 */
     if (!items.some(i => i.sec === 'dx')) p.codes.forEach((c, i) => { if (!items.some(x => x.code === c.code)) items.unshift({ id: 'k' + i, sec: 'dx', text: c.name, code: c.code, name: c.name, box: null, on: true, open: false, mv: false }); });
-    const visits = p.next.map((n, i) => ({ id: 'n' + i, label: n.label, date: n.date, on: i === 0 }));
-    const O = { issued: p.issued, issuedFound: p.issuedFound, dept: p.dept, items, visits, diag: '', visit: '', note: '', raw: redact(lines.map(l => l.text).join('\n')), n: items.length + visits.length };
+    /* 숫자를 못 읽은 ‘<개월 후’가 더 앞에 있으면 뒤 날짜를 대신 고르지 않고 먼저 물어봐요 */
+    const lost = (p.lost || []).map((x, i) => { const s = x.line.slice(-14), it = items.find(z => z.box && z.text.includes(s)) || items.find(z => z.box && /[가-힣]{3,}/.test(z.text) && x.line.includes(z.text)); return { id: 'l' + i, u: x.u, dept: x.dept, at: x.at, src: it ? it.id : null }; });
+    const visits = p.next.map((n, i) => ({ id: 'n' + i, label: n.label, date: n.date, dept: n.dept, on: i === 0 && !lost.some(l => l.at < n.at) }));
+    const O = { issued: p.issued, issuedFound: p.issuedFound, dept: p.dept, items, visits, lost, diag: '', visit: '', note: '', raw: redact(lines.map(l => l.text).join('\n')), n: items.length + visits.length };
     /* 이미 있는 내용은 빼 두어요. 첫 진료 날짜가 이미 있으면 다른 날짜를 대신 고르지 않아요(같은 종이를 찍을 때마다 일정이 늘어서) */
     O.items.forEach(i => { if (i.on && opDup(O, i)) i.on = false; });
     if (visits.some(v => visitDup(O, v))) visits.forEach(v => { v.on = false; });
@@ -636,18 +639,18 @@
     if (it.sec === 'plan') return false;
     if (it.sec === 'dx') {
       const nm = flat(it.code ? it.name : opText(it).replace(/^[^가-힣]*(?=[가-힣])/, '')); if (!nm) return false;   /* 코드가 깨져 읽히면(‘10.9 기타 …’) 병명 글로 */
-      return haveDx().some(p => { const c = p.match(CODE1) || []; return c.length && it.code ? c.includes(it.code) : flat(p.replace(/\([^)]*\)\s*$/, '')) === nm; });
+      return haveDx().some(p => { const c = p.match(CODE1) || []; return c.length && it.code ? c.includes(it.code) || (!it.code.includes('.') && c.some(x => x.startsWith(it.code + '.'))) : flat(p.replace(/\([^)]*\)\s*$/, '')) === nm; });
     }
     const t = flat(opText(it)); if (t.length < 4) return false;
     return ((AS() || {}).diary || []).some(d => String(d.text || '').split(/[.。\n·]|주의할 점:/).some(x => flat(x) === t) || (t.length >= 10 && flat(d.text).includes(t)));   /* 앞서 다른 줄과 한 문장으로 붙어 읽힌 것도 */
   }
   const deptKey = (s) => flat(s).replace(/재진|진료|외래/g, '');
-  const visitDup = (O, v) => ((AS() || {}).tasks || []).some(t => t && t.date === v.date && (t.kind === 'hosp' || t.s === '소견서에서 옮김') && deptKey(t.l) === deptKey(O.dept));
+  const visitDup = (O, v) => ((AS() || {}).tasks || []).some(t => t && t.date === v.date && (t.kind === 'hosp' || t.s === '소견서에서 옮김') && deptKey(t.l) === deptKey(v.dept || O.dept));
   function opDups(O) {
     const d = O.items.filter(i => !i.on && opDup(O, i)), v = O.visits.filter(x => !x.on && visitDup(O, x)), empty = !(O.diag.trim() || O.visit.trim() || O.note.trim());
     const n = d.length + v.length, fresh = O.items.filter(i => i.on).length + O.visits.filter(x => x.on).length;
     /* 모두 이미 있음: 병명·소견이 하나도 빠짐없이 있고, 날짜가 있다면 그중 하나가 이미 할 일에 있을 때 */
-    return { n, fresh, all: n > 0 && empty && O.items.filter(i => i.sec !== 'plan').every(i => d.includes(i)) && (!O.visits.length || v.length > 0) };
+    return { n, fresh, all: n > 0 && empty && O.items.filter(i => i.sec !== 'plan').every(i => d.includes(i)) && (v.length > 0 || (!O.visits.length && !(O.lost || []).length)) };
   }
   const opReady = (O) => !!(O.diag.trim() || O.visit.trim() || (O.note.trim() && opDups(O).n));
   const opOkText = (O) => { const d = opDups(O); return d.n && d.fresh && !O.edited ? `새 내용 ${d.fresh}가지 넣기` : '확인했어요, 카드에 넣기'; };
@@ -657,7 +660,7 @@
   function opSync(O) {
     O.diag = O.items.filter(i => i.sec === 'dx' && i.on).map(i => i.code ? `${i.name} (${i.code})` : opText(i)).filter(Boolean).join(', ');
     O.note = O.items.filter(i => i.sec !== 'dx' && i.on).map(opText).filter(Boolean).join(' ');
-    const v = O.visits.find(x => x.on); O.visit = v ? `${mdTxt(v.date)} · ${O.dept ? O.dept + ' 재진' : '재진'}` : '';
+    const v = O.visits.find(x => x.on); const vd = v && (v.dept || O.dept); O.visit = v ? `${mdTxt(v.date)} · ${vd ? vd + ' 재진' : '재진'}` : '';
   }
 
   /* ── 숫자 검사 (1회 0.25–10, 하루 1–6, 일수 1–180) ── */
@@ -1062,8 +1065,10 @@
     }
     return h;
   }
+  /* 숫자를 못 읽은 날짜: 종이 조각을 보여 주고 몇 주·몇 개월인지 물어봐요. 답이 없으면 넣지 않아요 */
+  const vOpLost = (O) => (O.lost || []).map(l => `<button class="rx-oc fl" disabled><span>? ${l.u} 후</span></button><div class="rx-ofl rx-olost"><span>몇 ${l.u} 후인가요? 숫자를 읽지 못했어요</span><div>${(l.u === '주' ? [1, 2, 4, 8] : [1, 2, 3, 6]).map(n => `<button data-act="rx-olost" data-id="${l.id}" data-v="${n}">${n}${l.u}</button>`).join('')}<button class="k" data-act="rx-olost" data-id="${l.id}" data-v="0">안 넣기</button></div></div>${l.src && L.warp ? `<div class="rx-ocrop"><i>종이에서<br>읽은 곳</i><div data-crop="${l.src}"></div></div>` : ''}`).join('');
   function vOpChips(O, dp) {
-    const nf = O.items.filter(i => i.flag && (i.on || !opDup(O, i))).length;
+    const nf = O.items.filter(i => i.flag && (i.on || !opDup(O, i))).length + (O.lost || []).length;
     const sec = (k, body, hint) => `<div class="rx-osec"><div class="rx-osh"><span class="dot" style="background:${OSEC[k][1]}"></span>${OSEC[k][0]}<i>${hint}</i></div><div class="rx-ocs">${body}</div></div>`;
     const of = (k) => O.items.filter(i => i.sec === k), cnt = (k) => { const a = of(k), fl = a.filter(i => i.flag && (i.on || !opDup(O, i))).length; return a.length ? `${a.length}개${fl ? ` · ${fl}개 확인` : ''}` : ''; };
     const dx = of('dx'), note = of('note'), plan = of('plan');
@@ -1071,7 +1076,7 @@
     return (dp.all ? '<div class="rx-odup"><b>새로 넣을 내용이 없어요</b>다시 넣으려면 그 내용을 눌러 주세요</div>' : `<p class="rx-legend">${nf ? `<span><i style="background:#F2B43C"></i>노란 칩 ${nf}개만 확인해 주세요</span>` : `<span class="done">${IC.ck} 누르면 아래 칸에서 빠지거나 들어가요</span>`}</p>${dp.n ? `<div class="rx-odup"><b>이미 있는 내용 ${dp.n}가지는 빼 두었어요</b>다시 넣으려면 그 내용을 눌러 주세요</div>` : ''}`)
       + sec('dx', dx.length ? dx.map(vOpChip).join('') : '<p class="rx-note" style="margin:0">병명을 찾지 못했어요. 아래 칸에 직접 써 주세요.</p>', cnt('dx'))
       + (note.length ? sec('note', note.map(vOpChip).join(''), cnt('note') + ' · 주의할 점에 들어가요') : '')
-      + (O.visits.length || plan.length ? sec('plan', O.visits.map(v => !v.on && visitDup(O, v) ? dupChip('rx-ovisit', v.id, '', `${T(v.label)} · ${T(mdTxt(v.date))}`) : `<button class="rx-oc ${v.on ? 'on' : ''}" data-act="rx-ovisit" data-id="${v.id}" aria-pressed="${v.on}">${v.on ? IC.ck : ''}<span>${T(v.label)} · ${T(mdTxt(v.date))}</span></button>`).join('') + plan.map(vOpChip).join(''), iss) : '');
+      + (O.visits.length || plan.length || (O.lost || []).length ? sec('plan', vOpLost(O) + O.visits.map(v => !v.on && visitDup(O, v) ? dupChip('rx-ovisit', v.id, '', `${T(v.label)} · ${T(mdTxt(v.date))}`) : `<button class="rx-oc ${v.on ? 'on' : ''}" data-act="rx-ovisit" data-id="${v.id}" aria-pressed="${v.on}">${v.on ? IC.ck : ''}<span>${T(v.label)} · ${T(mdTxt(v.date))}</span></button>`).join('') + plan.map(vOpChip).join(''), iss) : '');
   }
   /* 종이 조각: 반듯하게 편 사진에서 그 문장 자리만 잘라 그려요(폰 안에서만, 시트를 닫으면 함께 지워짐) */
   function fillCrops() {
@@ -1639,6 +1644,13 @@
   }
   function opAct(act, el, id) {
     const O = L.op; if (!O) return;
+    if (act === 'rx-olost') {
+      const l = O.lost.find(x => x.id === id), k = +el.dataset.v; if (!l) return; O.lost = O.lost.filter(x => x !== l);
+      if (k) { const n = RxParse.parseOp(`${k}${l.u} 후`, {}, O.issued).next[0]; let v = O.visits.find(x => x.label === n.label);
+        if (!v) O.visits.push(v = { id: 'n' + (++O.n), label: n.label, date: n.date, dept: l.dept, on: false });
+        if (!visitDup(O, v)) { O.visits.forEach(x => { x.on = x === v; }); } }
+      O.edited = false; opSync(O); redrawSheet(); return;
+    }
     if (act === 'rx-ovisit') { O.visits.forEach(v => { v.on = v.id === id ? !v.on : false; }); O.edited = false; opSync(O); redrawSheet(); return; }   /* 다음 진료는 하나만 */
     const it = O.items.find(x => x.id === id); if (!it) return;
     if (act === 'rx-otog') it.on = !it.on;
@@ -1812,7 +1824,7 @@
         redrawSheet(); setTimeout(() => { const i = document.getElementById('rxTypeIn'); if (i) i.focus(); }, 30); break;
       }
       /* 소견서 문장 칩 (12-02 시안 1+3+4) */
-      case 'rx-otog': case 'rx-owords': case 'rx-oword': case 'rx-omv': case 'rx-oout': case 'rx-okeep': case 'rx-omove': case 'rx-osplit': case 'rx-ovisit': opAct(a, el, id); break;
+      case 'rx-otog': case 'rx-owords': case 'rx-oword': case 'rx-omv': case 'rx-oout': case 'rx-okeep': case 'rx-omove': case 'rx-osplit': case 'rx-olost': case 'rx-ovisit': opAct(a, el, id); break;
       case 'rx-opsave': saveOp(); break;
       case 'rx-undo': L.toastT.forEach(clearTimeout); tst.innerHTML = ''; undo(); break;
       case 'rx-seen': try { localStorage.setItem('rxSeen', el.dataset.v || ''); } catch (x) { } rerender(); break;

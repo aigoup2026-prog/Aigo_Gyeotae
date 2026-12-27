@@ -382,8 +382,13 @@
    * text: 소견서 글 전체, kcd: {코드: 이름}, todayIso: 발급일을 못 찾을 때 기준
    * → { issued, issuedFound, dept, codes:[{code,name,parent}], next:[{label, date}] }
    */
+  /* 글 속 진료과 가운데 가장 앞에 나온 것 */
+  const deptIn = (s) => { let at = 1e9, d = ''; for (const x of DEPTS) { const i = s.indexOf(x); if (i >= 0 && (i < at || (i === at && x.length > d.length))) { at = i; d = x; } } return d; };
+  /* ‘2형 당뇨병’의 ‘형’이 8로 읽힌 것 */
+  const fixType = (s) => String(s).replace(/(^|\s)([12])8(?=\s*당뇨)/g, '$1$2형');
+  const HNUM = { 한: 1, 두: 2, 세: 3, 석: 3, 네: 4, 넉: 4, 다섯: 5, 여섯: 6 };
   function parseOp(text, kcd, todayIso) {
-    const t = String(text || '').replace(/(?<=\d)[Oo]|[Oo](?=\d)/g, '0');
+    const t = fixType(String(text || '').replace(/(?<=\d)[Oo]|[Oo](?=\d)/g, '0'));
     const issuedFound = dateIn(t), issued = issuedFound || todayIso;
     /* 진단 코드: 실제 병명 사전(4만여 개)에서는 잘못 읽힌 코드도 대부분 ‘있는 코드’라서,
        같은 줄에 적힌 병명과 사전 병명이 겹치는지 보고, 비슷하게 생긴 글자(E·G·F·C, O·0, I·1 …)로 바꿔 본 것 중 가장 맞는 걸 골라요 */
@@ -414,15 +419,20 @@
         seen.add(pick.code); codes.push({ code: pick.code, name: pick.name, parent: pick.parent });
       }
     }
-    let dept = ''; for (const d of DEPTS) if (t.includes(d)) { dept = d; break; }
+    /* ‘진료과’ 칸에 적힌 것이 먼저(12-27: 본문의 ‘1개월 후 재활의학과’를 이 소견서의 진료과로 잡던 것), 없으면 가장 앞에 나온 것 */
+    let dept = ''; for (const l of t.split('\n')) { const m = l.match(/진\s*료\s*과(?:\s*목)?\s*[:：]?\s+(.*)$|진\s*료\s*과(?:\s*목)?\s*[:：]\s*(.*)$/); if (m && (dept = deptIn(m[1] || m[2] || ''))) break; }
+    if (!dept) dept = deptIn(t);
     /* 한 글자 틀린 진료과(‘선경과’→신경과)는 가장 가까운 이름으로 */
     if (!dept) { let best = 1; for (const w of (t.match(/[가-힣]{1,7}과/g) || [])) for (const d of DEPTS) { const x = dJ(w, d); if (x < best && x <= 0.2) { best = x; dept = d; } } }
-    const next = [], re = /(\d{1,2})\s*(주|일|개월|달)\s*(?:뒤|후)/g; let n;
+    const next = [], lost = [], re = /(\d{1,2})\s*(주일?|일|[개가]월|달)\s*(?:뒤|후)|(한|두|세|석|네|넉|다섯|여섯)\s*(달)\s*(?:뒤|후)|(일)(주일)\s*(?:뒤|후)/g; let n;
     while ((n = re.exec(t))) {
-      const k = +n[1], u = n[2]; if (!k) continue;
+      const k = n[1] ? +n[1] : n[3] ? HNUM[n[3]] : 1, u = (n[2] || n[4] || n[6]).replace('가월', '개월').replace('주일', '주'); if (!k) continue;
       const date = u === '주' ? addDays(issued, k * 7) : u === '일' ? addDays(issued, k) : addMonths(issued, k);
-      const label = `${k}${u === '달' ? '개월' : u} 후`; if (!next.some(x => x.label === label)) next.push({ label, date });
+      const label = `${k}${u === '달' ? '개월' : u} 후`; if (!next.some(x => x.label === label)) next.push({ label, date, at: n.index, dept: deptIn(t.slice(n.index + n[0].length).split(/\n|[.。]|\d+\s*(?:주|개월|달)\s*(?:뒤|후)/)[0]) });
     }
+    /* 숫자를 못 읽은 ‘<개월 후’·‘주 후’: 앞이 비었거나 한글·숫자가 아닌 찌꺼기일 때만. 화면에서 몇 주·몇 개월인지 물어봐요 */
+    const rl = /(^|[\n\s])([^\s가-힣0-9]{0,3})\s?(주|[개가]월)\s*(?:뒤|후)(?=[\s에,.])/g;
+    while ((n = rl.exec(t))) { if (/[0-9한두세석네넉몇수여]\s*$/.test(t.slice(0, n.index + n[1].length))) continue; const at = n.index + n[1].length, line = t.slice(t.lastIndexOf('\n', at - 1) + 1).split('\n')[0].trim(); lost.push({ u: n[3] === '주' ? '주' : '개월', at, line, dept: deptIn(line) }); }
     /* (12-02) 구역 나누기 + 병명 글로 찾기: 코드를 잘못 읽어도(‘『00.9’) 병명 글이 사전 이름과 맞으면 그 코드로 */
     const sections = opSections(t);
     const dxLines = sections.dx.length ? sections.dx : t.split('\n').filter(l => /[가-힣]{4,}/.test(l));
@@ -430,7 +440,7 @@
       const hit = kcdByName(line, kcd, !sections.dx.length);
       if (hit && !seen.has(hit.code) && !codes.some(c => c.name === hit.name || c.code.slice(0, 3) === hit.code.slice(0, 3))) { seen.add(hit.code); codes.push({ code: hit.code, name: hit.name, parent: false, byName: true }); }
     }
-    return { issued, issuedFound: !!issuedFound, dept, codes, next, sections };
+    return { issued, issuedFound: !!issuedFound, dept, codes, next, lost, sections };
   }
   /* 소견서 구역: 상병명(dx) · 소견(note) · 향후 치료(plan). 이름·주민번호·의료기관 줄은 담지 않아요 */
   const SEC = [[/^(상\s*병\s*명|진\s*단\s*명|병\s*명|진\s*단)\s*[:：]?\s*/, 'dx'], [/^(임상\s*소견|소\s*견(?!\s*서)|의\s*견|치료\s*내용)\s*[:：]?\s*/, 'note'], [/^(향후\s*치료\s*(계획|의견)?|치료\s*계획|향후\s*계획|향후)\s*[:：_]?\s*/, 'plan']];
@@ -540,7 +550,7 @@
   }
   const LABELW = /기호|코드|분류|번호|일자|진단일|발병일|구분|비고/;
   /* 표 모양일 때 줄 → (구역, 칸) 행. 가로선 사이 = 한 칸 줄(띠), 띠 맨 왼쪽 칸 = 제목 */
-  function tableRows(L, grid) {
+  function tableRows(L, grid, kcd) {
     const H = (grid.hLines || []).slice().sort((a, b) => a - b), V = grid.vLines || [];
     if (H.length < 2 || !V.length) return null;
     const top = H[0], bot = H[H.length - 1], yc = (b) => (b.y0 + b.y1) / 2;
@@ -560,6 +570,12 @@
       body = body.filter(s => s.text && !(LABELW.test(s.text) && !/\d/.test(s.text) && s.text.replace(/[^가-힣]/g, '').length <= 7) && !SKIPL.test(s.text));
       /* 제목 칸을 못 읽었거나 모르는 제목(발병일·용도 …): 띠 전체 글이 문장처럼 길면 소견, 아니면 빼요.
          세로로 쓴 ‘소/견’ 이 ‘A’·‘견’ 처럼 읽혀도 띠 안 글로 판단해요 */
+      /* (12-27) 제목을 못 읽은 칸: 줄이 거의 다 병명 사전과 맞으면 병명 칸, 소견 다음 칸이 다시 올 날을 적고 있으면 향후 치료 칸 */
+      if ((sec === 'other' || sec == null) && body.length) {
+        const tx = body.map(s => s.text).filter(s => s.replace(/[^가-힣]/g, '').length >= 3), dx = tx.filter(s => !/(?:함|음|임|됨|바람)[.]?$/.test(s) && kcdByName(fixType(s), kcd, false));
+        if (dx.length && dx.length >= tx.length * 0.6) sec = 'dx';
+        else if (last === 'note' && tx.some(s => /(?:주|[개가]월|달|일)\s*(?:뒤|후)/.test(s) && /외래|재진|내원|필요|예정|요함|요망|권|바람|하기로/.test(s))) sec = 'plan';
+      }
       if (sec === 'other' || sec == null) { const all = body.map(x => x.text).join(' '), hn = all.replace(/[^가-힣]/g, '').length; sec = hn >= 12 && (/[.。]|(?:함|음|임|됨|바람)(?=[\s.,]|$)/.test(all) || /[,，]/.test(all)) ? 'note' : 'skip'; }
       last = sec;
       /* 같은 높이의 칸 글은 한 줄로(병명 칸 + 분류기호 칸) */
@@ -573,7 +589,7 @@
   function opItems(lines, kcd, todayIso, grid) {
     const L = (lines || []).map(l => ({ text: String(l.text || '').replace(/[|_]+/g, ' ').replace(/\s{2,}/g, ' ').trim(), box: l.box || null, words: l.words || null })).filter(l => l.text);
     const all = L.map(l => l.text).join('\n'), p = parseOp(all, kcd, todayIso);
-    const tb = grid ? tableRows(L, grid) : null;
+    const tb = grid ? tableRows(L, grid, kcd) : null;
     if (tb && tb.rows.length) return opFinish(tb.rows, kcd, todayIso, p, tb.heads);
     /* ① 제목 줄 찾기 + 읽은 순서 구역 */
     const heads = []; let cur = null; const rows = [];
@@ -594,6 +610,7 @@
     const items = []; let acc = null;
     const flush = () => { if (acc) { items.push(acc); acc = null; } };
     for (const r of rows) {
+      r.text = fixType(r.text);
       if (r.sec === 'dx') { flush(); items.push({ sec: 'dx', text: r.text, box: r.box, paper: r.paper }); continue; }
       if (acc && (acc.sec !== r.sec || acc.paper !== r.paper)) flush();
       for (const w of r.text.split(' ')) {
