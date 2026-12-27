@@ -114,8 +114,8 @@ nav button.on svg{background:var(--accent-soft)}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9CCBC5;outline-offset:2px}
 /* 2026-11-20: 폰이 누를 때 그리는 네모난 회색·검은 그림자(탭 강조색)를 끄고, 대신 누른 버튼 모양 그대로 살짝 어두워지게 (둥근 버튼은 둥글게) */
 *{-webkit-tap-highlight-color:transparent}
-/* 두 번 터치 확대만 막기(12-27). 스크롤·두 손가락 확대는 그대로, 끌기용 none(js/rx.js 모서리 점)은 클래스라 이보다 우선 */
-html,body,body :not(input){touch-action:manipulation}
+/* 두 번 터치·두 손가락 확대 막기(12-27). 스크롤만 허용, 아이폰은 아래 gesturestart 로 한 번 더. 끌기용 none(js/rx.js 모서리 점)은 클래스라 이보다 우선 */
+html,body,body :not(input){touch-action:pan-x pan-y}
 :where(button,a,[data-act]):not(:disabled):active{filter:brightness(.9)}
 :where(.scrim,.sv-scrim,.cs-scrim,.zbk-scrim,.dy-scrim,.pop-scrim,.scroll,nav):active{filter:none}
 /* 탭 바(유리 캡슐) 안 버튼은 어둡게 하지 않아요 — 아이폰에서 유리 효과가 다시 그려지며 탭 바가 내려갔다 올라오는 것처럼 보였어요(11-20). 탭 바는 노란 동그라미가 눌림 표시 */
@@ -5642,5 +5642,6 @@ body.live #app .rb-sec .small,body.live #app .rb-sec .empty-note,body.live #app 
   const _r=window.render;window.render=function(){const o=_r.apply(this,arguments);if(el&&!el.isConnected){const app=document.getElementById('app');if(app)app.appendChild(el);}return o;};
 })();
 </script>
+<script>/* 아이폰 두 손가락 확대 막기(12-27): 사파리만 보내는 신호 */['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));</script>
 </body>
 </html>
